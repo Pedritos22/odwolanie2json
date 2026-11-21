@@ -51,13 +51,13 @@ run_eval() {
   stamp="$(date +%Y-%m-%d_%H%M)"
   dir="reports/runs/${stamp}_${name}"
   mkdir -p "$dir"
-  bold "Pomiar „$name”: $*"
+  bold "Pomiar „${name}”: $*"
   echo "commit $(git rev-parse --short HEAD 2>/dev/null || echo '?'), log: $dir/log.txt"
   SECONDS=0
   "$PY" -m eval.run "$@" --keep "$dir/praca" --report "reports/${stamp}_${name}.json" --errors 30 \
     2>&1 | tee "$dir/log.txt"
   echo
-  bold "Podsumowanie „$name” ($((SECONDS / 60)) min $((SECONDS % 60)) s):"
+  bold "Podsumowanie „${name}” ($((SECONDS / 60)) min $((SECONDS % 60)) s):"
   sed -n '/^== /,/^pola z/p' "$dir/log.txt" | sed '$d'
   echo "Szczegóły: $dir/log.txt   wyniki JSON i ślady: $dir/praca/"
 }
