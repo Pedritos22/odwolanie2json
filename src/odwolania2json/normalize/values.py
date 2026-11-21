@@ -152,14 +152,18 @@ norm_account = _fixed_digits((26,))
 
 
 _OCR_AT = re.compile(r"([a-z0-9._+-])\s*(?:\(\s*[aG@]?\s*|[©®]\s*|G\s+)(?=[\w-]+\.[\w-])")
+# „Q” albo „G” wklejone w miejsce „@” między małymi literami („biuroQbiuro.example”, „biuroG'kontakt…”)
+_OCR_AT_GLUED = re.compile(r"([a-z0-9._+-])[QG]['’`]?(?=[a-z0-9-]+\.[a-z0-9-])")
 
 
 def norm_email(value: Any) -> str | None:
     text = clean_text(value)
     if text is None:
         return None
-    if "@" not in text:  # OCR czyta „@” jako „(a”, „(G”, „(”, „©”
+    if "@" not in text:  # OCR czyta „@” jako „(a”, „(G”, „(”, „©”, „Q”, „G”
         text = _OCR_AT.sub(r"\1@", text, count=1)
+    if "@" not in text:
+        text = _OCR_AT_GLUED.sub(r"\1@", text, count=1)
     m = re.search(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", text)
     return m.group(0) if m else None
 

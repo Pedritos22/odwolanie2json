@@ -84,7 +84,10 @@ def test_grounding(value_type, value, ok):
         ("s.sikora(olszewski-kancelaria.example", "s.sikora@olszewski-kancelaria.example"),
         ("r.malinowski(a cieslak-kancelaria.example", "r.malinowski@cieslak-kancelaria.example"),
         ("biuroG asterion.example", "biuro@asterion.example"),
+        ("biuroQbiuro.example", "biuro@biuro.example"),
+        ("biuroG'kontakt.example", "biuro@kontakt.example"),
         ("jan@firma.pl", "jan@firma.pl"),
+        ("Gdańsk, ul. Długa", None),  # bez domeny: to nie e-mail
     ],
 )
 def test_email_repairs_ocr_at_sign(raw, expected):
