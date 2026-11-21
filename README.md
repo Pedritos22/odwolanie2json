@@ -786,6 +786,7 @@ src/odwolania2json/
   gui/                                                              WP9
 eval/
   run.py metrics.py randomize.py simulate_scans.py                  WP7/WP10
+  ocr_text_metrics.py        # CER, diakrytyki i cyfry OCR na scan-sim  WP1/WP7
   negatives_sources.md                                              WP10
 data/                        # gitignored: hacknation-2026/, negatives/, scan-sim/
 reports/                     # raporty ewaluacji
@@ -829,6 +830,11 @@ OCR_API_KEY=<klucz> python scripts/ocr_smoke.py "data/hacknation-2026/szablon-ap
 scripts/fetch_data.sh
 python -m eval.run --split dev --randomize-names
 python -m eval.run --split holdout --randomize-names
+
+# OCR (ADR-2): skany symulowane z holdoutu i jakość tekstu względem warstwy tekstowej oryginału
+python -m eval.simulate_scans --src data/hacknation-2026/dane --out data/scan-sim/holdout --cases holdout
+python -m eval.ocr_text_metrics --original data/hacknation-2026/dane --scanned data/scan-sim/holdout \
+    --base-url https://<host>/v1 --report reports/ocr_scan-sim_holdout.json   # --model/--revision: porównanie wariantów
 ```
 
 ## 14. Czego NIE robimy (i dlaczego)
