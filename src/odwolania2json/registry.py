@@ -335,6 +335,11 @@ class OcrQualityConfig(_Strict):
     )
 
 
+class OcrCorrection(_Strict):
+    pattern: str = Field(description="regex błędu OCR")
+    replacement: str = Field(description="poprawny zapis (może używać grup \\1)")
+
+
 class OcrTesseractConfig(_Strict):
     """Lokalny Tesseract przez ``tesserocr`` (wheel z bibliotekami, bez instalacji systemowej)."""
 
@@ -396,6 +401,15 @@ class OcrConfig(_Strict):
         default=0.8, ge=0, le=1, description="pewność OCR strony poniżej progu → flaga"
     )
     quality: OcrQualityConfig = OcrQualityConfig()
+    grounding_similarity: float = Field(
+        default=0.8,
+        gt=0,
+        le=1,
+        description="dla tekstu z OCR: minimalne podobieństwo wartości do fragmentu tekstu (cyfry ściśle)",
+    )
+    corrections: list[OcrCorrection] = Field(
+        default=[], description="poprawki typowych błędów OCR stosowane do tekstu stron z OCR"
+    )
     tesseract: OcrTesseractConfig = OcrTesseractConfig()
     endpoint: OcrEndpointConfig = OcrEndpointConfig()
 

@@ -143,10 +143,15 @@ norm_pesel = _fixed_digits((11,))
 norm_account = _fixed_digits((26,))
 
 
+_OCR_AT = re.compile(r"([a-z0-9._+-])\s*(?:\(\s*[aG@]?\s*|[©®]\s*|G\s+)(?=[\w-]+\.[\w-])")
+
+
 def norm_email(value: Any) -> str | None:
     text = clean_text(value)
     if text is None:
         return None
+    if "@" not in text:  # OCR czyta „@” jako „(a”, „(G”, „(”, „©”
+        text = _OCR_AT.sub(r"\1@", text, count=1)
     m = re.search(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", text)
     return m.group(0) if m else None
 

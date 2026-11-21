@@ -315,6 +315,23 @@
             "common_words": []
           }
         },
+        "grounding_similarity": {
+          "default": 0.8,
+          "description": "dla tekstu z OCR: minimalne podobieństwo wartości do fragmentu tekstu (cyfry ściśle)",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Grounding Similarity",
+          "type": "number"
+        },
+        "corrections": {
+          "default": [],
+          "description": "poprawki typowych błędów OCR stosowane do tekstu stron z OCR",
+          "items": {
+            "$ref": "#/$defs/OcrCorrection"
+          },
+          "title": "Corrections",
+          "type": "array"
+        },
         "tesseract": {
           "$ref": "#/$defs/OcrTesseractConfig",
           "default": {
@@ -346,6 +363,27 @@
         }
       },
       "title": "OcrConfig",
+      "type": "object"
+    },
+    "OcrCorrection": {
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "description": "regex błędu OCR",
+          "title": "Pattern",
+          "type": "string"
+        },
+        "replacement": {
+          "description": "poprawny zapis (może używać grup \\1)",
+          "title": "Replacement",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pattern",
+        "replacement"
+      ],
+      "title": "OcrCorrection",
       "type": "object"
     },
     "OcrEndpointConfig": {
@@ -639,6 +677,8 @@
         "quality": {
           "common_words": []
         },
+        "grounding_similarity": 0.8,
+        "corrections": [],
         "tesseract": {
           "data_dir": ".cache/tessdata",
           "data_sha256": null,

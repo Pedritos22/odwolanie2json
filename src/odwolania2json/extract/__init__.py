@@ -127,7 +127,8 @@ def extract(
 ) -> dict[str, list[Candidate]]:
     """Kandydaci dla konkretnych ścieżek pól. Pola list mają indeksy, np. ``a[0].b``."""
     text = document_text(doc, dt, cfg.llm.max_text_chars)
-    index = TextIndex(text)
+    has_ocr = any(p.source == "ocr" for p in doc.pages)
+    index = TextIndex(text, fuzzy=cfg.ocr.grounding_similarity if has_ocr else None)
     candidates: dict[str, list[Candidate]] = {}
 
     for f in dt.fields:

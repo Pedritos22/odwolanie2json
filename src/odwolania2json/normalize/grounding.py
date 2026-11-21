@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from difflib import SequenceMatcher
 from typing import Any
 
 from .values import MONTHS, clean_text, digits
@@ -33,12 +34,35 @@ def _stem(word: str) -> str:
 
 
 class TextIndex:
-    """Indeks tekstu dokumentu do szybkich sprawdzeń zakotwiczenia."""
+    """Indeks tekstu dokumentu do szybkich sprawdzeń zakotwiczenia.
 
-    def __init__(self, text: str):
+    ``fuzzy`` (podobieństwo 0–1) włączamy dla tekstu z OCR: LLM często poprawia błędy OCR
+    („kancglaria” → „kancelaria”), a wartość poprawiona nie występuje w tekście dosłownie.
+    Cyfr nie poprawiamy nigdy: tam LLM nie zna prawdziwej wartości.
+    """
+
+    def __init__(self, text: str, fuzzy: float | None = None):
         self.flat = _fold(text)
         self.words = set(_WORD.findall(self.flat))
         self.numbers = {digits(m.group(0)) for m in _NUMBER_SPAN.finditer(text)}
+        self.fuzzy = fuzzy
+        self._tokens = self.flat.split()
+
+    def similar(self, value: str) -> bool:
+        """Czy w tekście jest fragment o podobieństwie co najmniej ``fuzzy`` (okno słów)."""
+        if self.fuzzy is None:
+            return False
+        target = _fold(value)
+        n = max(1, len(target.split()))
+        stems = {w[:3] for w in _WORD.findall(target) if len(w) >= 3}
+        for size in {max(1, n - 1), n, n + 1}:
+            for i in range(len(self._tokens) - size + 1):
+                cand = " ".join(self._tokens[i : i + size])
+                if stems and not any(st in cand for st in stems):
+                    continue
+                if SequenceMatcher(None, target, cand).ratio() >= self.fuzzy:
+                    return True
+        return False
 
     def has_text(self, value: str) -> bool:
         return _fold(value) in self.flat
@@ -83,10 +107,12 @@ def grounded(index: TextIndex, value_type: str, value: Any, *, long_string: bool
     if value_type == "ted_number":
         return index.has_digits(text.split("-")[0])
     if value_type == "email":
-        return index.has_text(text)
+        return index.has_text(text) or index.similar(text)
     if value_type == "person_name":
-        return index.has_name(text)
+        return index.has_name(text) or index.similar(text)
     cleaned = clean_text(text) or ""
     if index.has_text(cleaned):
         return True
-    return long_string and index.word_coverage(cleaned) >= 0.9
+    if long_string and index.word_coverage(cleaned) >= 0.9:
+        return True
+    return index.similar(cleaned)

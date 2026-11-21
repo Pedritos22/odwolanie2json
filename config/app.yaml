@@ -47,6 +47,11 @@ ocr:                            # OCR stron-skanów (README 5.2, ADR-2)
     common_words: [i, w, z, na, do, nie, się, że, o, od, oraz, jest, lub, przez, dla, po, to, a,
                    jak, za, co, który, która, które, tym, ten, jego, ich, być, przy, we, ze, także,
                    albo, art, ust, pkt, dnia, r, nr, zł]
+  grounding_similarity: 0.8     # tekst z OCR: wartość z LLM może poprawiać błędy OCR (cyfry ściśle)
+  corrections:                  # typowe błędy Tesseracta w polskich pismach (dane/skany/)
+    - {pattern: '\b([Ss])p\.\s*[zZ2]\s*[oO0]\.\s*[oO0]\.', replacement: '\1p. z o.o.'}
+    - {pattern: '\b([Ss])p\.\s*[zZ2]\s*[oO0][oO0]\b', replacement: '\1p. z o.o.'}
+    - {pattern: ' £ ', replacement: ' & '}
   tesseract:                    # pakiet tesserocr (MIT) z Tesseractem 5 (Apache-2.0)
     lang: pol
     data_dir: .cache/tessdata   # plik pobierany przy pierwszym użyciu

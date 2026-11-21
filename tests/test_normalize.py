@@ -73,3 +73,26 @@ terowego”"""
 )
 def test_grounding(value_type, value, ok):
     assert grounded(TextIndex(TEXT), value_type, value) is ok
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("s.sikora(olszewski-kancelaria.example", "s.sikora@olszewski-kancelaria.example"),
+        ("r.malinowski(a cieslak-kancelaria.example", "r.malinowski@cieslak-kancelaria.example"),
+        ("biuroG asterion.example", "biuro@asterion.example"),
+        ("jan@firma.pl", "jan@firma.pl"),
+    ],
+)
+def test_email_repairs_ocr_at_sign(raw, expected):
+    assert normalize("email", raw) == expected
+
+
+def test_fuzzy_grounding_only_for_ocr_text_and_never_for_digits():
+    ocr = "e-mail: m.wierzbigki@wierzbicki-kancglaria.ęxgmplę\nZamawiający: Zarząd Dróg w Brzozewcu\nNIP 9999284065"
+    fuzzy, strict = TextIndex(ocr, fuzzy=0.8), TextIndex(ocr)
+    mail = "m.wierzbicki@wierzbicki-kancelaria.example"
+    assert grounded(fuzzy, "email", mail) and not grounded(strict, "email", mail)
+    assert grounded(fuzzy, "string", "Zarząd Dróg w Brzozowcu")
+    assert not grounded(fuzzy, "string", "Urząd Miasta Gdańsk")
+    assert not grounded(fuzzy, "nip", "9999284066")  # cyfry zawsze ściśle
