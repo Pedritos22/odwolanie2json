@@ -1,0 +1,81 @@
+# Etykiety do eval/czynnosc_kio.py (README 8): id czynności ze słownika czynnosc_powod, której
+# dotyczy PIERWSZY zarzut odwołania opisany w uzasadnieniu wyroku KIO.
+#
+# Reguła jak w configu pola OdwolanieKIO.czynnosc_powod_id: decyduje treść pierwszego zarzutu,
+# np. „nieodrzucenie oferty i wybór tej oferty” to 7, nawet gdy odwołanie wniesiono wobec wyboru.
+# Dwie reguły (Q10): `label` = PIERWSZY ZARZUT (reguła naszego configu), `czynnosc` = pierwsza pozycja
+# listy „odwołanie wobec/od czynności: 1. …”, wpisana tylko wtedy, gdy ta lista jest widoczna we fragmencie.
+# Referencje UZP do skanów (dane/skany/odwolania 0001, 0005, 0007, 0010) idą za regułą `czynnosc`.
+# pewnosc: wysoka = zarzut nazywa czynność wprost; srednia = zależy od interpretacji (2↔7, 7↔8, 4↔11↔12).
+# label: null = pierwszy zarzut spoza słownika (tajemnica przedsiębiorstwa, zaniechanie wezwania
+# do wyjaśnień, ogólne naruszenie art. 16) albo fragment bez listy zarzutów; ocena je pomija.
+#
+# kio_id: identyfikator na orzeczenia.uzp.gov.pl (/Home/PdfContent/<kio_id>?Kind=KIO).
+# Etykiety nadane na podstawie fragmentów z `--dump` (2026-11-21); człowiek ich jeszcze nie sprawdzał.
+items:
+  - {kio_id: 21526, sygn: "KIO 4576/24", label: 1, pewnosc: wysoka, czynnosc: 1, note: "odrzucenie oferty odwołującego (art. 226 ust. 1 pkt 5)"}
+  - {kio_id: 21624, sygn: "KIO 4661/24", label: null, note: "zaniechanie ujawnienia tajemnicy przedsiębiorstwa"}
+  - {kio_id: 21900, sygn: "KIO 2680/24", label: null, note: "zaniechanie wezwania do wyjaśnień ceny"}
+  - {kio_id: 21936, sygn: "KIO 2703/24", label: 2, pewnosc: srednia, note: "zarzut 1: bezpodstawny wybór ofert (art. 239)"}
+  - {kio_id: 21953, sygn: "KIO 2767/24", label: 1, pewnosc: wysoka, note: "odrzucenie oferty odwołującego"}
+  - {kio_id: 21988, sygn: "KIO 2810/24", label: 7, pewnosc: srednia, czynnosc: 2, note: "nieodrzucenie oferty z rażąco niską ceną i jej wybór"}
+  - {kio_id: 22027, sygn: "KIO 2391/24", label: 7, pewnosc: wysoka, note: "zaniechanie odrzucenia oferty konsorcjum"}
+  - {kio_id: 22253, sygn: "KIO 2245/24", label: 1, pewnosc: wysoka, note: "bezzasadne odrzucenie oferty odwołującego"}
+  - {kio_id: 22373, sygn: null, label: 7, pewnosc: srednia, note: "przystępujący nie złożył oświadczenia, art. 226 ust. 1 pkt 2 lit. c"}
+  - {kio_id: 22398, sygn: "KIO 2377/24", label: 1, pewnosc: wysoka, czynnosc: 1, note: "zarzut 1: odrzucenie oferty odwołującego"}
+  - {kio_id: 23376, sygn: "KIO 980/24", label: null, note: "zaniechanie wezwania do złożenia oferty dodatkowej"}
+  - {kio_id: 24056, sygn: "KIO 95/24", label: 2, pewnosc: srednia, note: "zaniechanie wezwania do uzupełnienia i wybór oferty konsorcjum"}
+  - {kio_id: 24238, sygn: "KIO 423/24", label: 9, pewnosc: wysoka, note: "unieważnienie postępowania (art. 255 pkt 6)"}
+  - {kio_id: 24726, sygn: "KIO 3659/23", label: 7, pewnosc: srednia, czynnosc: 2, note: "wybór oferty z rażąco niską ceną, która powinna być odrzucona"}
+  - {kio_id: 24943, sygn: "KIO 171/25", label: null, note: "ogólne naruszenie art. 266 i art. 16"}
+  - {kio_id: 26156, sygn: "KIO 3135/23", label: 4, pewnosc: wysoka, note: "nadmierne warunki udziału w SWZ"}
+  - {kio_id: 26748, sygn: "KIO 1523/23", label: 1, pewnosc: wysoka, note: "odrzucenie oferty odwołującego"}
+  - {kio_id: 27150, sygn: null, label: 8, pewnosc: wysoka, note: "zaniechanie wykluczenia konsorcjum (art. 109 ust. 1 pkt 8 lub 10)"}
+  - {kio_id: 27998, sygn: "KIO 2163/23", label: 1, pewnosc: wysoka, note: "odrzucenie oferty odwołującego (rażąco niska cena)"}
+  - {kio_id: 29435, sygn: "KIO 2088/25", label: null, note: "zaniechanie odtajnienia wyjaśnień"}
+  - {kio_id: 30280, sygn: "KIO 2995/25", label: 7, pewnosc: wysoka, note: "zaniechanie odrzucenia oferty (warunek udziału)"}
+  - {kio_id: 30293, sygn: "KIO 2927/25", label: 1, pewnosc: wysoka, note: "odrzucenie oferty odwołującego"}
+  - {kio_id: 31145, sygn: "KIO 3811/25", label: 1, pewnosc: wysoka, note: "odrzucenie oferty odwołującego"}
+  - {kio_id: 31370, sygn: "KIO 4069/25", label: 1, pewnosc: wysoka, note: "odrzucenie oferty odwołującego (warunek udziału)"}
+  - {kio_id: 31474, sygn: "KIO 3987/25", label: null, note: "fragment z rozważań Izby, nie lista zarzutów"}
+  - {kio_id: 31647, sygn: "KIO 4357/25", label: null, note: "poprawienie oferty (art. 223 ust. 2 pkt 2)"}
+  - {kio_id: 31982, sygn: "KIO 4923/25", label: 1, pewnosc: wysoka, note: "odrzucenie oferty odwołującego (rażąco niska cena)"}
+  - {kio_id: 32202, sygn: "KIO 5016/25", label: null, note: "zaniechanie udostępnienia dokumentów"}
+  - {kio_id: 32998, sygn: "KIO 5839/25", label: null, note: "zarzut 1: ogólne naruszenie art. 16"}
+  - {kio_id: 33701, sygn: "KIO 5930/25", label: 12, pewnosc: wysoka, note: "waloryzacja we wzorze umowy (art. 439)"}
+  - {kio_id: 33702, sygn: "KIO 347/26", label: 1, pewnosc: wysoka, note: "zarzut I: odrzucenie oferty odwołującego"}
+  - {kio_id: 34011, sygn: "KIO 624/26", label: null, note: "odtajnienie wyjaśnień odwołującego"}
+  - {kio_id: 34707, sygn: "KIO 1786/26", label: null, note: "zarzut 1: zaniechanie odtajnienia"}
+  - {kio_id: 34849, sygn: "KIO 1652/26", label: 1, pewnosc: wysoka, note: "odrzucenie oferty odwołującego (rażąco niska cena)"}
+  - {kio_id: 34948, sygn: "KIO 1688/26", label: null, note: "fragment z cytatem odwołania, bez listy zarzutów"}
+  - {kio_id: 35128, sygn: "KIO 1939/26", label: 7, pewnosc: wysoka, czynnosc: 7, note: "zaniechanie odrzucenia oferty (brak wyjaśnień ceny)"}
+  - {kio_id: 36022, sygn: "KIO 2923/26", label: 1, pewnosc: wysoka, note: "odrzucenie oferty odwołującego (warunek udziału)"}
+  - {kio_id: 36177, sygn: "KIO 3391/26", label: null, note: "zaniechanie wezwania do wyjaśnień"}
+  # najnowsze wyroki (październik–listopad 2026)
+  - {kio_id: 37190, sygn: "KIO 4290/26", label: 2, pewnosc: srednia, czynnosc: 2, note: "ocena oferty konkurenta w kryterium i jej wybór (art. 239)"}
+  - {kio_id: 37194, sygn: "KIO 4396/26", label: null, note: "fragment z rozważań Izby; art. 16 i art. 107 ust. 2"}
+  - {kio_id: 37195, sygn: "KIO 4398/26", label: 11, pewnosc: wysoka, note: "OPZ: czas rozpoczęcia pracy sprzętu (art. 99)"}
+  - {kio_id: 37198, sygn: "KIO 4432/26", label: 8, pewnosc: wysoka, czynnosc: 2, note: "zaniechanie wykluczenia wykonawcy (art. 109 ust. 1 pkt 8)"}
+  - {kio_id: 37199, sygn: "KIO 4439/26", label: 7, pewnosc: srednia, note: "negocjacje treści oferty zamiast jej odrzucenia"}
+  - {kio_id: 37200, sygn: "KIO 4495/26", label: null, note: "brak wezwania do wyjaśnień ceny"}
+  - {kio_id: 37202, sygn: "KIO 4531/26", label: 2, pewnosc: srednia, czynnosc: 2, note: "ocena oferty odwołującego w kryterium i wybór oferty (art. 239)"}
+  - {kio_id: 37203, sygn: "KIO 4544/26", label: null, note: "zakaz negocjacji (art. 223) przy wyborze"}
+  - {kio_id: 37208, sygn: "KIO 4646/26", label: 12, pewnosc: srednia, note: "termin realizacji w umowie (art. 436 pkt 1)"}
+  - {kio_id: 37217, sygn: "KIO 4259/26", label: 7, pewnosc: wysoka, note: "zaniechanie odrzucenia oferty (rażąco niska cena)"}
+  - {kio_id: 37218, sygn: "KIO 4406/26", label: 11, pewnosc: wysoka, note: "OPZ: zakres migracji danych (art. 99)"}
+  - {kio_id: 37222, sygn: "KIO 4516/26", label: null, note: "tajemnica przedsiębiorstwa"}
+  - {kio_id: 37223, sygn: "KIO 4524/26", label: 1, pewnosc: srednia, note: "odrzucenie oferty odwołującego (błąd w obliczeniu ceny, VAT)"}
+  - {kio_id: 37226, sygn: "KIO 4697/26", label: null, note: "nieudostępnienie wyjaśnień (tajemnica)"}
+  - {kio_id: 37232, sygn: "KIO 4232/26", label: 4, pewnosc: wysoka, note: "warunki udziału w SWZ; ta sama sprawa co data/web/sprawy/fenix_twierdza_boyen"}
+  - {kio_id: 37236, sygn: "KIO 4314/26", label: 7, pewnosc: wysoka, note: "zaniechanie odrzucenia oferty (brak oznakowania CE)"}
+  - {kio_id: 37242, sygn: "KIO 4420/26", label: 1, pewnosc: wysoka, czynnosc: 1, note: "odrzucenie oferty odwołującego (podmiot udostępniający zasoby)"}
+  - {kio_id: 37245, sygn: "KIO 4475/26", label: 2, pewnosc: srednia, note: "wybór oferty z błędem w obliczeniu ceny"}
+  - {kio_id: 37250, sygn: "KIO 4622/26", label: 7, pewnosc: wysoka, czynnosc: 2, note: "niezastosowanie odrzucenia oferty (brak środków dowodowych)"}
+  - {kio_id: 37252, sygn: "KIO 4721/26", label: 11, pewnosc: srednia, czynnosc: 4, note: "SWZ i OPZ: określenie przedmiotu zamówienia (art. 99)"}
+  - {kio_id: 37261, sygn: "KIO 4286/26", label: 1, pewnosc: srednia, note: "odrzucenie oferty odwołującego (stawka VAT jako błąd)"}
+  - {kio_id: 37263, sygn: "KIO 4386/26", label: 7, pewnosc: wysoka, czynnosc: 2, note: "zaniechanie odrzucenia oferty (niezgodność z warunkami)"}
+  - {kio_id: 37269, sygn: "KIO 4532/26", label: 12, pewnosc: srednia, czynnosc: 4, note: "przerzucenie ryzyka w projektowanych postanowieniach umowy (art. 433)"}
+  - {kio_id: 37271, sygn: "KIO 4575/26", label: 1, pewnosc: wysoka, czynnosc: 1, note: "odrzucenie oferty odwołującego (rażąco niska cena)"}
+  - {kio_id: 37275, sygn: "KIO 4677/26", label: null, note: "tajemnica przedsiębiorstwa"}
+  - {kio_id: 37278, sygn: "KIO 4715/26", label: 7, pewnosc: wysoka, czynnosc: 2, note: "zaniechanie odrzucenia oferty (błąd w obliczeniu ceny)"}
+  - {kio_id: 37279, sygn: "KIO 4745/26", label: 7, pewnosc: wysoka, note: "zaniechanie odrzucenia oferty (niezgodność z warunkami)"}
