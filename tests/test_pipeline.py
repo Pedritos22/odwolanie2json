@@ -20,7 +20,15 @@ TEXT = [
     "Osoby: Jan Kowalski, Anna Nowak",
     "Koniec",
 ]
-DOCTYPE = mutate(lambda t: t["classification"].update(keywords=["zaswiadczenie testowe"]))
+
+
+def _doctype(t: dict[str, Any]) -> None:
+    t["classification"].update(keywords=["zaswiadczenie testowe"])
+    # segment pola dokument.numer musi obejmować „Nr 17” (PDF testowy nie zapisze „ł”)
+    t["segments"]["naglowek"]["start"] = "(?m)^Zaswiadczenie"
+
+
+DOCTYPE = mutate(_doctype)
 
 
 class FakeLLM:
