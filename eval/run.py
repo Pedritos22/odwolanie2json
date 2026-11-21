@@ -33,7 +33,11 @@ REFERENCE = {
 }
 REFERENCE_BY_PDF = {"potwierdzenie_przelewu": ("przelew", "przelew.json")}
 SCANS = DATA / "skany"
-SCAN_TYPES = {"odwolania": "odwolanie", "pelnomocnictwa": "pelnomocnictwo", "potwierdzenia": "przelew"}
+SCAN_TYPES = {
+    "odwolania": "odwolanie",
+    "pelnomocnictwa": "pelnomocnictwo",
+    "potwierdzenia": "przelew",
+}
 FIXES = Path("eval/reference_fixes.yaml")
 
 
@@ -81,14 +85,24 @@ def long_string_fields() -> set[str]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--split", choices=["dev", "holdout", "all", "skany"], default="dev")
-    ap.add_argument("--oracle", action="store_true", help="typ dokumentu z nazwy (tylko ekstrakcja)")
+    ap.add_argument(
+        "--oracle", action="store_true", help="typ dokumentu z nazwy (tylko ekstrakcja)"
+    )
     ap.add_argument("--no-randomize", action="store_true")
     ap.add_argument("--no-api", action="store_true")
     ap.add_argument("--limit", type=int, help="tylko pierwsze N spraw")
     ap.add_argument("--report", type=Path)
     ap.add_argument("--keep", type=Path, help="zostaw input/output/traces w tym katalogu")
     ap.add_argument("--errors", type=int, default=25, help="ile przykładowych błędów wypisać")
+    ap.add_argument("--score-only", type=Path, help="tylko przelicz wynik z katalogu --keep")
     args = ap.parse_args(argv)
+    if args.score_only:
+        work = args.score_only
+        items = [
+            (*i[:4], Path(i[4]) if i[4] else None)
+            for i in json.loads((work / "items.json").read_text("utf-8"))
+        ]
+        return report(args, work, items)
 
     work = Path(args.keep or tempfile.mkdtemp(prefix="eval_"))
     if work.exists() and args.keep:
@@ -107,6 +121,10 @@ def main(argv: list[str] | None = None) -> int:
             items.append((case_dir, pdf.name, rel, type_id, ref))
     oracle_file = work / "oracle.json"
     oracle_file.write_text(json.dumps(oracle, ensure_ascii=False, indent=1), "utf-8")
+    (work / "items.json").write_text(
+        json.dumps([[*i[:4], str(i[4]) if i[4] else None] for i in items], ensure_ascii=False),
+        "utf-8",
+    )
 
     cmd = [sys.executable, "-m", "odwolania2json", "--input", str(inp), "--output", str(out)]
     cmd += ["--trace", str(traces)]
@@ -115,7 +133,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.no_api:
         cmd.append("--no-api")
     subprocess.run(cmd, check=True)
+    return report(args, work, items)
 
+
+def report(args: argparse.Namespace, work: Path, items: list) -> int:
+    out, traces = work / "output", work / "traces"
     summary = {s["input"]: s for s in json.loads((traces / "run_summary.json").read_text("utf-8"))}
     long_fields = long_string_fields()
     score, per_type = Score(), {}
@@ -124,7 +146,11 @@ def main(argv: list[str] | None = None) -> int:
         out_rel = re.sub(r"\.[^./]+$", "", rel) + ".json"
         out_file = out / out_rel
         pred = json.loads(out_file.read_text("utf-8")) if out_file.exists() else None
-        ref = apply_fixes(case, type_id, json.loads(ref_path.read_text("utf-8"))) if ref_path else None
+        ref = (
+            apply_fixes(case, type_id, json.loads(ref_path.read_text("utf-8")))
+            if ref_path
+            else None
+        )
         doc = f"{case}/{pdf_name}"
         compare(pred, ref, long_fields, score, doc)
         compare(pred, ref, long_fields, per_type.setdefault(type_id or "negatyw", Score()), doc)
