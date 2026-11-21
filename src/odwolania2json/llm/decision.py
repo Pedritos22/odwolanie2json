@@ -94,5 +94,10 @@ def make_clients(cfg: AppConfig, *, use_api: bool = True) -> Clients:
         else:
             decision = LLMDecisionClient(llm)
     elif use_api and cfg.decision.backend == "basal":
-        log.warning("klient Basala (WP2) jeszcze nie istnieje: używam słów kluczowych")
+        from .basal_client import BasalDecisionClient
+
+        try:
+            decision = BasalDecisionClient(cfg.decision.basal)
+        except DecisionUnavailable as exc:
+            log.warning("Basal niedostępny (%s): używam słów kluczowych", exc)
     return Clients(decision=decision, llm=llm)

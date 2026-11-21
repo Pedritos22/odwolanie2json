@@ -6,7 +6,12 @@ locale: pl
 
 decision:                       # model decyzyjny: klasyfikacja (WP2) i pola `choice`
   backend: llm                  # keywords | llm | basal (Basal: WP2, do uzgodnienia)
-  basal: {}                     # format definiuje WP2
+  basal:                        # klient roboczy: llm/basal_client.py (do uzgodnienia z WP2)
+    base_url: ${BASAL_BASE_URL}  # z .env; POST /v1/systemone
+    api_key_env: BASAL_API_KEY
+    model: basal-2.0-mini (1.5B)
+    timeout_s: 60
+    max_retries: 4
   none_description: >
     Dokument innego rodzaju niż wszystkie powyższe, np. wyrok lub postanowienie KIO, ogłoszenie
     o zamówieniu (BZP, TED), SWZ, faktura, materiał szkoleniowy, pismo urzędowe w innej sprawie.
