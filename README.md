@@ -800,6 +800,7 @@ reports/                     # raporty ewaluacji
 tests/
 scripts/fetch_data.sh
 scripts/ocr_smoke.py         # test dymny OCR na jednym pliku          WP1
+pomiar.sh                    # pomiary i szybkie sprawdzenie (podkomendy po polsku) WP7
 scripts/bielik.sh basal.sh models.sh  # test endpointu modeli przez curl (adres i klucz z .env) WP11
 docker/app/Dockerfile        # opcjonalny obraz aplikacji             WP8
 docker/basal/Dockerfile      # endpoint modelu decyzyjnego (serwer UE) WP11
@@ -834,6 +835,9 @@ python scripts/ocr_smoke.py "data/hacknation-2026/szablon-aplikacja/input/case1/
 ./scripts/models.sh                                  # lista modeli Bielika i Basala
 ./scripts/bielik.sh "tekst"                          # JSON wymuszony schematem (-s schemat.json, -f plik.txt)
 ./scripts/basal.sh "tekst"                           # decyzje z prawdopodobieństwami (-q pytania.json)
+
+# pomiary po ludzku (wyniki z datą w reports/, szczegóły w reports/runs/)
+./pomiar.sh testy | modele | plik X.pdf | szybki | skany | dev | holdout | wszystko | dane | wyniki
 
 # dane organizatora i ewaluacja
 scripts/fetch_data.sh
