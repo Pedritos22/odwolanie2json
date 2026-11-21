@@ -11,6 +11,8 @@ mierzy samą ekstrakcję, niezależnie od klasyfikatora.
 from __future__ import annotations
 
 import argparse
+import glob
+import hashlib
 import json
 import re
 import shutil
@@ -39,11 +41,18 @@ SCAN_TYPES = {
     "potwierdzenia": "przelew",
 }
 FIXES = Path("eval/reference_fixes.yaml")
+NEGATIVES = Path("data/negatives")  # WP10: python -m eval.fetch_negatives
+# WP10: prawdziwe sprawy opublikowane przez zamawiających; przy pozytywie leży <plik>.<typ>.json
+WEB = Path("data/web/sprawy")
 
 
 def cases(split: str) -> list[Path]:
     if split == "skany":
         return sorted(d for kind in SCAN_TYPES for d in (SCANS / kind).glob("*") if d.is_dir())
+    if split == "neg":
+        return [DATA / "negatywne", *sorted(d for d in NEGATIVES.glob("*") if d.is_dir())]
+    if split == "web":
+        return sorted(d for d in WEB.glob("*") if d.is_dir())
     out = []
     for d in sorted(DATA.glob("przyklad_*")):
         n = int(d.name.split("_")[1])
@@ -54,6 +63,13 @@ def cases(split: str) -> list[Path]:
 
 def reference_for(pdf: Path) -> tuple[str | None, Path | None]:
     """Typ i plik referencji dla PDF-a sprawy; ``(None, None)`` = negatyw."""
+    if pdf.parent == DATA / "negatywne" or pdf.parent.parent == NEGATIVES:
+        return None, None
+    if pdf.parent.parent == WEB:  # <plik>.<typ>.json; bez niego PDF jest negatywem
+        refs = sorted(pdf.parent.glob(f"{glob.escape(pdf.stem)}.*.json"))
+        if not refs:
+            return None, None
+        return refs[0].name[len(pdf.stem) + 1 : -len(".json")], refs[0]
     if pdf.parent.parent.name in SCAN_TYPES:  # dane/skany/<rodzaj>/NNNN/NNNN.pdf
         return SCAN_TYPES[pdf.parent.parent.name], pdf.with_suffix(".json")
     if pdf.stem in REFERENCE:
@@ -84,7 +100,9 @@ def long_string_fields() -> set[str]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    ap.add_argument("--split", choices=["dev", "holdout", "all", "skany"], default="dev")
+    ap.add_argument(
+        "--split", choices=["dev", "holdout", "all", "skany", "neg", "web"], default="dev"
+    )
     ap.add_argument(
         "--oracle", action="store_true", help="typ dokumentu z nazwy (tylko ekstrakcja)"
     )
@@ -112,12 +130,23 @@ def main(argv: list[str] | None = None) -> int:
     if work.exists() and args.keep:
         shutil.rmtree(work)
     inp, out, traces = work / "input", work / "output", work / "traces"
-    items, oracle = [], {}
+    items, oracle, seen = [], {}, set()
     for case in cases(args.split)[: args.limit]:
         for pdf in sorted(case.glob("*.pdf")):
+            if args.split == "neg":  # w dane/negatywne/ jeden plik leży dwa razy (README 3.2)
+                digest = hashlib.sha256(pdf.read_bytes()).hexdigest()
+                if digest in seen:
+                    continue
+                seen.add(digest)
             type_id, ref = reference_for(pdf)
             name = pdf.name if args.no_randomize else uuid.uuid4().hex[:12]
-            case_dir = f"{case.parent.name}_{case.name}" if args.split == "skany" else case.name
+            case_dir = (
+                f"{case.parent.name}_{case.name}"
+                if args.split == "skany"
+                else f"neg_{case.name}"
+                if args.split == "neg"
+                else case.name
+            )
             rel = f"{case_dir}/{name}"
             (inp / case_dir).mkdir(parents=True, exist_ok=True)
             shutil.copy2(pdf, inp / rel)
