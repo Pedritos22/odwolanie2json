@@ -6,6 +6,7 @@ Równolegle idą wyłącznie zapytania do endpointu OCR.
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from dataclasses import dataclass
 
@@ -23,9 +24,17 @@ class PageInfo:
     has_objects: bool  # strona nie jest pusta (tekst, obrazy, ścieżki)
 
 
+_SPACED = re.compile(r"(?<![\w])(?:[A-ZĄĆĘŁŃÓŚŹŻ] ){3,}[A-ZĄĆĘŁŃÓŚŹŻ](?![\w])")
+
+
+def join_spaced_capitals(text: str) -> str:
+    """„P E Ł N O M O C N I C T W O” → „PEŁNOMOCNICTWO” (rozstrzelone nagłówki)."""
+    return _SPACED.sub(lambda m: m.group(0).replace(" ", ""), text)
+
+
 def normalize_text(text: str) -> str:
-    text = text.replace("\r\n", "\n").replace("\r", "\n").replace("￾", "")
-    return unicodedata.normalize("NFC", text)
+    text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\ufffe", "")
+    return join_spaced_capitals(unicodedata.normalize("NFC", text))
 
 
 def image_coverage(page: pdfium.PdfPage) -> float:

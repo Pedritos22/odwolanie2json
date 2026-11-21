@@ -38,7 +38,7 @@ def correct_ocr(text: str, cfg: OcrConfig) -> str:
     """Poprawki typowych błędów OCR z configu (np. „Sp. Z 0.0.” → „Sp. z o.o.”)."""
     for c in cfg.corrections:
         text = re.sub(c.pattern, c.replacement, text)
-    return text
+    return pdf.join_spaced_capitals(text)
 
 
 def needs_ocr(info: pdf.PageInfo, cfg: OcrConfig) -> bool:
