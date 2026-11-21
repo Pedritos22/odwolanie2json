@@ -4,7 +4,7 @@ Aplikacja, która bierze pliki PDF ze sprawy odwoławczej KIO, **rozpoznaje rodz
 
 Zadanie: [Urzad-Zamowien-Publicznych/hacknation-2026](https://github.com/Urzad-Zamowien-Publicznych/hacknation-2026) (hackathon HackNation 2026, wyzwanie UZP).
 
-> **Status (2026-11-21):** specyfikacja gotowa, kodu jeszcze nie ma (puste szkielety `docker/`, `scripts/`). Uwzględnia FAQ v1.0 i ustalenia z organizatorami z 2026-11-21 (sekcja 11.1).
+> **Status (2026-11-21):** specyfikacja gotowa, kodu jeszcze nie ma (puste szkielety `docker/`, `scripts/`). Uwzględnia FAQ v1.0, ustalenia z organizatorami z 2026-11-21 (sekcja 11.1) i dane z commita `e8b7a67`.
 > Ten plik jest **jedynym źródłem prawdy** dla ludzi i agentów. Kto zmienia kontrakt, zmienia też ten plik (sekcja 10).
 
 **Spis treści**
@@ -69,12 +69,12 @@ Każdy merge do `main` musi zachowywać wszystkie poniższe punkty.
 
 ## 3. Co wiemy o danych
 
-Zweryfikowane na repo organizatora, commit `e8e50e7` (2026-11-21). Skrypty analizy powstaną w WP7. Do tego czasu liczby są z jednorazowej analizy.
+Zweryfikowane na repo organizatora, commit `e8b7a67` (2026-11-21, 13:54). Skrypty analizy powstaną w WP7. Do tego czasu liczby są z jednorazowej analizy.
 
 ### 3.1 Zbiór treningowy `dane/`
 
 - **60 spraw** (`przyklad_01` … `przyklad_60`). FAQ i prezentacja podają 39, bo organizatorzy dorobili 2026-11-21 kilkanaście większych przykładów. Wcześniejszy `ground_truth.yaml` usunięto (były to scalone pliki JSON), nie szukamy go.
-- Każda sprawa ma **3 PDF-y i 3 JSON-y referencyjne**:
+- Każda sprawa ma **3 PDF-y i 3 JSON-y referencyjne**. Wyjątek: w sprawach `04`, `10`, `24` i `37` leży czwarty PDF bez JSON-a, czyli negatyw (3.2):
 
   | PDF | JSON referencyjny | Strony | Uwagi |
   |---|---|---|---|
@@ -82,7 +82,7 @@ Zweryfikowane na repo organizatora, commit `e8e50e7` (2026-11-21). Skrypty anali
   | `pelnomocnictwo.pdf` | `pelnomocnictwo.json` | 1 (59×), 2 (1×) | |
   | `potwierdzenie_przelewu.pdf` | **`przelew.json`** | 1 | w zbiorze treningowym nazwa JSON-a ≠ nazwa PDF-a, my i tak zapisujemy `potwierdzenie_przelewu.json` |
 
-- **Wszystkie PDF-y treningowe mają warstwę tekstową** (co najmniej 586 znaków). Według organizatorów w zbiorze testowym też nie ma skanów bez warstwy tekstowej.
+- **Wszystkie odwołania, pełnomocnictwa i przelewy w `dane/` mają warstwę tekstową** (co najmniej 586 znaków). Według organizatorów w zbiorze testowym też nie ma skanów bez warstwy tekstowej. Bez warstwy tekstowej są tylko 3 negatywy (3.2).
 - **Nazwy plików są identyczne we wszystkich 60 sprawach.** Na teście mogą być losowe (organizatorzy tego nie wykluczają). Klasyfikator, który patrzy na nazwę, ma 100% na treningu i nic nie wie na teście. Stąd zasada Z1 w sekcji 10.
 - **Dane są syntetyczne**: identyfikatory z prefiksem `999…`, e-maile `@….example`, przewidywalne szablony. Przykłady w `oczekiwane-json/` wyglądają na prawdziwe (STRABAG, Filharmonia Pomorska, FAMBUD, prawdziwe formaty KRS `0000…`).
 - **Zbiór testowy też jest syntetyczny**, wygenerowany na podstawie prawdziwych spraw (organizatorzy). To ten sam rodzaj danych, ale **nowe dokumenty**, więc możliwe są nowe warianty sformułowań i układu. Nie przeuczamy reguł pod konkretny szablon (zasada Z3). FAQ: wgląd w dane testowe jest możliwy na stoisku UZP (zadanie dla ludzi, sekcja 11).
@@ -102,9 +102,20 @@ Zweryfikowane na repo organizatora, commit `e8e50e7` (2026-11-21). Skrypty anali
 
 ### 3.2 Negatywy
 
-- `dane/negatywne/` zawiera **tylko `readme.md`**, bez żadnych dokumentów.
-- Jedyny negatyw: `szablon-aplikacja/input/case1/negatywny przyklad.pdf`, czyli **ogłoszenie o zamówieniu z TED** (9 stron). Jest z tej samej dziedziny i ma te same rodzaje danych (zamawiający, numer TED, `ZP.039.2025`), więc to trudny negatyw.
-- Własny zbiór negatywów trzeba zbudować (WP10).
+Organizator dodał negatywy 2026-11-21 („nie powinny zostać sklasyfikowane”). Unikalnych treści jest **11** (sprawdzone po sha256):
+
+| Rodzaj | Pliki w `dane/negatywne/` | Uwagi |
+|---|---|---|
+| ogłoszenia TED | `2025-OJS107-00364525-pl-ts.pdf` (i identyczny `…-ts-1.pdf`), `2025_S 112-383751.pdf`, `2025_S 188-641009.pdf` | ta sama dziedzina (zamawiający, numer TED, numer postępowania), więc trudne negatywy |
+| ogłoszenie BZP | `2025_BZP 00143067_01.pdf` | jak wyżej |
+| postanowienie KIO | `KIO_KIO 2617-21.pdf` | sygnatura, strony, zamawiający |
+| materiał szkoleniowy o postępowaniu odwoławczym | `2020_03_21-22prowadzenie_postepowania_odwolawczego.pdf` | słownictwo odwołań |
+| dokumenty spoza dziedziny | `Broszura_JPK_FA(2).pdf`, `16_komisja_ds._regulacji_wynagrodzeń.pdf` | |
+| **skany bez warstwy tekstowej** (15–63 znaki) | `1648041143_1647951357decyzja-ministrasportu-pzn.pdf`, `Decyzja-Ministra-Sportu-i-Turystyki1.pdf`, `Minister-Sprawiedliwosci-pismo-RDSSP-z-11.03.2024-r..pdf` | bez OCR nie da się ich rozpoznać, ale wynik i tak ma być `{}` (4.2) |
+
+- **Negatywy wewnątrz spraw**: `przyklad_04` (`2025_S 112-383751.pdf`), `przyklad_10` (`2025-OJS107-00364525-pl-ts.pdf`), `przyklad_24` (`prowadzenie_postepowania_odwolawczego.pdf`) i `przyklad_37` (`2025_BZP 00143067_01.pdf`). To kopie plików z `dane/negatywne/`. Ewaluacja traktuje każdy PDF bez JSON-a referencyjnego jako negatyw.
+- `szablon-aplikacja/input/case1/negatywny przyklad.pdf` to ten sam plik co `2025-OJS107-00364525-pl-ts.pdf`.
+- Dalsze negatywy (WP10) zbieramy z rodzajów spoza tej listy, żeby klasyfikator nie nauczył się 11 konkretnych plików.
 
 ### 3.3 Skan w szablonie
 
@@ -499,11 +510,11 @@ Organizator mierzy F1 ([definicja, do której odsyła FAQ](https://www.flowhunt.
 |---|---|---|
 | `dev` | `dane/`: 40 spraw, których numer **nie** dzieli się przez 3 | rozwój reguł, promptów i opisów pól. Wolno oglądać błędy |
 | `holdout` | `dane/`: 20 spraw, których numer dzieli się przez 3 (`03`, `06`, …, `60`); 13 z partii 01–39 i 7 z partii 40–60 | wynik w PR-ach. **Nie oglądamy pojedynczych błędów** i nie stroimy pod nie |
-| `neg` | `data/negatives/` (WP10) + negatyw z szablonu | odsetek fałszywie rozpoznanych |
+| `neg` | `dane/negatywne/` (11 unikalnych) + `data/negatives/` (WP10). Negatywy wewnątrz spraw `04`, `10`, `24`, `37` liczą się w splicie swojej sprawy | odsetek fałszywie rozpoznanych |
 | `scan-sim` | PDF-y z `dev`/`holdout` zrasteryzowane do obrazów (szum, obrót) | ścieżka OCR (WP10). Niski priorytet: test nie zawiera skanów |
 | `real` | `szablon-aplikacja` + `oczekiwane-json` (jeśli da się sparować) + to, co zobaczymy na stoisku UZP | odporność na prawdziwe sformułowania (test powstał na bazie prawdziwych spraw) |
 
-Dane organizatora nie są commitowane. `scripts/fetch_data.sh` klonuje je do `data/hacknation-2026/` (w `.gitignore`), przypięte do commita `e8e50e7`.
+Dane organizatora nie są commitowane. `scripts/fetch_data.sh` klonuje je do `data/hacknation-2026/` (w `.gitignore`), przypięte do commita `e8b7a67`.
 
 ### 8.2 Protokół
 
