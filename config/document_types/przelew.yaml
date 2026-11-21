@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../schema/document_type.schema.json
+# Typ dokumentu: potwierdzenie przelewu (README 3.4). Kolejność pól = kolejność kluczy w JSON.
+# Metody ekstrakcji dochodzą w M2–M4 (WP5). Pole bez metod daje null.
+
+id: przelew
+version: 1
+label: "Potwierdzenie przelewu bankowego"
+
+classification:                 # konsumuje WP2
+  description: >
+    Potwierdzenie wykonania przelewu z bankowości elektronicznej: płatnik, beneficjent,
+    numery rachunków, kwota, data operacji, tytuł przelewu (np. wpis od odwołania,
+    opłata skarbowa od pełnomocnictwa, wadium).
+  not_this: "Faktura, wezwanie do zapłaty, ogłoszenie o zamówieniu, wyciąg z KRS, broszura podatkowa."
+  keywords: ["potwierdzenie", "przelew", "rachunek odbiorcy", "kwota", "tytuł przelewu"]
+
+text:
+  pages: [1, 2]
+
+fields:
+  - path: przelew_bankowy.data_operacji
+    type: date
+    nullable: false
+    description: "Data wykonania operacji (realizacji przelewu). NIE data wydruku ani wygenerowania potwierdzenia."
+  - path: przelew_bankowy.kwota
+    type: amount
+    nullable: false
+    description: "Kwota przelewu."
+  - path: przelew_bankowy.na_rachunek
+    type: account_number
+    nullable: false
+    description: "Numer rachunku beneficjenta (odbiorcy), same cyfry."
+  - path: przelew_bankowy.numer_transakcji
+    type: string
+    description: "Numer referencyjny lub identyfikator transakcji."
+  - path: przelew_bankowy.tytul
+    type: string
+    nullable: false
+    compare: long_string
+    description: "Pełny tytuł przelewu, scalony z kilku linii."
+  - path: przelew_bankowy.z_rachunku
+    type: account_number
+    nullable: false
+    description: "Numer rachunku płatnika (nadawcy, zleceniodawcy), same cyfry."

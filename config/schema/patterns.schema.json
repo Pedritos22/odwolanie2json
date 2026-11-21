@@ -1,0 +1,15 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "macros": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {},
+      "title": "Macros",
+      "type": "object"
+    }
+  },
+  "title": "PatternsModel",
+  "type": "object"
+}

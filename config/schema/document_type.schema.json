@@ -1,0 +1,717 @@
+{
+  "$defs": {
+    "ChoiceContext": {
+      "additionalProperties": false,
+      "properties": {
+        "segment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Segment"
+        },
+        "regex": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Regex"
+        }
+      },
+      "title": "ChoiceContext",
+      "type": "object"
+    },
+    "ChoiceMethod": {
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "minLength": 1,
+          "title": "Question",
+          "type": "string"
+        },
+        "context": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChoiceContext"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "allow_none": {
+          "default": true,
+          "title": "Allow None",
+          "type": "boolean"
+        },
+        "min_confidence": {
+          "default": 0.5,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Min Confidence",
+          "type": "number"
+        }
+      },
+      "required": [
+        "question"
+      ],
+      "title": "ChoiceMethod",
+      "type": "object"
+    },
+    "ClassificationModel": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "not_this": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Not This"
+        },
+        "keywords": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Keywords",
+          "type": "array"
+        }
+      },
+      "required": [
+        "description"
+      ],
+      "title": "ClassificationModel",
+      "type": "object"
+    },
+    "DerivedMethod": {
+      "additionalProperties": false,
+      "properties": {
+        "lookup": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "id słownika",
+          "title": "Lookup"
+        },
+        "from": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ścieżka pola źródłowego",
+          "title": "From"
+        },
+        "const": {
+          "default": null,
+          "title": "Const"
+        },
+        "presence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Presence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "DerivedMethod",
+      "type": "object"
+    },
+    "FieldSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "nullable": {
+          "default": true,
+          "title": "Nullable",
+          "type": "boolean"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "segment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Segment"
+        },
+        "options": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Options"
+        },
+        "dictionary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dictionary"
+        },
+        "null_unless": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NullUnless"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "compare": {
+          "default": "exact",
+          "description": "tylko dla ewaluacji (README 8.3)",
+          "enum": [
+            "exact",
+            "long_string"
+          ],
+          "title": "Compare",
+          "type": "string"
+        },
+        "methods": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/MethodSpec"
+          },
+          "title": "Methods",
+          "type": "array"
+        }
+      },
+      "required": [
+        "path",
+        "type"
+      ],
+      "title": "FieldSpec",
+      "type": "object"
+    },
+    "ListSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "segment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Segment"
+        },
+        "min_items": {
+          "default": 1,
+          "minimum": 0,
+          "title": "Min Items",
+          "type": "integer"
+        },
+        "max_items": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Items"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        }
+      },
+      "title": "ListSpec",
+      "type": "object"
+    },
+    "LlmMethod": {
+      "additionalProperties": false,
+      "properties": {
+        "when": {
+          "default": "fallback",
+          "enum": [
+            "fallback",
+            "always"
+          ],
+          "title": "When",
+          "type": "string"
+        },
+        "hint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hint"
+        }
+      },
+      "title": "LlmMethod",
+      "type": "object"
+    },
+    "MethodSpec": {
+      "anyOf": [
+        {
+          "const": "llm"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "regex": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RegexMethod"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "llm": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/LlmMethod"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "choice": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ChoiceMethod"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "derived": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/DerivedMethod"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "title": "MethodSpec",
+          "type": "object"
+        }
+      ]
+    },
+    "MinItems": {
+      "additionalProperties": false,
+      "properties": {
+        "list": {
+          "description": "prefiks listy, np. 'a[]'",
+          "title": "List",
+          "type": "string"
+        },
+        "n": {
+          "minimum": 1,
+          "title": "N",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "list",
+        "n"
+      ],
+      "title": "MinItems",
+      "type": "object"
+    },
+    "NullUnless": {
+      "additionalProperties": false,
+      "properties": {
+        "min_items": {
+          "$ref": "#/$defs/MinItems"
+        }
+      },
+      "required": [
+        "min_items"
+      ],
+      "title": "NullUnless",
+      "type": "object"
+    },
+    "Presence": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "title": "From",
+          "type": "string"
+        },
+        "present": {
+          "default": 1,
+          "title": "Present"
+        },
+        "absent": {
+          "default": 0,
+          "title": "Absent"
+        }
+      },
+      "required": [
+        "from"
+      ],
+      "title": "Presence",
+      "type": "object"
+    },
+    "RegexMethod": {
+      "anyOf": [
+        {
+          "description": "skrót: sam wzorzec",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "pattern": {
+              "description": "wzorzec z grupą nazwaną; makra jako {{NAZWA}}",
+              "title": "Pattern",
+              "type": "string"
+            },
+            "group": {
+              "default": "v",
+              "title": "Group",
+              "type": "string"
+            },
+            "occurrence": {
+              "default": "first",
+              "enum": [
+                "first",
+                "last",
+                "all"
+              ],
+              "title": "Occurrence",
+              "type": "string"
+            },
+            "reject_line": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "odrzuć trafienie, jeśli jego linia pasuje do wzorca",
+              "title": "Reject Line"
+            }
+          },
+          "required": [
+            "pattern"
+          ],
+          "title": "RegexMethod",
+          "type": "object"
+        }
+      ]
+    },
+    "SegmentSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "description": "regex etykiety otwierającej segment",
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "pierwsze trafienie po start kończy segment",
+          "title": "End"
+        },
+        "within": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "szukaj wewnątrz innego segmentu",
+          "title": "Within"
+        },
+        "pages": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pages"
+        },
+        "multiple": {
+          "default": false,
+          "description": "wszystkie wystąpienia; pola instancji rozstrzygane razem",
+          "title": "Multiple",
+          "type": "boolean"
+        },
+        "split": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "regex podziału na elementy listy",
+          "title": "Split"
+        },
+        "fallback": {
+          "default": "none",
+          "enum": [
+            "none",
+            "parent"
+          ],
+          "title": "Fallback",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start"
+      ],
+      "title": "SegmentSpec",
+      "type": "object"
+    },
+    "TextSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "pages": {
+          "default": [
+            1,
+            null
+          ],
+          "description": "[od, do], 1-indeksowane, włącznie",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          ],
+          "title": "Pages",
+          "type": "array"
+        },
+        "max_chars": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Chars"
+        }
+      },
+      "title": "TextSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "label": {
+      "minLength": 1,
+      "title": "Label",
+      "type": "string"
+    },
+    "classification": {
+      "$ref": "#/$defs/ClassificationModel"
+    },
+    "text": {
+      "$ref": "#/$defs/TextSpec",
+      "default": {
+        "pages": [
+          1,
+          null
+        ],
+        "max_chars": null
+      }
+    },
+    "segments": {
+      "additionalProperties": {
+        "$ref": "#/$defs/SegmentSpec"
+      },
+      "default": {},
+      "title": "Segments",
+      "type": "object"
+    },
+    "lists": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ListSpec"
+      },
+      "default": {},
+      "title": "Lists",
+      "type": "object"
+    },
+    "fields": {
+      "items": {
+        "$ref": "#/$defs/FieldSpec"
+      },
+      "minItems": 1,
+      "title": "Fields",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "label",
+    "classification",
+    "fields"
+  ],
+  "title": "DocTypeModel",
+  "type": "object"
+}

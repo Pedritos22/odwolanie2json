@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=../schema/dictionary.schema.json
+# Słownik czynności zamawiającego (README 3.5).
+# Źródło: oczekiwane-json/czynnosc_powod_id_dict.md (organizator, 2026-11-21).
+# `value` trafia do JSON-a co do znaku. `description` to opis opcji dla modelu decyzyjnego.
+
+id: czynnosc_powod
+key_type: int
+entries:
+  - key: 1
+    value: "Decyzja o odrzuceniu oferty"
+    description: "Zamawiający odrzucił ofertę (poinformował o odrzuceniu oferty)."
+  - key: 2
+    value: "Ogłoszenie wyboru oferty"
+    description: "Zamawiający wybrał ofertę najkorzystniejszą lub ogłosił wynik postępowania."
+  - key: 3
+    value: "Decyzja o wykluczeniu wykonawcy"
+    description: "Zamawiający wykluczył wykonawcę z postępowania."
+  - key: 4
+    value: "Publikacja specyfikacji warunków zamówienia (SWZ)"
+    description: "Zamawiający opublikował ogłoszenie o zamówieniu lub Specyfikację Warunków Zamówienia."
+  - key: 5
+    value: "Modyfikacja treści SWZ"
+    description: "Zamawiający zmienił (zmodyfikował) treść SWZ."
+  - key: 6
+    value: "Odpowiedzi/wyjaśnienia do SWZ"
+    description: "Zamawiający udzielił odpowiedzi na pytania wykonawców lub wyjaśnień treści SWZ."
+    aliases: ["Odpowiedzi i wyjaśnienia do SWZ"]   # błędny zapis w części dane/ (README 3.5)
+  - key: 7
+    value: "Zaniechanie odrzucenia oferty"
+    description: "Zamawiający nie odrzucił oferty, choć powinien (zaniechanie odrzucenia)."
+  - key: 8
+    value: "Zaniechanie wykluczenia wykonawcy"
+    description: "Zamawiający nie wykluczył wykonawcy, choć powinien (zaniechanie wykluczenia)."
+  - key: 9
+    value: "Decyzja o unieważnieniu postępowania"
+    description: "Zamawiający unieważnił postępowanie."
+  - key: 10
+    value: "Zaniechanie unieważnienia postępowania"
+    description: "Zamawiający nie unieważnił postępowania, choć powinien (zaniechanie unieważnienia)."
+  - key: 11
+    value: "Opis przedmiotu zamówienia (OPZ)"
+    description: "Zarzut dotyczy opisu przedmiotu zamówienia (OPZ) udostępnionego przez zamawiającego."
+  - key: 12
+    value: "Projektowane postanowienia umowy"
+    description: "Zarzut dotyczy projektowanych postanowień umowy (wzoru umowy)."
