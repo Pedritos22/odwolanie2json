@@ -685,7 +685,9 @@ Aktualizuj po każdym merge do `main`, który zmienia wynik.
 
 | Data | Commit | Konfiguracja / modele | F1 dev | F1 holdout | F1 holdout (losowe nazwy) | Fałszywe rozpoznania `neg` | s/dok. |
 |---|---|---|---|---|---|---|---|
-| — | — | — | — | — | — | — | — |
+| 2026-11-21 | `e717531` | Bielik 4.5B (ekstrakcja) + Basal 2.0 mini (typ, `choice`), Tesseract `pol` | 0.9761 (oracle, 123 pliki) | — | **0.9740** (z klasyfikacją, 61 plików, typy 61/61) | 0 (4 negatywy w sprawach holdoutu) | ok. 10–20 |
+
+Skany od UZP (`--split skany --oracle`, 30 plików, 3.3): F1 ścisłe **0.9085**, UZP-like 0.9246. Raporty: `reports/2026-11-21_*.json`. Najsłabsze pola: `czynnosc_powod_id` (0.80–0.85), rachunki w przelewach (gubione, 0.86–0.90), na skanach e-mail i tytuł przelewu (błędy OCR).
 
 ## 9. Pakiety pracy dla agentów
 
