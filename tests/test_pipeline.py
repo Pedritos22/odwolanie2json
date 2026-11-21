@@ -1,0 +1,147 @@
+"""Przebieg end-to-end na sztucznym typie spoza domeny i udawanym LLM (README 4, 5)."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from odwolania2json import pipeline
+from odwolania2json.extract.schema import llm_schema
+from odwolania2json.llm.decision import KeywordDecisionClient
+from odwolania2json.models import Clients, LLMResponse, LLMUnavailable
+from odwolania2json.registry import load
+
+from .pdf_factory import text_pdf
+from .test_registry import make_config, mutate
+
+TEXT = [
+    "Zaswiadczenie testowe Nr 17",
+    "Naglowek",
+    "Osoby: Jan Kowalski, Anna Nowak",
+    "Koniec",
+]
+DOCTYPE = mutate(lambda t: t["classification"].update(keywords=["zaswiadczenie testowe"]))
+
+
+class FakeLLM:
+    name = "fake-llm"
+
+    def __init__(self, data: dict[str, Any] | None = None, fail: bool = False):
+        self.data, self.fail, self.calls = data or {}, fail, []
+
+    def complete_json(self, system: str, user: str, schema: dict | None = None) -> LLMResponse:
+        self.calls.append((system, user, schema))
+        if self.fail:
+            raise LLMUnavailable("endpoint nie działa")
+        return LLMResponse(self.data, {}, cached=False)
+
+
+def setup(tmp_path, llm_data: dict[str, Any] | None = None, fail: bool = False):
+    cfg_dir = make_config(tmp_path, doctype=DOCTYPE)
+    app, reg = load(cfg_dir)
+    app = app.model_copy(update={"ocr": app.ocr.model_copy(update={"enabled": False})})
+    inp = tmp_path / "input" / "sprawa"
+    inp.mkdir(parents=True)
+    (inp / "a81c").write_bytes(text_pdf(["\n".join(TEXT)]))  # bez rozszerzenia (Q5)
+    (inp / "inny.pdf").write_bytes(text_pdf(["Zupelnie inny dokument o pogodzie."]))
+    (inp / ".DS_Store").write_bytes(b"x")
+    llm = FakeLLM(llm_data, fail)
+    clients = Clients(decision=KeywordDecisionClient(none_weight=0.5), llm=llm)
+    return app, reg, clients, llm, tmp_path / "input", tmp_path / "output"
+
+
+def test_schema_covers_fields_without_methods(tmp_path):
+    _, reg = load(make_config(tmp_path))
+    schema = llm_schema(reg.types["zaswiadczenie"], reg)
+    assert schema is not None and set(schema["required"]) == {"dokument", "osoby"}
+    assert set(schema["properties"]["dokument"]["properties"]) == {
+        "numer"
+    }  # choice i derived poza LLM
+    person = schema["properties"]["osoby"]["items"]["properties"]
+    assert set(person) == {"imie_nazwisko", "telefony"}
+
+
+def test_end_to_end_with_llm(tmp_path):
+    llm_data = {
+        "dokument": {"numer": "17"},
+        "osoby": [
+            {"imie_nazwisko": "Jan Kowalski", "telefony": []},
+            {"imie_nazwisko": "Zmyślony Człowiek", "telefony": []},
+        ],
+    }
+    app, reg, clients, llm, inp, out = setup(tmp_path, llm_data)
+    summary = pipeline.run(inp, out, app, reg, clients, trace_root=tmp_path / "traces")
+    by_input = {s.input: s for s in summary.files}
+    assert set(by_input) == {"sprawa/a81c", "sprawa/inny.pdf"}  # bez plików ukrytych
+    assert by_input["sprawa/a81c"].status == "matched"
+    assert by_input["sprawa/inny.pdf"].status == "no_type_match"
+    assert (out / "sprawa" / "inny.json").read_text("utf-8") == "{}\n"
+    result = json.loads((out / "sprawa" / "a81c.json").read_text("utf-8"))
+    assert list(result) == list(reg.types["zaswiadczenie"].skeleton())  # kolejność kluczy
+    assert result["dokument"]["numer"] == "17"
+    assert result["dokument"]["rodzaj_opis"] is None  # brak źródła słownika
+    assert [o["imie_nazwisko"] for o in result["osoby"]] == ["Jan Kowalski"]  # Z2
+    assert result["osoby"][0]["czy_glowna"] is None  # null_unless: tylko jedna osoba
+    assert (tmp_path / "traces" / "sprawa" / "a81c.trace.json").exists()
+    assert "a81c" not in llm.calls[0][1]  # nazwa pliku nie trafia do promptu (Z1)
+
+
+def test_end_to_end_without_api_keeps_full_structure(tmp_path):
+    app, reg, clients, _, inp, out = setup(tmp_path, fail=True)
+    pipeline.run(inp, out, app, reg, clients)
+    result = json.loads((out / "sprawa" / "a81c.json").read_text("utf-8"))
+    assert list(result) == list(reg.types["zaswiadczenie"].skeleton())
+
+
+def test_regex_method_wins_over_llm(tmp_path):
+    cfg_dir = make_config(tmp_path, doctype=DOCTYPE)
+    app, reg = load(cfg_dir)
+    from odwolania2json.extract import extract
+    from odwolania2json.ingest import load as ingest_load
+
+    pdf = tmp_path / "x.pdf"
+    pdf.write_bytes(text_pdf(["\n".join(TEXT)]))
+    doc = ingest_load(pdf, tmp_path, app, None)
+    clients = Clients(KeywordDecisionClient(), FakeLLM({"dokument": {"numer": "99"}}))
+    cands = extract(doc, reg.types["zaswiadczenie"], app, clients, reg)["dokument.numer"]
+    assert [c.method for c in cands] == ["regex", "llm"]
+    assert cands[0].value == "17" and cands[0].valid
+    assert not cands[1].valid  # „99” nie występuje w tekście
+
+
+def test_output_names_follow_readme():
+    from pathlib import Path
+
+    root = Path("/in")
+    files = [root / "c/x.pdf", root / "c/x.PDF", root / "c/a.b.pdf", root / "c/bez"]
+    names = {p.name: n.as_posix() for p, n in pipeline.output_names(files, root).items()}
+    assert names == {
+        "x.pdf": "c/x.json",
+        "x.PDF": "c/x.PDF.json",
+        "a.b.pdf": "c/a.b.json",
+        "bez": "c/bez.json",
+    }
+
+
+def test_null_unless_equals_uses_same_list_instance(tmp_path):
+    from odwolania2json.models import Candidate, Document
+    from odwolania2json.normalize import resolve
+
+    doctype = mutate(
+        lambda t: next(f for f in t["fields"] if f["path"] == "osoby[].czy_glowna").update(
+            null_unless={"equals": {"field": "osoby[].imie_nazwisko", "value": "Jan Kowalski"}},
+            methods=["llm"],
+            description="Czy osoba jest główna.",
+        )
+    )
+    _, reg = load(make_config(tmp_path, doctype=doctype))
+    ok = lambda v: [Candidate(v, str(v), "llm", None, True, ())]  # noqa: E731
+    cands = {
+        "osoby[0].imie_nazwisko": ok("Jan Kowalski"),
+        "osoby[0].czy_glowna": ok(1),
+        "osoby[1].imie_nazwisko": ok("Anna Nowak"),
+        "osoby[1].czy_glowna": ok(1),
+    }
+    doc = Document(tmp_path, tmp_path, "", "application/pdf", [], frozenset())
+    values = {r.path: r.value for r in resolve(cands, reg.types["zaswiadczenie"], doc)}
+    assert values["osoby[0].czy_glowna"] == 1 and values["osoby[1].czy_glowna"] is None
