@@ -794,6 +794,7 @@ reports/                     # raporty ewaluacji
 tests/
 scripts/fetch_data.sh
 scripts/ocr_smoke.py         # test dymny OCR na jednym pliku          WP1
+scripts/bielik.sh basal.sh models.sh  # test endpointu modeli przez curl (adres i klucz z .env) WP11
 docker/app/Dockerfile        # opcjonalny obraz aplikacji             WP8
 docker/basal/Dockerfile      # endpoint modelu decyzyjnego (serwer UE) WP11
 deploy/                      # wdrożenie publicznego endpointu         WP11
@@ -822,6 +823,11 @@ python -m odwolania2json --input input --output output [--trace traces] [--confi
 
 # OCR (ADR-2): lokalny Tesseract; pierwsze uruchomienie pobiera .cache/tessdata/pol.traineddata (19 MB)
 python scripts/ocr_smoke.py "data/hacknation-2026/szablon-aplikacja/input/case1/przyklad odwolanie.pdf" --pages 1,2
+
+# endpoint modeli (WP11): MODELS_BASE_URL i LLM_API_KEY w .env
+./scripts/models.sh                                  # lista modeli Bielika i Basala
+./scripts/bielik.sh "tekst"                          # JSON wymuszony schematem (-s schemat.json, -f plik.txt)
+./scripts/basal.sh "tekst"                           # decyzje z prawdopodobieństwami (-q pytania.json)
 
 # dane organizatora i ewaluacja
 scripts/fetch_data.sh
