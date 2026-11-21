@@ -11,7 +11,6 @@ mierzy samą ekstrakcję, niezależnie od klasyfikatora.
 from __future__ import annotations
 
 import argparse
-import glob
 import hashlib
 import json
 import re
@@ -69,10 +68,11 @@ def reference_for(pdf: Path) -> tuple[str | None, Path | None]:
     if pdf.parent == DATA / "negatywne" or pdf.parent.parent == NEGATIVES:
         return None, None
     if pdf.parent.parent == WEB:  # <plik>.<typ>.json; bez niego PDF jest negatywem
-        refs = sorted(pdf.parent.glob(f"{glob.escape(pdf.stem)}.*.json"))
+        typed = re.compile(re.escape(pdf.stem) + r"\.([a-z_]+)\.json")
+        refs = sorted(r for r in pdf.parent.glob("*.json") if typed.fullmatch(r.name))
         if not refs:
             return None, None
-        return refs[0].name[len(pdf.stem) + 1 : -len(".json")], refs[0]
+        return typed.fullmatch(refs[0].name).group(1), refs[0]
     if pdf.parent.parent.name in SCAN_TYPES:  # dane/skany/<rodzaj>/NNNN/NNNN.pdf
         return SCAN_TYPES[pdf.parent.parent.name], pdf.with_suffix(".json")
     if pdf.stem in REFERENCE:
@@ -174,6 +174,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--errors", type=int, default=25, help="ile przykładowych błędów wypisać")
     ap.add_argument("--score-only", type=Path, help="tylko przelicz wynik z katalogu --keep")
     args = ap.parse_args(argv)
+    if args.data_root != DATA and args.split not in ("dev", "holdout", "all"):
+        ap.error("--data-root działa tylko z --split dev, holdout albo all")
     if args.score_only:
         work = args.score_only
         items = [

@@ -125,7 +125,11 @@ def main(argv: list[str] | None = None) -> int:
     labels = [it for it in labels if it.get(key) is not None][: args.limit]
     rows, confusion = [], Counter()
     for i, it in enumerate(labels, 1):
-        ctx = passage(full_text(fetch(it["kio_id"])))
+        try:
+            ctx = passage(full_text(fetch(it["kio_id"])))
+        except OSError as exc:  # jeden niedostępny wyrok nie przerywa pomiaru
+            print(f"[{i}] {it['sygn'] or it['kio_id']}: {exc}", file=sys.stderr)
+            continue
         if ctx is None:
             print(f"[{i}] {it['sygn']}: brak fragmentu z zarzutami", file=sys.stderr)
             continue
