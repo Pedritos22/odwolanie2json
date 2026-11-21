@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=schema/app.schema.json
+# Ustawienia aplikacji (README 6). Zmiana modelu lub endpointu oznacza ponowną ewaluację (README 5.1).
+
+negative_output: empty_object   # negatyw i błąd przed klasyfikacją dostają {} (ADR-6)
+locale: pl
+
+decision:                       # model decyzyjny: klasyfikacja (WP2) i pola `choice`
+  backend: keywords             # keywords | llm | basal
+  basal: {}                     # format definiuje WP2
+
+llm:                            # generatywny LLM: dostawca do wyboru (ADR-1)
+  enabled: false
+
+ocr:
+  enabled: false                # ADR-2: ścieżka awaryjna, test nie zawiera skanów
+
+scoring:
+  checksum_weight: 0.0          # sumy kontrolne tylko w śladzie (README 3.1, 3.4)
