@@ -47,9 +47,10 @@ fields:
       referencyjnym, jeśli są jego częścią.
     methods:
       # etykieta „Tytuł”, „Tytułem”, „Tytuł przelewu:” albo „Opis”; tytuł bywa w następnej linii
+      # (po OCR także za pustą linią); wartość nie zaczyna się od kolejnej etykiety („Rachunek odbiorcy:”)
       # i ciągnie się przez kolejne linie aż do pustej linii, kresek, linii WIELKIMI LITERAMI
       # albo następnej etykiety
-      - regex: '(?m)^[ \t]*(?i:tytu[łl](?:em)?(?:[ \t]+przelewu)?|opis)\b[ \t.:]*(?:\n[ \t]*)?[„"]?(?P<v>\S[^\n]*(?:\n(?![ \t]*(?:$|[-*=_]{3}|[A-ZĄĆĘŁŃÓŚŹŻ][A-ZĄĆĘŁŃÓŚŹŻ ]+(?:\\.{2,}|:|$)|(?i:nr|numer|kwota|warto[śs][ćc]|data|status|typ|identyfikator|bank|kana[łl]|waluta|rachunek|nadawca|odbiorca|adresat|p[łl]atnik|zrealizowano|op[łl]ata|referencja)\b))[^\n]*)*)'
+      - regex: '(?m)^[ \t]*(?i:tytu[łl](?:em)?(?:[ \t]+przelewu)?|opis)\b[ \t.:]*(?:\n[ \t]*){0,2}[„"]?(?P<v>(?!(?i:identyfikator|numer|nr|kwota|data|rachunek|nazwa|odbiorca|nadawca|status|waluta|tytu[łl])\b)\S[^\n]*(?:\n(?![ \t]*(?:$|[-*=_]{3}|[A-ZĄĆĘŁŃÓŚŹŻ][A-ZĄĆĘŁŃÓŚŹŻ ]+(?:\\.{2,}|:|$)|(?i:nr|numer|kwota|warto[śs][ćc]|data|status|typ|identyfikator|bank|kana[łl]|waluta|rachunek|nadawca|odbiorca|adresat|p[łl]atnik|zrealizowano|op[łl]ata|referencja)\b))[^\n]*)*)'
       - llm
   - path: przelew_bankowy.z_rachunku
     type: account_number
