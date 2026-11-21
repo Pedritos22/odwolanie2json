@@ -55,14 +55,14 @@ Każdy merge do `main` musi zachowywać wszystkie poniższe punkty.
 - [ ] **Python 3.13+**, zależności w `requirements.txt` (instalacja przez `pip install -r requirements.txt`).
 - [ ] **Tylko open source**, w tym modele językowe **open-weight**, które da się też zainstalować lokalnie, bez opłat licencyjnych.
 - [ ] Maszyna testowa: **zwykły laptop (16 GB RAM, Intel i7, bez GPU), z internetem, bez limitu czasu.**
-- [ ] **Żadnego modelu nie instalujemy lokalnie.** Wszystkie modele (LLM, Basal) działają **przez API**: usługodawca i serwer w UE/EOG, endpoint **publicznie dostępny z internetu**. Klucz API dostarczamy razem z rozwiązaniem (jak, nie wyciekając go: Q6).
+- [ ] **Żadnego modelu nie instalujemy lokalnie.** Wszystkie modele (LLM, Basal) działają **przez API**: usługodawca i serwer w UE/EOG, endpoint **publicznie dostępny z internetu**. Wyjątek: OCR działa lokalnie na CPU (ADR-2). Klucz API dostarczamy razem z rozwiązaniem (jak, nie wyciekając go: Q6).
 - [ ] Foldery `input/` i `output/` w katalogu głównym repo. `output/` odwzorowuje drzewo `input/`.
 - [ ] **Nazwa JSON = nazwa pliku wejściowego** ze zmienionym rozszerzeniem (sekcja 4.1).
 - [ ] Negatyw: komunikat „nie udało się dopasować typu” i **plik JSON z `{}`** (Q1, ADR-6).
 - [ ] JSON **ściśle zgodny z formatem** schematu: klucze, zagnieżdżenie, typy (sekcja 4.2).
 - [ ] **CLI z instrukcją** (wymagane) oraz wrapper `start.bat` (Windows) i `start.sh`.
 - [ ] **Nie wymyślamy danych.** Brak informacji w dokumencie daje `null` tam, gdzie schemat to dopuszcza.
-- [ ] **Skany obsługujemy przez OCR** (wymóg FAQ). Według UZP na teście mogą być skany prawdziwych dokumentów (Q9), więc OCR jest ścieżką równorzędną z warstwą tekstową, a nie awaryjną. Model OCR działa tak jak pozostałe: przez nasz endpoint w UE (ADR-2).
+- [ ] **Skany obsługujemy przez OCR** (wymóg FAQ). Według UZP na teście mogą być skany prawdziwych dokumentów (Q9), więc OCR jest ścieżką równorzędną z warstwą tekstową, a nie awaryjną. OCR działa **lokalnie na CPU** (Tesseract, ADR-2); przez API idą tylko modele językowe.
 - [ ] Nowe typy i pola dodaje się **wyłącznie konfiguracją** (sekcja 6).
 - [ ] GUI jest opcjonalne. Ideał: wgranie PDF, uruchomienie, widok obok siebie (dokument | JSON).
 - [ ] Zgłoszenie: tytuł projektu i link do GitHuba z działającym prototypem. Mile widziane: dokumentacja techniczna z **opisem użytego LLM** i wyniki własnych testów.
@@ -244,7 +244,7 @@ plik ──► [1] ingest ──► [2] classify ──► [3] extract ──►
 
 | Krok | Co robi | Technika (domyślna; zmiana = ADR w sekcji 11) |
 |---|---|---|
-| **1 ingest** | wykrywa format, wyciąga tekst **per strona**, strony będące skanem przepuszcza przez OCR (5.2), liczy `sha256`, ustawia flagi (`OCR`, `PUSTY_TEKST`, `NIEZNANY_FORMAT`, `OCR_*`) | warstwa tekstowa i render: `pypdfium2`. OCR: LightOnOCR przez nasz endpoint (ADR-2) |
+| **1 ingest** | wykrywa format, wyciąga tekst **per strona**, strony będące skanem przepuszcza przez OCR (5.2), liczy `sha256`, ustawia flagi (`OCR`, `PUSTY_TEKST`, `NIEZNANY_FORMAT`, `OCR_*`) | warstwa tekstowa i render: `pypdfium2`. OCR: lokalny Tesseract przez `tesserocr` (ADR-2) |
 | **2 classify** | wybiera typ z rejestru (konfiguracja) albo `null`, czyli „nie udało się dopasować typu” (negatyw). Zwraca pewność i uzasadnienie (4.3) | słowa kluczowe i cechy z konfiguracji, potem model decyzyjny (`choice`). Opcja „żaden z powyższych” zawsze obecna. **Bez nazwy pliku** |
 | **3 extract** | dla każdego pola ze schematu typu tworzy **kandydatów** z różnych metod: `regex`, `llm`, `choice`, `derived` | silnik generyczny sterowany YAML-em. LLM dostaje opisy pól z konfiguracji i zwraca JSON |
 | **4 normalize+validate** | normalizuje typy (daty, kwoty, numery), sprawdza formaty, **wybiera kandydata** | twarde walidatory formatu: długość, same cyfry, wzorce BZP/TED, poprawna data. Sumy kontrolne NIP, REGON, PESEL i IBAN są **tylko sygnałem** (3.1). Przy remisie wygrywa kandydat występujący dosłownie w tekście |
@@ -268,13 +268,13 @@ Kryteria: open-weight (z możliwością instalacji lokalnej, choć u organizator
 |---|---|---|---|---|
 | decyzje: klasyfikacja dokumentu, `czynnosc_powod_id`, `typ`, `prowadzacy_postepowanie`, `przez-pelnomocnika` | [Basal](https://github.com/rkinas/basal) (model decyzyjny PL/EN: wybór z podanych opcji z prawdopodobieństwami, nie generuje tekstu) | do ustalenia (rodzina mini / 4.5B / …) | **nasz** publiczny endpoint na serwerze w UE (`docker/basal/`, WP11, ADR-3) | kandydat |
 | ekstrakcja fragmentów: nazwy, osoby w mianowniku, tytuły, miejscowość | mały generatywny LLM open-weight | do ustalenia | API dostawcy w UE albo nasz endpoint (ADR-1) | do wyboru |
-| OCR stron będących skanem | [LightOnOCR-2-1B](https://huggingface.co/lightonai/LightOnOCR-2-1B) (LightOn, Paryż, Apache-2.0, OCR end-to-end). Kandydat: [LightOnOCR-3-4B](https://huggingface.co/lightonai/LightOnOCR-3-4B) | 1B (kandydat ok. 4B) | **nasz** publiczny endpoint vLLM na serwerze w UE (`docker/ocr/`, WP11) | wybrany (ADR-2), wariant rozstrzyga `scan-sim` |
+| OCR stron będących skanem | [Tesseract 5](https://github.com/tesseract-ocr/tesseract) z modelem `pol` (pakiet `tesserocr`, MIT; Tesseract i `pol.traineddata`: Apache-2.0). Kandydat na później: [LightOnOCR-2-1B](https://huggingface.co/lightonai/LightOnOCR-2-1B) lokalnie na CPU | model LSTM `pol` (19 MB) | **lokalnie na CPU**, bez instalacji systemowej (wheel zawiera biblioteki, plik języka pobierany przy pierwszym użyciu i sprawdzany SHA-256) | wybrany (ADR-2) |
 
-Kod zna modele tylko przez trzy moduły: `llm/basal_client.py`, `llm/llm_client.py` i `llm/ocr_client.py` (interfejs zgodny z OpenAI). Nazwa i wersja modelu są **przypięte w `config/app.yaml`**. Zmiana modelu oznacza ponowną ewaluację.
+Kod zna modele tylko przez moduły w `llm/`: `basal_client.py`, `llm_client.py` (interfejs zgodny z OpenAI), `ocr_client.py` i `ocr_tesseract.py`. Nazwa i wersja modelu są **przypięte w `config/app.yaml`**. Zmiana modelu oznacza ponowną ewaluację.
 
 ### 5.2 OCR
 
-Skan wchodzi do F1 tak samo jak PDF z tekstem (Q9). Główny OCR to model open-weight na naszym endpoincie w UE, a aplikacja wysyła do niego obrazy stron. Lokalny OCR (np. Tesseract, PaddleOCR) wymogi dopuszczają (ustalenie zespołu 2026-11-21); o jego roli decyduje porównanie na `scan-sim` (ADR-2).
+Skan wchodzi do F1 tak samo jak PDF z tekstem (Q9). OCR działa lokalnie na CPU, co wymogi dopuszczają (ustalenie zespołu 2026-11-21): przez API idą tylko modele językowe. Backend wybiera `ocr.backend`: `tesseract` (domyślny) albo `endpoint` (model VLM za API zgodnym z OpenAI, np. LightOnOCR, gdyby lokalny CPU nie wystarczył). Oba implementują ten sam `OCRClient`, więc reszta pipeline'u ich nie rozróżnia.
 
 **Która strona idzie do OCR.** Decyzja zapada per strona, więc dokument może mieszać strony z tekstem i skany. Strona jest skanem, gdy obrazy pokrywają co najmniej `ocr.scan_image_coverage` jej powierzchni i spełniony jest jeden z warunków:
 - warstwa tekstowa ma mniej niż `ocr.min_chars_per_page` znaków,
@@ -286,15 +286,15 @@ Skanem jest też strona bez żadnego znaku, ale z jakimkolwiek obrazem. Warunek 
 **Jakość tekstu** liczymy bez modeli (`ingest/quality.py`): udział liter i tokenów „słowopodobnych”, udział częstych słów z listy w configu (`ocr.quality.common_words`), brak `U+FFFD` i `(cid:`, kara za powtórzenia. Ta sama ocena służy routingowi, wyborowi obrotu i wykrywaniu pętli.
 
 **Odporność na prawdziwe skany** (`ingest/ocr_page.py`):
-1. Render strony w `ocr.dpi` (200), dłuższy bok skalowany do `ocr.max_side_px` (1540), tak jak zaleca karta modelu.
-2. Pętla modelu (`finish_reason == "length"` albo powtarzany fragment): jedno ponowienie na dwóch połówkach strony z zakładką, potem obcięcie powtórzonego ogona i flaga `OCR_PETLA`.
+1. Render strony w `ocr.dpi` (300 dla Tesseracta), dłuższy bok skalowany do `ocr.max_side_px` (3508, czyli A4 w 300 DPI). Dla LightOnOCR karta modelu zaleca 200 DPI i 1540 px.
+2. Pętla modelu generatywnego (`finish_reason == "length"` albo powtarzany fragment): jedno ponowienie na dwóch połówkach strony z zakładką, potem obcięcie powtórzonego ogona i flaga `OCR_PETLA`.
 3. Zła jakość wyniku: próba obrotów 180°, 90° i 270°, wygrywa najlepsza jakość. Flaga `OCR_OBROT_<stopnie>`.
-4. Pewność strony `Page.ocr_confidence` to `exp(średni logprob)` tokenów z endpointu. Poniżej `ocr.low_confidence` ustawiamy flagę `OCR_NISKA_PEWNOSC`.
-5. Endpoint niedostępny po ponowieniach: strona dostaje pusty tekst i flagę `OCR_NIEDOSTEPNY`. Strona z jakąkolwiek warstwą tekstową ją zachowuje. Plik bez żadnego tekstu dostaje status `error` z jasnym komunikatem i `{}` (4.2), a przebieg trwa dalej.
+4. Pewność strony `Page.ocr_confidence`: średnia pewność słów Tesseracta (`MeanTextConf` / 100) albo `exp(średni logprob)` tokenów z endpointu. Poniżej `ocr.low_confidence` ustawiamy flagę `OCR_NISKA_PEWNOSC`.
+5. Silnik niedostępny (brak `tesserocr`, brak pliku języka i brak sieci, endpoint po ponowieniach): strona dostaje pusty tekst i flagę `OCR_NIEDOSTEPNY`. Strona z jakąkolwiek warstwą tekstową ją zachowuje. Plik bez żadnego tekstu dostaje status `error` z jasnym komunikatem i `{}` (4.2), a przebieg trwa dalej.
 
-**Wyjście modelu** to Markdown. Zamieniamy je na zwykły tekst o układzie zbliżonym do warstwy tekstowej, żeby te same regexy działały na obu źródłach: bez znaczników `#` i `**`, tabele HTML jako wiersze z komórkami rozdzielonymi dwiema spacjami, encje HTML rozwinięte, Unicode w NFC.
+**Wyjście Tesseracta** to zwykły tekst (normalizujemy końce linii i NFC). **Wyjście modeli VLM** to Markdown. Zamieniamy je na zwykły tekst o układzie zbliżonym do warstwy tekstowej, żeby te same regexy działały na obu źródłach: bez znaczników `#` i `**`, tabele HTML jako wiersze z komórkami rozdzielonymi dwiema spacjami, encje HTML rozwinięte, Unicode w NFC.
 
-**Cache** (`ocr.cache_dir`): klucz to skrót obrazu strony, model, rewizja i parametry. Powtórna ewaluacja nie odpytuje endpointu.
+**Cache** (`ocr.cache_dir`): klucz to skrót obrazu strony, backend i jego parametry (dla Tesseracta: język, suma pliku języka, `psm`, DPI). Powtórna ewaluacja nie liczy OCR od nowa.
 
 ## 6. Konfiguracja typów dokumentów
 
@@ -452,7 +452,7 @@ entries:
 
 **Makra** (`patterns.yaml`): `macros: {NAZWA: regex}`. Nazwa jest WIELKIMI_LITERAMI, makro może używać innych makr.
 
-**Aplikacja** (`app.yaml`): `negative_output` (`empty_object` | `empty_file` | `none`, ADR-6), `decision` (`backend: keywords | llm | basal`, pod `basal` pola WP2), `llm` (`enabled`, `base_url`, `api_key_env`, `model`, `params_billion`, `license`, `region`, `json_mode`, `timeout_s`, `max_retries`, `cache_dir`; dostawca: ADR-1), `ocr` (ADR-2, 5.2): endpoint (`enabled`, `base_url`, `api_key_env`, `model`, `revision`, `params_billion`, `license`, `provider`, `region`, `timeout_s`, `max_retries`, `cache_dir`, `concurrency`), obraz i generowanie (`dpi`, `max_side_px`, `max_tokens`, `temperature`, `top_p`, `seed`), routing stron (`min_chars_per_page`, `min_quality`, `scan_image_coverage`, `scanned_page_policy: reocr | keep_text_layer`) i odporność (`try_rotations`, `split_on_loop`, `low_confidence`, `quality.common_words`). `ocr.enabled: true` wymaga `base_url` i `model`, `scoring.checksum_weight` (domyślnie 0, bo sumy kontrolne w danych bywają losowe, 3.1).
+**Aplikacja** (`app.yaml`): `negative_output` (`empty_object` | `empty_file` | `none`, ADR-6), `decision` (`backend: keywords | llm | basal`, pod `basal` pola WP2), `llm` (`enabled`, `base_url`, `api_key_env`, `model`, `params_billion`, `license`, `region`, `json_mode`, `timeout_s`, `max_retries`, `cache_dir`; dostawca: ADR-1), `ocr` (ADR-2, 5.2): wspólne (`enabled`, `backend: tesseract | endpoint`, `cache_dir`, `concurrency`, `dpi`, `max_side_px`), routing stron (`min_chars_per_page`, `min_quality`, `scan_image_coverage`, `scanned_page_policy: reocr | keep_text_layer`), odporność (`try_rotations`, `split_on_loop`, `low_confidence`, `quality.common_words`), `ocr.tesseract` (`lang`, `data_dir`, `data_url`, `data_sha256`, `psm`; `data_url` wymaga sumy) i `ocr.endpoint` (`base_url`, `api_key_env`, `model`, `revision`, `params_billion`, `license`, `provider`, `region`, `timeout_s`, `max_retries`, `max_tokens`, `temperature`, `top_p`, `seed`; backend `endpoint` wymaga `base_url` i `model`), `scoring.checksum_weight` (domyślnie 0, bo sumy kontrolne w danych bywają losowe, 3.1).
 
 Pliki `oczekiwane-json/*.json` zawierają komentarze `//`, więc **nie są poprawnym JSON-em** i nie parsujemy ich w runtime. Każda zmiana wartości w `config/` zmienia `config_hash` raportowany w ewaluacji. Hash liczymy z kanonicznej postaci YAML-i, więc komentarze i formatowanie go nie zmieniają.
 
@@ -476,7 +476,7 @@ Każda reguła ma przypadek negatywny w `tests/test_registry.py`.
 ## 7. Kontrakty między modułami
 
 Plik `src/odwolania2json/models.py` jest własnością WP0. Zmiana pól wymaga aktualizacji tej sekcji w tym samym PR.
-Granicę z WP2/WP11 tworzą `Option`, `DecisionClient`, `DecisionUnavailable`, `ClassificationSpec` i `Classification`. Granicę między ingestem a endpointem OCR (WP1/WP11) tworzą `OCRClient`, `OCRResult` i `OCRUnavailable`.
+Granicę z WP2/WP11 tworzą `Option`, `DecisionClient`, `DecisionUnavailable`, `ClassificationSpec` i `Classification`. Granicę między ingestem a silnikiem OCR (WP1) tworzą `OCRClient`, `OCRResult` i `OCRUnavailable`.
 Elementy dodane w PR `wp0-contracts` (do akceptacji przez WP2) są oznaczone `# NOWE`. Wszystkie nowe pola mają wartości domyślne.
 
 ```python
@@ -487,7 +487,7 @@ class Page:
     index: int                          # 0-indeksowane
     text: str
     source: Literal["text_layer", "ocr"]
-    ocr_confidence: float | None        # exp(średni logprob) z endpointu OCR (5.2)
+    ocr_confidence: float | None        # pewność OCR strony w [0, 1] (5.2)
     flags: frozenset[str] = frozenset() # NOWE (WP1): OCR_PETLA, OCR_OBROT_180, OCR_NIEDOSTEPNY, ...
 
 @dataclass(frozen=True)
@@ -688,7 +688,7 @@ Jeden agent albo osoba bierze jeden WP. Kolumna „Właściciel”: „Kris” =
 | WP | Właściciel | Zakres | Własność (ścieżki) | Zależy od | Definition of Done |
 |---|---|---|---|---|---|
 | **WP0** szkielet i kontrakty | my | pakiet, `models.py`, ładowanie i walidacja configu (`registry.py`), `pipeline.py` na zaślepkach, `.gitignore`, `.env.example`, `requirements.txt`, test strażnik „brak nazw typów w `src/`” | `src/odwolania2json/{models,registry,pipeline,assemble,writer}.py`, `config/app.yaml`, `requirements.txt`, `pyproject.toml` | — | `python -m odwolania2json --input input --output output` przechodzi na zaślepkach. Zapisuje poprawne nazwy plików (4.1) i pełne struktury z `null` |
-| **WP1** ingest i OCR | my | magic bytes, tekst per strona, routing stron do OCR, klient OCR, obraz endpointu OCR (ADR-2), flagi, `sha256` | `src/odwolania2json/ingest/`, `src/odwolania2json/llm/ocr_client.py`, `docker/ocr/`, `scripts/ocr_smoke.py` | WP0 | 100% PDF-ów z `dane/` ma tekst i **0 stron z `dane/` trafia do OCR**. Plik bez rozszerzenia i obraz są obsłużone. Brak endpointu OCR nie psuje instalacji ani przebiegu. Skan z szablonu daje czytelny tekst PL z diakrytykami. Raport CER na `scan-sim` |
+| **WP1** ingest i OCR | my | magic bytes, tekst per strona, routing stron do OCR, lokalny OCR i klient OCR (ADR-2), flagi, `sha256` | `src/odwolania2json/ingest/`, `src/odwolania2json/llm/ocr_client.py`, `src/odwolania2json/llm/ocr_tesseract.py`, `scripts/ocr_smoke.py` | WP0 | 100% PDF-ów z `dane/` ma tekst i **0 stron z `dane/` trafia do OCR**. Plik bez rozszerzenia i obraz są obsłużone. Awaria OCR nie psuje instalacji ani przebiegu. Skan z szablonu daje czytelny tekst PL z diakrytykami. Raport CER na `scan-sim` |
 | **WP2** klasyfikacja | Kris | cechy z configu, `basal_client`, opcja „żaden”, progi | `src/odwolania2json/classify/`, `src/odwolania2json/llm/basal_client.py` | WP0, WP1 | 100% na `dev`+`holdout` przy losowych nazwach, negatyw z szablonu daje „nie udało się dopasować typu” i `{}`, komunikaty z 4.3, raport `neg` |
 | **WP3** silnik ekstrakcji | my | generyczne metody `regex`/`llm`/`choice`/`derived`, grupy list, `llm_client`, prompty | `src/odwolania2json/extract/`, `src/odwolania2json/llm/llm_client.py` | WP0, WP1 | działa dla dowolnego YAML-a z sekcji 6, testy na sztucznym typie spoza domeny |
 | **WP4** konfiguracja: odwołanie | my | `config/document_types/odwolanie.yaml`, `config/dictionaries/czynnosc_powod.yaml` | te pliki | WP3, WP6 | F1 per pole w raporcie. Brak pola z F1 < 0.9 na `dev` bez opisu przyczyny w PR |
@@ -698,7 +698,7 @@ Jeden agent albo osoba bierze jeden WP. Kolumna „Właściciel”: „Kris” =
 | **WP8** CLI i dystrybucja | do ustalenia | CLI z komunikatami z 4.3, `start.bat`, `start.sh`, instrukcja dla Windows, Docker aplikacji (opcjonalnie), obsługa klucza API z `.env` | `src/odwolania2json/__main__.py`, `start.*`, `docker/app/`, `docker-compose.yml` | WP0 | świeży Windows z Python 3.13: instrukcja z sekcji 13 działa krok po kroku, bez instalowania żadnego modelu |
 | **WP9** GUI (opcjonalne) | do ustalenia | wgranie PDF, uruchomienie, widok obok siebie PDF i JSON z podświetleniem źródła ze śladu | `src/odwolania2json/gui/` | WP0, ślady | uruchamia się jednym poleceniem, nie jest wymagane przez CLI |
 | **WP10** dane dodatkowe | do ustalenia | kolekcja negatywów (TED, SWZ, wyroki KIO, odpisy KRS, faktury), `scan-sim` | `data/negatives/` (lista źródeł w `eval/negatives_sources.md`), `eval/simulate_scans.py` | WP7 | ≥ 30 negatywów z ≥ 5 rodzajów. `scan-sim` dla całego `holdout` (wysoki priorytet, Q9) |
-| **WP11** hosting modeli | Kris | publiczny endpoint w UE dla Basala (i ewentualnie LLM z ADR-1 oraz OCR z ADR-2, obraz OCR w `docker/ocr/` przygotowuje WP1; do uzgodnienia): obraz, wdrożenie, uwierzytelnianie kluczem, limit kosztów i zapytań, monitoring, rotacja klucza po ocenie | `docker/basal/`, `deploy/` | ADR-1, ADR-3 | endpoint odpowiada z internetu, lokalizacja serwera w UE/EOG potwierdzona, klucz z `.env` działa, test dymny w CI |
+| **WP11** hosting modeli | Kris | publiczny endpoint w UE dla Basala (i ewentualnie LLM z ADR-1): obraz, wdrożenie, uwierzytelnianie kluczem, limit kosztów i zapytań, monitoring, rotacja klucza po ocenie | `docker/basal/`, `deploy/` | ADR-1, ADR-3 | endpoint odpowiada z internetu, lokalizacja serwera w UE/EOG potwierdzona, klucz z `.env` działa, test dymny w CI |
 
 Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP4, WP5) → WP8 → WP9**. WP10 może iść od razu, WP11 zaraz po decyzji ADR-3.
 
@@ -754,7 +754,7 @@ Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP
 | # | Temat | Stan | Rekomendacja / kryteria |
 |---|---|---|---|
 | ADR-1 | Generatywny LLM i dostawca | **otwarte** | open-weight, API z serwerem w UE/EOG, możliwie mały. Wpis musi zawierać: model, liczbę parametrów, dostawcę, region serwera, licencję, koszt na dokument i F1. Kandydatów (np. modele open-weight u Mistral AI, Scaleway, OVHcloud; polskie Bielik i PLLuM) trzeba **zweryfikować**: aktualna oferta, lokalizacja serwerów, licencja |
-| ADR-2 | Silnik OCR | **przyjęte (2026-11-21), wariant do potwierdzenia ewaluacją** | Na teście mogą być skany (Q9). OCR to model open-weight na **naszym endpoincie w UE** (vLLM, API zgodne z OpenAI, `docker/ocr/`). Wybór: **LightOnOCR-2-1B** (LightOn, Paryż, Apache-2.0, 1B, rewizja przypięta w `app.yaml`). Karta modelu nie wymienia polskiego wśród 11 języków, więc dowody dla polskiego pochodzą z niezależnych benchmarków: na polskim benchmarku PUMA (OCR, WAcc „soft”) ma 70.9 pkt wobec 35.1 dla Tesseracta. W polskich zbiorach `Lukaszl/polish-ocr-benchmarks-results` jest najlepszym otwartym modelem na prawie UE i drugim na skanach urzędowych. Kandydat: **LightOnOCR-3-4B** (październik 2026, baza Qwen3.5-4B, lepszy na starych skanach, bez wyników po polsku, ok. 10 GB wag). Rozstrzyga F1 i CER na `scan-sim`, przy remisie wygrywa mniejszy model. Odrzucone: Mistral OCR 4.1 (zamknięte wagi), otwarte modele wizyjne Mistrala (PUMA OCR ≈ 1 pkt), jako silnik główny Tesseract i PaddleOCR-VL (PUMA 35.1 i 47.1 pkt; wymogi ich nie wykluczają, ustalenie zespołu 2026-11-21, więc mogą zostać lokalnym zapasem albo drugą opinią dla cyfr, jeśli pomiar na `scan-sim` to uzasadni), docTR (brak wyników na polskich skanach, ewentualnie drugi silnik później), modele spoza Europy (Chandra-OCR-2, RolmOCR, dots.ocr, DeepSeek-OCR-2). Wymóg organizatora dotyczy usługodawcy i serwera w UE, a nie pochodzenia modelu. Model europejski to wybór zespołu. Brak endpointu nie psuje przebiegu (5.2) |
+| ADR-2 | Silnik OCR | **przyjęte (2026-11-21): lokalny Tesseract; LightOnOCR jako kandydat** | Na teście mogą być skany (Q9), a OCR może działać lokalnie (ustalenie zespołu 2026-11-21). Wybór: **Tesseract 5 z modelem `pol`** przez `tesserocr`. Wheel zawiera biblioteki na Windows, macOS i Linux, więc wystarcza `pip install`. Pomiar na 24 stronach `scan-sim` z holdoutu (Apple M3, 4 wątki): 4.4% CER, 0.35% błędów polskich znaków, 2.8% błędów cyfr, 2.3 s na stronę. Nasze skany powstały z czystych fontów, więc na prawdziwych dokumentach wynik będzie gorszy. **Kandydat: LightOnOCR-2-1B** (LightOn, Paryż, Apache-2.0, 1B) lokalnie na CPU przez `transformers` albo przez `ocr.backend: endpoint`. Ma lepsze wyniki po polsku w benchmarkach: PUMA (OCR, WAcc „soft”) 70.9 pkt wobec 35.1 dla Tesseracta; najlepszy otwarty model w zbiorach `Lukaszl/polish-ocr-benchmarks-results` na prawie UE. Wchodzi, jeśli na CPU okaże się dość szybki, a na `scan-sim` dokładniejszy. Karta modelu nie wymienia polskiego. Odrzucone: Mistral OCR 4.1 (zamknięte wagi), otwarte modele wizyjne Mistrala (PUMA OCR ≈ 1 pkt), docTR (gotowe modele mają francuski alfabet, bez ą, ę, ł, ś, ż). PaddleOCR: pomiar w toku |
 | ADR-3 | Basal: czy i gdzie | **otwarte (hosting rozstrzygnięty)** | pasuje do pól decyzyjnych i klasyfikacji, mały model daje punkty. Hosting **tylko** jako nasz publiczny endpoint w UE (`docker/basal/`, WP11), nie lokalnie (Q7). Zostaje do zmierzenia F1 decyzji w porównaniu z tym samym zadaniem w LLM z ADR-1 i koszt utrzymania endpointu |
 | ADR-4 | Wynik dla negatywu | **zastąpione przez ADR-6** | było: brak JSON-a (`negative_output: none`) |
 | ADR-5 | Rezygnacja z selekcji „po wzmiankach” | **przyjęte (2026-11-21)** | sekcja 14 |
@@ -762,7 +762,7 @@ Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP
 
 ## 12. Struktura repozytorium
 
-Stan docelowy. Istnieją już `models.py`, `registry.py`, `ingest/`, `llm/ocr_client.py`, `config/`, `docker/ocr/` i `tests/`.
+Stan docelowy. Istnieją już `models.py`, `registry.py`, `ingest/`, `llm/ocr_client.py`, `llm/ocr_tesseract.py`, `config/`, `eval/` (OCR) i `tests/`.
 
 ```
 input/                       # pliki do przetworzenia (.gitkeep)
@@ -782,7 +782,8 @@ src/odwolania2json/
   normalize/                 # normalizatory, walidatory, wybór     WP6
   llm/basal_client.py                                               WP2
   llm/llm_client.py                                                 WP3
-  llm/ocr_client.py          # klient endpointu OCR (ADR-2)          WP1
+  llm/ocr_client.py          # wybór backendu OCR, cache, endpoint   WP1
+  llm/ocr_tesseract.py       # lokalny Tesseract (ADR-2)             WP1
   gui/                                                              WP9
 eval/
   run.py metrics.py randomize.py simulate_scans.py                  WP7/WP10
@@ -792,10 +793,9 @@ data/                        # gitignored: hacknation-2026/, negatives/, scan-si
 reports/                     # raporty ewaluacji
 tests/
 scripts/fetch_data.sh
-scripts/ocr_smoke.py         # test dymny endpointu OCR                WP1
+scripts/ocr_smoke.py         # test dymny OCR na jednym pliku          WP1
 docker/app/Dockerfile        # opcjonalny obraz aplikacji             WP8
 docker/basal/Dockerfile      # endpoint modelu decyzyjnego (serwer UE) WP11
-docker/ocr/Dockerfile        # endpoint OCR: vLLM + LightOnOCR (serwer UE) WP1 obraz, WP11 wdrożenie
 deploy/                      # wdrożenie publicznego endpointu         WP11
 docker-compose.yml
 start.bat  start.sh  requirements.txt  requirements-dev.txt  pyproject.toml  .env.example
@@ -820,11 +820,8 @@ python -m odwolania2json.registry                      # wszystkie błędy confi
 python -m odwolania2json --input input --output output [--trace traces] [--config config]
 ./start.sh                                             # Windows: start.bat
 
-# endpoint OCR (ADR-2): obraz WP1, wdrożenie na serwerze w UE/EOG WP11
-docker build -t odwolania2json-ocr docker/ocr
-docker run --gpus all -p 8000:8000 -e VLLM_API_KEY=<klucz> -v hf-cache:/root/.cache/huggingface odwolania2json-ocr
-OCR_API_KEY=<klucz> python scripts/ocr_smoke.py "data/hacknation-2026/szablon-aplikacja/input/case1/przyklad odwolanie.pdf" \
-    --base-url http://localhost:8000/v1                  # potem: ocr.enabled i ocr.base_url w config/app.yaml
+# OCR (ADR-2): lokalny Tesseract; pierwsze uruchomienie pobiera .cache/tessdata/pol.traineddata (19 MB)
+python scripts/ocr_smoke.py "data/hacknation-2026/szablon-aplikacja/input/case1/przyklad odwolanie.pdf" --pages 1,2
 
 # dane organizatora i ewaluacja
 scripts/fetch_data.sh
@@ -834,7 +831,7 @@ python -m eval.run --split holdout --randomize-names
 # OCR (ADR-2): skany symulowane z holdoutu i jakość tekstu względem warstwy tekstowej oryginału
 python -m eval.simulate_scans --src data/hacknation-2026/dane --out data/scan-sim/holdout --cases holdout
 python -m eval.ocr_text_metrics --original data/hacknation-2026/dane --scanned data/scan-sim/holdout \
-    --base-url https://<host>/v1 --report reports/ocr_scan-sim_holdout.json   # --model/--revision: porównanie wariantów
+    --report reports/ocr_scan-sim_holdout.json        # --backend endpoint --base-url ...: porównanie z modelem VLM
 ```
 
 ## 14. Czego NIE robimy (i dlaczego)
@@ -844,7 +841,7 @@ python -m eval.ocr_text_metrics --original data/hacknation-2026/dane --scanned d
 - **Nie dzielimy przelewów na podtypy** (wadium, wpis, opłata skarbowa). Schemat jest jeden.
 - **Kontrodwołanie nie jest osobną klasą.** Zadanie go nie definiuje.
 - **Nie budujemy systemu obsługi spraw KIO** (FAQ). Prototyp PDF → JSON.
-- **Nie instalujemy żadnego modelu na maszynie organizatora** (Q7). Wszystko przez publiczne API w UE. Lokalny OCR wymogi dopuszczają (ADR-2).
+- **Nie instalujemy żadnego modelu na maszynie organizatora** (Q7). Modele językowe idą przez API. Wyjątek: OCR działa lokalnie (Tesseract, ADR-2), co wymogi dopuszczają.
 - **Nie wyciągamy danych z negatywu**, nawet jeśli ma pola z tej samej dziedziny (TED, BZP, postanowienie KIO). Negatyw dostaje `{}` (ADR-6).
 - **Ocena merytoryczna i terminy** (np. czy odwołanie wniesiono w terminie) są poza zakresem.
 
