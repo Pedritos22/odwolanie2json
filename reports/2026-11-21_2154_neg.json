@@ -1,0 +1,41 @@
+{
+  "split": "neg",
+  "oracle": false,
+  "files": 79,
+  "classification": [
+    54,
+    79
+  ],
+  "wrong_labels": 25,
+  "wrong_labels_unflagged": 8,
+  "uncertain_correct": 7,
+  "f1_strict": 0.0,
+  "f1_uzp": 0.0,
+  "per_type": {
+    "negatyw": 0.0
+  },
+  "per_field": {
+    "OdwolanieKIO.czynnosc_dzien": 0.0,
+    "OdwolanieKIO.czynnosc_opis": 0.0,
+    "OdwolanieKIO.czynnosc_powod_id": 0.0,
+    "OdwolanieKIO.data": 0.0,
+    "OdwolanieKIO.miejscowosc": 0.0,
+    "Odwolujacy[].krs": 0.0,
+    "Odwolujacy[].nazwa": 0.0,
+    "Odwolujacy[].nip": 1.0,
+    "Odwolujacy[].pelnomocnik.imie_nazwisko": 0.0,
+    "Odwolujacy[].pelnomocnik.mail": 0.0,
+    "Odwolujacy[].pelnomocnik.nazwa": 0.0,
+    "Odwolujacy[].przez-pelnomocnika": 0.0,
+    "Odwolujacy[].regon": 1.0,
+    "Zamawiajacy[].krs": 0.0,
+    "Zamawiajacy[].nazwa": 0.0,
+    "Zamawiajacy[].nip": 1.0,
+    "Zamawiajacy[].prowadzacy_postepowanie": 0.0,
+    "Zamawiajacy[].regon": 1.0,
+    "ZamowieniePubliczne.numer_bzp": 0.0,
+    "ZamowieniePubliczne.numer_postepowania": 0.0,
+    "ZamowieniePubliczne.numer_ted": 0.0,
+    "ZamowieniePubliczne.tytul": 0.0
+  }
+}
