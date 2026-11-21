@@ -26,6 +26,9 @@ from odwolania2json.normalize.values import checksum_ok, normalize
         ("account_number", "PL 68 4382 2304 9992 2952 6283 4736", "68438223049992295262834736"),
         ("person_name", "adw. Aleksandra Marciniak", "Aleksandra Marciniak"),
         ("person_name", "radca prawny Jan Kowalski,", "Jan Kowalski"),
+        ("person_name", "nie podano", None),  # zaślepka LLM zamiast null
+        ("string", "Brak danych.", None),
+        ("string", "Brakujące dokumenty", "Brakujące dokumenty"),
         ("bzp_number", "2026/BZP 00999412", "2026/BZP00999412"),
         ("bzp_number", "2026/BZP 00999497/03", "2026/BZP00999497/03"),
         ("ted_number", "2026/S 086-999073", "999073-2026"),

@@ -36,6 +36,12 @@ _PERSON_TITLES = re.compile(
 )
 
 
+# zaślepki, które LLM wpisuje zamiast null („nie podano” w skanie UZP 0009)
+PLACEHOLDERS = frozenset(
+    {"nie podano", "brak", "brak danych", "nie dotyczy", "nie wskazano", "nieznany", "n/a", "-", "—"}
+)
+
+
 def clean_text(value: Any) -> str | None:
     """Scala białe znaki, NFC, zdejmuje cudzysłowy obejmujące całą wartość."""
     if value is None:
@@ -47,6 +53,8 @@ def clean_text(value: Any) -> str | None:
         text = text[:-1].rstrip()
     while len(text) >= 2 and text[0] in "\"'„“”«" and text[-1] in "\"'”“»":
         text = text[1:-1].strip()
+    if text.lower().strip(" .") in PLACEHOLDERS:  # LLM wpisuje zaślepkę zamiast null
+        return None
     return text or None
 
 
