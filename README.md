@@ -62,7 +62,7 @@ Każdy merge do `main` musi zachowywać wszystkie poniższe punkty.
 - [ ] JSON **ściśle zgodny z formatem** schematu: klucze, zagnieżdżenie, typy (sekcja 4.2).
 - [ ] **CLI z instrukcją** (wymagane) oraz wrapper `start.bat` (Windows) i `start.sh`.
 - [ ] **Nie wymyślamy danych.** Brak informacji w dokumencie daje `null` tam, gdzie schemat to dopuszcza.
-- [ ] **Skany obsługujemy przez OCR** (wymóg FAQ). W zbiorze testowym nie ma skanów bez warstwy tekstowej, więc to ścieżka awaryjna, a nie priorytet dla F1.
+- [ ] **Skany obsługujemy przez OCR** (wymóg FAQ). Według UZP na teście mogą być skany prawdziwych dokumentów (Q9), więc OCR jest ścieżką równorzędną z warstwą tekstową, a nie awaryjną. Model OCR działa tak jak pozostałe: przez nasz endpoint w UE (ADR-2).
 - [ ] Nowe typy i pola dodaje się **wyłącznie konfiguracją** (sekcja 6).
 - [ ] GUI jest opcjonalne. Ideał: wgranie PDF, uruchomienie, widok obok siebie (dokument | JSON).
 - [ ] Zgłoszenie: tytuł projektu i link do GitHuba z działającym prototypem. Mile widziane: dokumentacja techniczna z **opisem użytego LLM** i wyniki własnych testów.
@@ -82,7 +82,7 @@ Zweryfikowane na repo organizatora, commit `e8b7a67` (2026-11-21, 13:54). Skrypt
   | `pelnomocnictwo.pdf` | `pelnomocnictwo.json` | 1 (59×), 2 (1×) | |
   | `potwierdzenie_przelewu.pdf` | **`przelew.json`** | 1 | w zbiorze treningowym nazwa JSON-a ≠ nazwa PDF-a, my i tak zapisujemy `potwierdzenie_przelewu.json` |
 
-- **Wszystkie odwołania, pełnomocnictwa i przelewy w `dane/` mają warstwę tekstową** (co najmniej 586 znaków). Według organizatorów w zbiorze testowym też nie ma skanów bez warstwy tekstowej. Bez warstwy tekstowej są tylko 3 negatywy (3.2).
+- **Wszystkie odwołania, pełnomocnictwa i przelewy w `dane/` mają warstwę tekstową** (co najmniej 586 znaków). Bez warstwy tekstowej są tylko 3 negatywy (3.2). Pierwsza odpowiedź organizatorów mówiła, że test też nie ma skanów, ale UZP to zmieniło: mogą się pojawić skany prawdziwych dokumentów (Q9).
 - **Nazwy plików są identyczne we wszystkich 60 sprawach.** Na teście mogą być losowe (organizatorzy tego nie wykluczają). Klasyfikator, który patrzy na nazwę, ma 100% na treningu i nic nie wie na teście. Stąd zasada Z1 w sekcji 10.
 - **Dane są syntetyczne**: identyfikatory z prefiksem `999…`, e-maile `@….example`, przewidywalne szablony. Przykłady w `oczekiwane-json/` wyglądają na prawdziwe (STRABAG, Filharmonia Pomorska, FAMBUD, prawdziwe formaty KRS `0000…`).
 - **Zbiór testowy też jest syntetyczny**, wygenerowany na podstawie prawdziwych spraw (organizatorzy). To ten sam rodzaj danych, ale **nowe dokumenty**, więc możliwe są nowe warianty sformułowań i układu. Nie przeuczamy reguł pod konkretny szablon (zasada Z3). FAQ: wgląd w dane testowe jest możliwy na stoisku UZP (zadanie dla ludzi, sekcja 11).
@@ -119,7 +119,7 @@ Organizator dodał negatywy 2026-11-21 („nie powinny zostać sklasyfikowane”
 
 ### 3.3 Skan w szablonie
 
-`szablon-aplikacja/input/case1/przyklad odwolanie.pdf` to **7-stronicowy skan bez warstwy tekstowej** (0 znaków). Służy nam jako test ścieżki OCR. Zbiór testowy skanów nie zawiera (3.1). Plik wynikowy `przyklad odwolanie.json` w szablonie ma 0 bajtów (zaślepka, nie wzorzec).
+`szablon-aplikacja/input/case1/przyklad odwolanie.pdf` to **7-stronicowy skan bez warstwy tekstowej** (0 znaków). To nasz jedyny prawdziwy skan dokumentu z dziedziny, więc służy jako główny test ścieżki OCR (na teście mogą być podobne, Q9). Plik wynikowy `przyklad odwolanie.json` w szablonie ma 0 bajtów (zaślepka, nie wzorzec).
 
 ### 3.4 Pola: skąd bierze się wartość
 
@@ -244,7 +244,7 @@ plik ──► [1] ingest ──► [2] classify ──► [3] extract ──►
 
 | Krok | Co robi | Technika (domyślna; zmiana = ADR w sekcji 11) |
 |---|---|---|
-| **1 ingest** | wykrywa format, wyciąga tekst **per strona**, przy braku tekstu robi OCR (ścieżka awaryjna), liczy `sha256`, ustawia flagi (`OCR`, `PUSTY_TEKST`, `NIEZNANY_FORMAT`) | warstwa tekstowa: `pypdfium2`/`pypdf`. OCR: ADR-2 |
+| **1 ingest** | wykrywa format, wyciąga tekst **per strona**, strony będące skanem przepuszcza przez OCR (5.2), liczy `sha256`, ustawia flagi (`OCR`, `PUSTY_TEKST`, `NIEZNANY_FORMAT`, `OCR_*`) | warstwa tekstowa i render: `pypdfium2`. OCR: LightOnOCR przez nasz endpoint (ADR-2) |
 | **2 classify** | wybiera typ z rejestru (konfiguracja) albo `null`, czyli „nie udało się dopasować typu” (negatyw). Zwraca pewność i uzasadnienie (4.3) | słowa kluczowe i cechy z konfiguracji, potem model decyzyjny (`choice`). Opcja „żaden z powyższych” zawsze obecna. **Bez nazwy pliku** |
 | **3 extract** | dla każdego pola ze schematu typu tworzy **kandydatów** z różnych metod: `regex`, `llm`, `choice`, `derived` | silnik generyczny sterowany YAML-em. LLM dostaje opisy pól z konfiguracji i zwraca JSON |
 | **4 normalize+validate** | normalizuje typy (daty, kwoty, numery), sprawdza formaty, **wybiera kandydata** | twarde walidatory formatu: długość, same cyfry, wzorce BZP/TED, poprawna data. Sumy kontrolne NIP, REGON, PESEL i IBAN są **tylko sygnałem** (3.1). Przy remisie wygrywa kandydat występujący dosłownie w tekście |
@@ -268,8 +268,33 @@ Kryteria: open-weight (z możliwością instalacji lokalnej, choć u organizator
 |---|---|---|---|---|
 | decyzje: klasyfikacja dokumentu, `czynnosc_powod_id`, `typ`, `prowadzacy_postepowanie`, `przez-pelnomocnika` | [Basal](https://github.com/rkinas/basal) (model decyzyjny PL/EN: wybór z podanych opcji z prawdopodobieństwami, nie generuje tekstu) | do ustalenia (rodzina mini / 4.5B / …) | **nasz** publiczny endpoint na serwerze w UE (`docker/basal/`, WP11, ADR-3) | kandydat |
 | ekstrakcja fragmentów: nazwy, osoby w mianowniku, tytuły, miejscowość | mały generatywny LLM open-weight | do ustalenia | API dostawcy w UE albo nasz endpoint (ADR-1) | do wyboru |
+| OCR stron będących skanem | [LightOnOCR-2-1B](https://huggingface.co/lightonai/LightOnOCR-2-1B) (LightOn, Paryż, Apache-2.0, OCR end-to-end). Kandydat: [LightOnOCR-3-4B](https://huggingface.co/lightonai/LightOnOCR-3-4B) | 1B (kandydat ok. 4B) | **nasz** publiczny endpoint vLLM na serwerze w UE (`docker/ocr/`, WP11) | wybrany (ADR-2), wariant rozstrzyga `scan-sim` |
 
-Kod zna modele tylko przez dwa moduły: `llm/basal_client.py` i `llm/llm_client.py` (interfejs zgodny z OpenAI). Nazwa i wersja modelu są **przypięte w `config/app.yaml`**. Zmiana modelu oznacza ponowną ewaluację.
+Kod zna modele tylko przez trzy moduły: `llm/basal_client.py`, `llm/llm_client.py` i `llm/ocr_client.py` (interfejs zgodny z OpenAI). Nazwa i wersja modelu są **przypięte w `config/app.yaml`**. Zmiana modelu oznacza ponowną ewaluację.
+
+### 5.2 OCR
+
+Skan wchodzi do F1 tak samo jak PDF z tekstem (Q9), a u organizatora nie instalujemy żadnego modelu (Q7). Dlatego OCR to model open-weight na naszym endpoincie w UE, a aplikacja wysyła do niego obrazy stron. Po stronie aplikacji zostaje czysty Python bez modeli.
+
+**Która strona idzie do OCR.** Decyzja zapada per strona, więc dokument może mieszać strony z tekstem i skany. Strona jest skanem, gdy obrazy pokrywają co najmniej `ocr.scan_image_coverage` jej powierzchni i spełniony jest jeden z warunków:
+- warstwa tekstowa ma mniej niż `ocr.min_chars_per_page` znaków,
+- jakość tekstu jest poniżej `ocr.min_quality`,
+- `ocr.scanned_page_policy: reocr`, czyli warstwę tekstową ze skanera zastępujemy naszym OCR (domyślnie).
+
+Skanem jest też strona bez żadnego znaku, ale z jakimkolwiek obrazem. Warunek pokrycia obrazem chroni F1 na plikach z tekstem: strona z samym podpisem albo pieczątką nie idzie do OCR. Strażnik regresji: **na `dane/` do OCR trafia 0 stron**. Pliki PNG, JPG i TIFF (każda klatka) idą do OCR w całości.
+
+**Jakość tekstu** liczymy bez modeli (`ingest/quality.py`): udział liter i tokenów „słowopodobnych”, udział częstych słów z listy w configu (`ocr.quality.common_words`), brak `U+FFFD` i `(cid:`, kara za powtórzenia. Ta sama ocena służy routingowi, wyborowi obrotu i wykrywaniu pętli.
+
+**Odporność na prawdziwe skany** (`ingest/ocr_page.py`):
+1. Render strony w `ocr.dpi` (200), dłuższy bok skalowany do `ocr.max_side_px` (1540), tak jak zaleca karta modelu.
+2. Pętla modelu (`finish_reason == "length"` albo powtarzany fragment): jedno ponowienie na dwóch połówkach strony z zakładką, potem obcięcie powtórzonego ogona i flaga `OCR_PETLA`.
+3. Zła jakość wyniku: próba obrotów 180°, 90° i 270°, wygrywa najlepsza jakość. Flaga `OCR_OBROT_<stopnie>`.
+4. Pewność strony `Page.ocr_confidence` to `exp(średni logprob)` tokenów z endpointu. Poniżej `ocr.low_confidence` ustawiamy flagę `OCR_NISKA_PEWNOSC`.
+5. Endpoint niedostępny po ponowieniach: strona dostaje pusty tekst i flagę `OCR_NIEDOSTEPNY`. Strona z jakąkolwiek warstwą tekstową ją zachowuje. Plik bez żadnego tekstu dostaje status `error` z jasnym komunikatem i `{}` (4.2), a przebieg trwa dalej.
+
+**Wyjście modelu** to Markdown. Zamieniamy je na zwykły tekst o układzie zbliżonym do warstwy tekstowej, żeby te same regexy działały na obu źródłach: bez znaczników `#` i `**`, tabele HTML jako wiersze z komórkami rozdzielonymi dwiema spacjami, encje HTML rozwinięte, Unicode w NFC.
+
+**Cache** (`ocr.cache_dir`): klucz to skrót obrazu strony, model, rewizja i parametry. Powtórna ewaluacja nie odpytuje endpointu.
 
 ## 6. Konfiguracja typów dokumentów
 
@@ -595,7 +620,7 @@ Organizator mierzy F1 ([definicja, do której odsyła FAQ](https://www.flowhunt.
 | `dev` | `dane/`: 40 spraw, których numer **nie** dzieli się przez 3 | rozwój reguł, promptów i opisów pól. Wolno oglądać błędy |
 | `holdout` | `dane/`: 20 spraw, których numer dzieli się przez 3 (`03`, `06`, …, `60`); 13 z partii 01–39 i 7 z partii 40–60 | wynik w PR-ach. **Nie oglądamy pojedynczych błędów** i nie stroimy pod nie |
 | `neg` | `dane/negatywne/` (11 unikalnych) + `data/negatives/` (WP10). Negatywy wewnątrz spraw `04`, `10`, `24`, `37` liczą się w splicie swojej sprawy | odsetek fałszywie rozpoznanych |
-| `scan-sim` | PDF-y z `dev`/`holdout` zrasteryzowane do obrazów (szum, obrót) | ścieżka OCR (WP10). Niski priorytet: test nie zawiera skanów |
+| `scan-sim` | PDF-y z `dev`/`holdout` zrasteryzowane do obrazów (szum, obrót, rozmycie, JPEG) | ścieżka OCR (WP10) i wybór modelu OCR (ADR-2). **Wysoki priorytet**: test może zawierać skany (Q9). Oryginalna warstwa tekstowa jest darmowym wzorcem do CER |
 | `real` | `szablon-aplikacja` + `oczekiwane-json` (jeśli da się sparować) + to, co zobaczymy na stoisku UZP | odporność na prawdziwe sformułowania (test powstał na bazie prawdziwych spraw) |
 
 Dane organizatora nie są commitowane. `scripts/fetch_data.sh` klonuje je do `data/hacknation-2026/` (w `.gitignore`), przypięte do commita `e8b7a67`.
@@ -641,12 +666,12 @@ Aktualizuj po każdym merge do `main`, który zmienia wynik.
 
 ## 9. Pakiety pracy dla agentów
 
-Jeden agent albo osoba bierze jeden WP. Kolumna „Właściciel”: „Kris” = WP2 i WP11, „my” = zespół ekstrakcji (WP0, WP3–WP7), „do ustalenia” = jeszcze bez właściciela. Ścieżki w kolumnie „Własność” zmienia tylko właściciel WP. Inni zgłaszają potrzebę zmiany (sekcja 10).
+Jeden agent albo osoba bierze jeden WP. Kolumna „Właściciel”: „Kris” = WP2 i WP11, „my” = zespół ekstrakcji (WP0, WP1, WP3–WP7), „do ustalenia” = jeszcze bez właściciela. Ścieżki w kolumnie „Własność” zmienia tylko właściciel WP. Inni zgłaszają potrzebę zmiany (sekcja 10).
 
 | WP | Właściciel | Zakres | Własność (ścieżki) | Zależy od | Definition of Done |
 |---|---|---|---|---|---|
 | **WP0** szkielet i kontrakty | my | pakiet, `models.py`, ładowanie i walidacja configu (`registry.py`), `pipeline.py` na zaślepkach, `.gitignore`, `.env.example`, `requirements.txt`, test strażnik „brak nazw typów w `src/`” | `src/odwolania2json/{models,registry,pipeline,assemble,writer}.py`, `config/app.yaml`, `requirements.txt`, `pyproject.toml` | — | `python -m odwolania2json --input input --output output` przechodzi na zaślepkach. Zapisuje poprawne nazwy plików (4.1) i pełne struktury z `null` |
-| **WP1** ingest i OCR | do ustalenia | magic bytes, tekst per strona, OCR (ADR-2), flagi, `sha256` | `src/odwolania2json/ingest/` | WP0 | 100% PDF-ów z `dane/` ma tekst. Plik bez rozszerzenia i obraz są obsłużone. Brak OCR nie psuje instalacji ani przebiegu. Skan z szablonu daje czytelny tekst PL (niski priorytet) |
+| **WP1** ingest i OCR | my | magic bytes, tekst per strona, routing stron do OCR, klient OCR, obraz endpointu OCR (ADR-2), flagi, `sha256` | `src/odwolania2json/ingest/`, `src/odwolania2json/llm/ocr_client.py`, `docker/ocr/`, `scripts/ocr_smoke.py` | WP0 | 100% PDF-ów z `dane/` ma tekst i **0 stron z `dane/` trafia do OCR**. Plik bez rozszerzenia i obraz są obsłużone. Brak endpointu OCR nie psuje instalacji ani przebiegu. Skan z szablonu daje czytelny tekst PL z diakrytykami. Raport CER na `scan-sim` |
 | **WP2** klasyfikacja | Kris | cechy z configu, `basal_client`, opcja „żaden”, progi | `src/odwolania2json/classify/`, `src/odwolania2json/llm/basal_client.py` | WP0, WP1 | 100% na `dev`+`holdout` przy losowych nazwach, negatyw z szablonu daje „nie udało się dopasować typu” i `{}`, komunikaty z 4.3, raport `neg` |
 | **WP3** silnik ekstrakcji | my | generyczne metody `regex`/`llm`/`choice`/`derived`, grupy list, `llm_client`, prompty | `src/odwolania2json/extract/`, `src/odwolania2json/llm/llm_client.py` | WP0, WP1 | działa dla dowolnego YAML-a z sekcji 6, testy na sztucznym typie spoza domeny |
 | **WP4** konfiguracja: odwołanie | my | `config/document_types/odwolanie.yaml`, `config/dictionaries/czynnosc_powod.yaml` | te pliki | WP3, WP6 | F1 per pole w raporcie. Brak pola z F1 < 0.9 na `dev` bez opisu przyczyny w PR |
@@ -655,8 +680,8 @@ Jeden agent albo osoba bierze jeden WP. Kolumna „Właściciel”: „Kris” =
 | **WP7** ewaluacja | my | `fetch_data.sh`, losowanie nazw, metryki z 8.3, raport 8.4 | `eval/`, `scripts/fetch_data.sh` | WP0 | `python -m eval.run --split holdout --randomize-names` daje raport. Metryki pokryte testami |
 | **WP8** CLI i dystrybucja | do ustalenia | CLI z komunikatami z 4.3, `start.bat`, `start.sh`, instrukcja dla Windows, Docker aplikacji (opcjonalnie), obsługa klucza API z `.env` | `src/odwolania2json/__main__.py`, `start.*`, `docker/app/`, `docker-compose.yml` | WP0 | świeży Windows z Python 3.13: instrukcja z sekcji 13 działa krok po kroku, bez instalowania żadnego modelu |
 | **WP9** GUI (opcjonalne) | do ustalenia | wgranie PDF, uruchomienie, widok obok siebie PDF i JSON z podświetleniem źródła ze śladu | `src/odwolania2json/gui/` | WP0, ślady | uruchamia się jednym poleceniem, nie jest wymagane przez CLI |
-| **WP10** dane dodatkowe | do ustalenia | kolekcja negatywów (TED, SWZ, wyroki KIO, odpisy KRS, faktury), `scan-sim` | `data/negatives/` (lista źródeł w `eval/negatives_sources.md`), `eval/simulate_scans.py` | WP7 | ≥ 30 negatywów z ≥ 5 rodzajów. `scan-sim` dla całego `holdout` (niski priorytet) |
-| **WP11** hosting modeli | Kris | publiczny endpoint w UE dla Basala (i ewentualnie LLM z ADR-1): obraz, wdrożenie, uwierzytelnianie kluczem, limit kosztów i zapytań, monitoring, rotacja klucza po ocenie | `docker/basal/`, `deploy/` | ADR-1, ADR-3 | endpoint odpowiada z internetu, lokalizacja serwera w UE/EOG potwierdzona, klucz z `.env` działa, test dymny w CI |
+| **WP10** dane dodatkowe | do ustalenia | kolekcja negatywów (TED, SWZ, wyroki KIO, odpisy KRS, faktury), `scan-sim` | `data/negatives/` (lista źródeł w `eval/negatives_sources.md`), `eval/simulate_scans.py` | WP7 | ≥ 30 negatywów z ≥ 5 rodzajów. `scan-sim` dla całego `holdout` (wysoki priorytet, Q9) |
+| **WP11** hosting modeli | Kris | publiczny endpoint w UE dla Basala (i ewentualnie LLM z ADR-1 oraz OCR z ADR-2, obraz OCR w `docker/ocr/` przygotowuje WP1; do uzgodnienia): obraz, wdrożenie, uwierzytelnianie kluczem, limit kosztów i zapytań, monitoring, rotacja klucza po ocenie | `docker/basal/`, `deploy/` | ADR-1, ADR-3 | endpoint odpowiada z internetu, lokalizacja serwera w UE/EOG potwierdzona, klucz z `.env` działa, test dymny w CI |
 
 Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP4, WP5) → WP8 → WP9**. WP10 może iść od razu, WP11 zaraz po decyzji ADR-3.
 
@@ -702,17 +727,17 @@ Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP
 | Q6 | Jak przekazać klucz API, nie publikując go w publicznym repo? | wymóg „rozwiązanie zawiera klucz” kontra bezpieczeństwo | klucz do naszego endpointu (WP11) z limitem kosztów, przekazany poza repo i unieważniony po ocenie |
 | Q7 | Czy model może działać lokalnie u organizatora? | ADR-3 | **Odpowiedź (2026-11-21):** nie. Nic nie instalujemy lokalnie, wszystko przez API. Laptop ma internet, **endpoint musi być publicznie dostępny**, limitu czasu nie ma |
 | Q8 | Czy jeden PDF może zawierać kilka dokumentów (np. odwołanie z doklejonym pełnomocnictwem)? | wynik to jeden JSON na plik | nie, jeden typ na plik |
-| Q9 | Jakie są dane testowe: prawdziwe czy syntetyczne, skany, rodzaje negatywów? | WP10, ADR-2 | **Częściowo (2026-11-21):** syntetyczne, wygenerowane na podstawie prawdziwych spraw, **bez skanów bez warstwy tekstowej**. Nieznane: rodzaje negatywów |
+| Q9 | Jakie są dane testowe: prawdziwe czy syntetyczne, skany, rodzaje negatywów? | WP10, ADR-2 | **Częściowo (2026-11-21):** syntetyczne, wygenerowane na podstawie prawdziwych spraw. Nieznane: rodzaje negatywów. **Aktualizacja (2026-11-21, UZP):** mogą się pojawić **skany prawdziwych dokumentów**, co zastępuje wcześniejsze „bez skanów bez warstwy tekstowej”. OCR jest więc ścieżką równorzędną (ADR-2, 5.2) |
 | Q10 | Czy „pierwszy zarzut” w opisie `czynnosc_powod_id` to zaskarżona czynność (zdanie „Zamawiający w dniu …”), czy treść nagłówka „Zarzut nr 1”? | w `dane/` etykieta zgadza się z czynnością, a nie z nagłówkiem (3.4) | robocze: zaskarżona czynność, jak w `dane/` |
 
-**Dla ludzi z zespołu:** FAQ mówi, że wgląd w dane testowe jest możliwy na stoisku UZP. Zostały do wyjaśnienia Q4, Q5, Q8, Q10 i rodzaje negatywów na teście (Q9).
+**Dla ludzi z zespołu:** FAQ mówi, że wgląd w dane testowe jest możliwy na stoisku UZP. Zostały do wyjaśnienia Q4, Q5, Q8, Q10 i rodzaje negatywów na teście (Q9). Do Q9 warto dopytać, czy skany na teście mają warstwę OCR ze skanera i jakiej są jakości (zdjęcia telefonem, kopie kserograficzne).
 
 ### 11.2 Decyzje zespołu (ADR)
 
 | # | Temat | Stan | Rekomendacja / kryteria |
 |---|---|---|---|
 | ADR-1 | Generatywny LLM i dostawca | **otwarte** | open-weight, API z serwerem w UE/EOG, możliwie mały. Wpis musi zawierać: model, liczbę parametrów, dostawcę, region serwera, licencję, koszt na dokument i F1. Kandydatów (np. modele open-weight u Mistral AI, Scaleway, OVHcloud; polskie Bielik i PLLuM) trzeba **zweryfikować**: aktualna oferta, lokalizacja serwerów, licencja |
-| ADR-2 | Silnik OCR | **otwarte, niski priorytet** | test nie ma skanów (Q9), a u organizatora nic nie instalujemy (Q7). Rekomendacja: OCR jako zależność opcjonalna, czyli Tesseract (`pol`), jeśli jest w systemie, albo model wizyjny open-weight przez nasz endpoint. Brak OCR nie może psuć instalacji ani przebiegu: plik bez tekstu dostaje wtedy status `error` z jasnym komunikatem |
+| ADR-2 | Silnik OCR | **przyjęte (2026-11-21), wariant do potwierdzenia ewaluacją** | Na teście mogą być skany (Q9), a u organizatora nic nie instalujemy (Q7), więc OCR to model open-weight na **naszym endpoincie w UE** (vLLM, API zgodne z OpenAI, `docker/ocr/`). Wybór: **LightOnOCR-2-1B** (LightOn, Paryż, Apache-2.0, 1B). Na polskim benchmarku PUMA (OCR, WAcc „soft”) ma 70.9 pkt wobec 35.1 dla Tesseracta. W polskich zbiorach `Lukaszl/polish-ocr-benchmarks-results` jest najlepszym otwartym modelem na prawie UE i drugim na skanach urzędowych. Kandydat: **LightOnOCR-3-4B** (październik 2026, baza Qwen3.5-4B, lepszy na starych skanach, bez wyników po polsku, ok. 10 GB wag). Rozstrzyga F1 i CER na `scan-sim`, przy remisie wygrywa mniejszy model. Odrzucone: Mistral OCR 4.1 (zamknięte wagi), otwarte modele wizyjne Mistrala (PUMA OCR ≈ 1 pkt), Tesseract (słaby i wymaga instalacji systemowej), docTR (brak wyników na polskich skanach, ewentualnie drugi silnik później), modele spoza Europy (Chandra-OCR-2, RolmOCR, dots.ocr, DeepSeek-OCR-2). Wymóg organizatora dotyczy usługodawcy i serwera w UE, a nie pochodzenia modelu. Model europejski to wybór zespołu. Brak endpointu nie psuje przebiegu (5.2) |
 | ADR-3 | Basal: czy i gdzie | **otwarte (hosting rozstrzygnięty)** | pasuje do pól decyzyjnych i klasyfikacji, mały model daje punkty. Hosting **tylko** jako nasz publiczny endpoint w UE (`docker/basal/`, WP11), nie lokalnie (Q7). Zostaje do zmierzenia F1 decyzji w porównaniu z tym samym zadaniem w LLM z ADR-1 i koszt utrzymania endpointu |
 | ADR-4 | Wynik dla negatywu | **zastąpione przez ADR-6** | było: brak JSON-a (`negative_output: none`) |
 | ADR-5 | Rezygnacja z selekcji „po wzmiankach” | **przyjęte (2026-11-21)** | sekcja 14 |
@@ -787,7 +812,7 @@ python -m eval.run --split holdout --randomize-names
 - **Nie dzielimy przelewów na podtypy** (wadium, wpis, opłata skarbowa). Schemat jest jeden.
 - **Kontrodwołanie nie jest osobną klasą.** Zadanie go nie definiuje.
 - **Nie budujemy systemu obsługi spraw KIO** (FAQ). Prototyp PDF → JSON.
-- **Nie instalujemy żadnego modelu na maszynie organizatora** (Q7). Wszystko przez publiczne API w UE.
+- **Nie instalujemy żadnego modelu na maszynie organizatora** (Q7). Wszystko przez publiczne API w UE. Dotyczy to też OCR: nie ma Tesseracta ani modeli OCR w `requirements.txt` (ADR-2).
 - **Nie wyciągamy danych z negatywu**, nawet jeśli ma pola z tej samej dziedziny (TED, BZP, postanowienie KIO). Negatyw dostaje `{}` (ADR-6).
 - **Ocena merytoryczna i terminy** (np. czy odwołanie wniesiono w terminie) są poza zakresem.
 
@@ -800,3 +825,4 @@ python -m eval.run --split holdout --randomize-names
 - Ustalenia z organizatorami (2026-11-21, ustnie i na Discordzie): sekcja 11.1 (Q1, Q2, Q3, Q7, Q9) oraz 3.5.
 - Basal: https://github.com/rkinas/basal, karta modelu: https://huggingface.co/Remek/basal-1.0-4.5B. API i dostępne typy pytań weryfikujemy dla przypiętej wersji.
 - F1: https://en.wikipedia.org/wiki/F-score
+- OCR (ADR-2): LightOnOCR-2-1B https://huggingface.co/lightonai/LightOnOCR-2-1B (blog: https://huggingface.co/blog/lightonai/lightonocr-2), LightOnOCR-3-4B https://huggingface.co/lightonai/LightOnOCR-3-4B, PUMA (polski benchmark multimodalny, tab. 3) https://arxiv.org/abs/2608.21853, polskie zbiory OCR https://huggingface.co/collections/Lukaszl/polish-ocr-benchmarks-results
