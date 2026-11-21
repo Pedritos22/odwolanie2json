@@ -42,6 +42,10 @@ segments:
       # reprezentacja i adres kancelarii: ich KRS/NIP nie należą do Odwołującego
       - '^[ \t]*(?:reprezentowan\w*[ \t]+przez|adres[ \t]+do[ \t]+korespondencji|pełnomocni\w*[ \t]*:)'
       - '^[ \t]*(?:ODWOŁANIE|Odwołanie[ \t]+(?:od|wobec|na)\b|[Dd]otyczy\b|Wpis\b|Wykonawca[ \t]+wybrany|Wybrany[ \t]+wykonawca|Przystępując|Uczestnik|N(?:ume)?r[ \t.]+referencyjny|Ogłoszenie[ \t]+o[ \t]+zamówieniu|Działając\b)'
+  # zdanie otwierające pismo („Działając w imieniu …”), osobno od bloku stron
+  dzialajac:
+    start: '\bDziałając\w*\b'
+    end: '[.;:](?:\s|$)'
   zamawiajacy:
     start: '^[ \t„"*•-]*Zamawiając(?:y|a|e|ych)\b[^\n:]{0,120}(?:\n[^\n:]{0,80})?:'
     end:
@@ -150,16 +154,26 @@ fields:
       1: "Odwołujący działa przez pełnomocnika."
       0: "Odwołujący działa bez pełnomocnika."
     description: "1, gdy Odwołujący jest reprezentowany przez pełnomocnika, w przeciwnym razie 0."
+    segment: dzialajac
+    methods:
+      # „Działając w imieniu własnym” (skan UZP 0009, FENIX): 2/2 takich odwołań ma 0, a żadne z 70
+      # odwołań z pełnomocnikiem nie ma tego zdania; poza tym decyduje LLM
+      - regex: {pattern: '(?i)\bdziałając\w*\s+(?:w\s+imieniu\s+własnym|we\s+własnym\s+imieniu)\b', value: 0}
+      - llm
+  # dane pełnomocnika tylko przy przez-pelnomocnika = 1 (skany UZP: przy 0 same null)
   - path: Odwolujacy[].pelnomocnik.imie_nazwisko
     type: person_name
     description: "Imię i nazwisko pierwszej osoby wymienionej jako reprezentant Odwołującego, w mianowniku, bez tytułów."
+    null_unless: {equals: {field: "Odwolujacy[].przez-pelnomocnika", value: 1}}
   - path: Odwolujacy[].pelnomocnik.nazwa
     type: string
     compare: long_string
     description: "Nazwa kancelarii lub podmiotu zatrudniającego pełnomocnika (adres do korespondencji)."
+    null_unless: {equals: {field: "Odwolujacy[].przez-pelnomocnika", value: 1}}
   - path: Odwolujacy[].pelnomocnik.mail
     type: email
     description: "Adres e-mail kontaktowy pełnomocnika."
+    null_unless: {equals: {field: "Odwolujacy[].przez-pelnomocnika", value: 1}}
 
   - path: Zamawiajacy[].krs
     type: krs
