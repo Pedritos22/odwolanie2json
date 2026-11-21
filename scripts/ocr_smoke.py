@@ -1,9 +1,10 @@
-"""Test dymny endpointu OCR (WP1/WP11): czyta plik przez ingest i wypisuje tekst stron.
+"""Test dymny OCR (WP1): czyta plik przez ingest i wypisuje tekst stron.
 
-    python scripts/ocr_smoke.py "<plik.pdf>" --base-url https://<host>/v1 [--pages 1,2] [--chars 600]
+    python scripts/ocr_smoke.py "<plik.pdf>" [--pages 1,2] [--chars 600] [--no-cache]
+    python scripts/ocr_smoke.py "<plik.pdf>" --base-url https://<host>/v1   # backend endpoint
 
-Klucz bierze ze zmiennej z ``ocr.api_key_env`` (domyślnie OCR_API_KEY). Pozostałe ustawienia
-z ``config/app.yaml``. Kod wyjścia 1, gdy żadna strona nie dała tekstu z OCR.
+Ustawienia z ``config/app.yaml`` (domyślnie lokalny Tesseract). Klucz endpointu ze zmiennej
+z ``ocr.endpoint.api_key_env``. Kod wyjścia 1, gdy żadna strona nie dała tekstu z OCR.
 """
 
 from __future__ import annotations
@@ -16,14 +17,15 @@ import time
 from pathlib import Path
 
 from odwolania2json import ingest
-from odwolania2json.llm.ocr_client import make_ocr_client
+from odwolania2json.llm.ocr_client import make_ocr_client, with_overrides
 from odwolania2json.registry import DEFAULT_CONFIG_DIR, load
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("file", type=Path)
-    ap.add_argument("--base-url", default=os.environ.get("OCR_BASE_URL"))
+    ap.add_argument("--backend", choices=["tesseract", "endpoint"], help="domyślnie z app.yaml")
+    ap.add_argument("--base-url", default=os.environ.get("OCR_BASE_URL"), help="backend endpoint")
     ap.add_argument("--config", type=Path, default=DEFAULT_CONFIG_DIR)
     ap.add_argument("--pages", help="numery stron od 1, np. 1,2")
     ap.add_argument("--chars", type=int, default=600, help="ile znaków tekstu pokazać na stronę")
@@ -33,15 +35,12 @@ def main(argv: list[str] | None = None) -> int:
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
     app, _ = load(args.config)
-    update = {"enabled": True}
-    if args.base_url:
-        update["base_url"] = args.base_url
-    if args.no_cache:
-        update["cache_dir"] = None
     try:
-        app = app.model_copy(update={"ocr": app.ocr.model_validate(app.ocr.model_dump() | update)})
+        app = with_overrides(
+            app, backend=args.backend, base_url=args.base_url, no_cache=args.no_cache
+        )
     except ValueError as exc:
-        ap.error(f"{exc} (podaj --base-url albo OCR_BASE_URL)")
+        ap.error(str(exc))
     client = make_ocr_client(app)
     assert client is not None
 

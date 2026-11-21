@@ -297,10 +297,21 @@ class OcrQualityConfig(_Strict):
     )
 
 
-class OcrConfig(_Strict):
-    """Endpoint OCR i routing stron (README 5.2, ADR-2)."""
+class OcrTesseractConfig(_Strict):
+    """Lokalny Tesseract przez ``tesserocr`` (wheel z bibliotekami, bez instalacji systemowej)."""
 
-    enabled: bool = False
+    lang: str = "pol"
+    data_dir: str = Field(default=".cache/tessdata", description="katalog z <lang>.traineddata")
+    data_url: str | None = Field(
+        default=None, description="skąd pobrać <lang>.traineddata, gdy brak go w data_dir"
+    )
+    data_sha256: str | None = Field(default=None, description="suma kontrolna pobranego pliku")
+    psm: int = Field(default=3, ge=0, le=13, description="tryb segmentacji strony Tesseracta")
+
+
+class OcrEndpointConfig(_Strict):
+    """Model OCR typu VLM za API zgodnym z OpenAI (np. vLLM z LightOnOCR)."""
+
     base_url: str | None = None
     api_key_env: str = "OCR_API_KEY"
     model: str | None = None
@@ -311,14 +322,24 @@ class OcrConfig(_Strict):
     region: str | None = None
     timeout_s: float = Field(default=180, gt=0)
     max_retries: int = Field(default=3, ge=0)
-    cache_dir: str | None = ".cache/ocr"
-    concurrency: int = Field(default=4, ge=1, description="strony OCR-owane równolegle")
-    dpi: int = Field(default=200, ge=72, le=600)
-    max_side_px: int = Field(default=1540, ge=256, description="dłuższy bok obrazu strony")
     max_tokens: int = Field(default=4096, ge=1)
     temperature: float = Field(default=0.2, ge=0)
     top_p: float = Field(default=0.9, gt=0, le=1)
     seed: int | None = 0
+
+
+class OcrConfig(_Strict):
+    """Silnik OCR i routing stron (README 5.2, ADR-2)."""
+
+    enabled: bool = False
+    backend: Literal["tesseract", "endpoint"] = Field(
+        default="tesseract",
+        description="tesseract: lokalnie na CPU; endpoint: model VLM za API zgodnym z OpenAI",
+    )
+    cache_dir: str | None = ".cache/ocr"
+    concurrency: int = Field(default=4, ge=1, description="strony OCR-owane równolegle")
+    dpi: int = Field(default=300, ge=72, le=600)
+    max_side_px: int = Field(default=3508, ge=256, description="dłuższy bok obrazu strony")
     min_chars_per_page: int = Field(
         default=100, ge=0, description="mniej znaków na stronie-skanie → OCR"
     )
@@ -337,11 +358,16 @@ class OcrConfig(_Strict):
         default=0.8, ge=0, le=1, description="pewność OCR strony poniżej progu → flaga"
     )
     quality: OcrQualityConfig = OcrQualityConfig()
+    tesseract: OcrTesseractConfig = OcrTesseractConfig()
+    endpoint: OcrEndpointConfig = OcrEndpointConfig()
 
     @model_validator(mode="after")
-    def _required_when_enabled(self) -> OcrConfig:
-        if self.enabled and not (self.base_url and self.model):
-            raise ValueError("ocr.enabled wymaga base_url i model")
+    def _backend_settings(self) -> OcrConfig:
+        endpoint_ready = self.endpoint.base_url and self.endpoint.model
+        if self.enabled and self.backend == "endpoint" and not endpoint_ready:
+            raise ValueError("ocr.backend: endpoint wymaga ocr.endpoint.base_url i model")
+        if self.tesseract.data_url and not self.tesseract.data_sha256:
+            raise ValueError("ocr.tesseract.data_url wymaga data_sha256")
         return self
 
 

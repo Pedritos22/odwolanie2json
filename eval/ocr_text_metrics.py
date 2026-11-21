@@ -1,7 +1,8 @@
 """Jakość OCR na `scan-sim` względem oryginalnej warstwy tekstowej (README 8.1, ADR-2).
 
     python -m eval.ocr_text_metrics --original data/hacknation-2026/dane \\
-        --scanned data/scan-sim/holdout --base-url https://<host>/v1 [--report reports/ocr.json]
+        --scanned data/scan-sim/holdout [--report reports/ocr.json]
+        [--backend endpoint --base-url https://<host>/v1 --model ... --revision ...]
 
 Wzorcem jest warstwa tekstowa PDF-a, z którego powstał skan, więc nic nie trzeba ręcznie
 przepisywać. Liczymy CER i WER po scaleniu białych znaków oraz osobno błąd polskich znaków
@@ -25,7 +26,7 @@ from rapidfuzz.distance import Levenshtein
 
 from odwolania2json import ingest
 from odwolania2json.ingest import pdf
-from odwolania2json.llm.ocr_client import make_ocr_client
+from odwolania2json.llm.ocr_client import make_ocr_client, with_overrides
 from odwolania2json.registry import DEFAULT_CONFIG_DIR, load
 
 DIACRITICS = frozenset("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ")
@@ -112,24 +113,26 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--original", type=Path, required=True)
     ap.add_argument("--scanned", type=Path, required=True)
-    ap.add_argument("--base-url", default=os.environ.get("OCR_BASE_URL"))
-    ap.add_argument("--model", help="nadpisuje ocr.model (porównanie wariantów, ADR-2)")
-    ap.add_argument("--revision", help="nadpisuje ocr.revision")
+    ap.add_argument("--backend", choices=["tesseract", "endpoint"], help="domyślnie z app.yaml")
+    ap.add_argument("--base-url", default=os.environ.get("OCR_BASE_URL"), help="backend endpoint")
+    ap.add_argument("--model", help="nadpisuje ocr.endpoint.model (porównanie wariantów, ADR-2)")
+    ap.add_argument("--revision", help="nadpisuje ocr.endpoint.revision")
     ap.add_argument("--config", type=Path, default=DEFAULT_CONFIG_DIR)
     ap.add_argument("--report", type=Path, help="zapis wyniku w JSON")
     ap.add_argument("--limit", type=int, help="tylko pierwsze N plików")
     args = ap.parse_args(argv)
 
     app, _ = load(args.config)
-    update: dict = {"enabled": True}
-    for name in ("base_url", "model", "revision"):
-        if getattr(args, name):
-            update[name] = getattr(args, name)
     try:
-        ocr_cfg = app.ocr.model_validate(app.ocr.model_dump() | update)
+        app = with_overrides(
+            app,
+            backend=args.backend,
+            base_url=args.base_url,
+            model=args.model,
+            revision=args.revision,
+        )
     except ValueError as exc:
-        ap.error(f"{exc} (podaj --base-url albo OCR_BASE_URL)")
-    app = app.model_copy(update={"ocr": ocr_cfg})
+        ap.error(str(exc))
     client = make_ocr_client(app)
     assert client is not None
 

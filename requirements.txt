@@ -3,7 +3,8 @@ pydantic>=2.10,<3     # MIT: walidacja configu
 PyYAML>=6.0.2,<7      # MIT: pliki config/*.yaml
 pypdfium2>=4.30,<6    # Apache-2.0/BSD-3: warstwa tekstowa i render stron PDF (WP1)
 Pillow>=11,<13        # MIT-CMU: obrazy stron dla OCR (WP1)
-httpx>=0.28,<1        # BSD-3: klienci endpointów zgodnych z OpenAI (OCR, WP1)
+httpx>=0.28,<1        # BSD-3: klienci API (endpointy modeli) i pobranie pliku języka OCR
+tesserocr>=2.13,<3    # MIT: lokalny Tesseract 5 w wheelu, bez instalacji systemowej (OCR, ADR-2)
 
 # Sam pakiet (układ src/): dzięki temu działa `python -m odwolania2json` z katalogu repo.
 -e .

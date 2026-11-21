@@ -315,22 +315,33 @@ def test_dictionary_rules(tmp_path):
     assert "nie jest typu int" in msgs and "powtórzone wartości" in msgs
 
 
-def test_ocr_enabled_requires_endpoint_and_model(tmp_path):
+def test_ocr_endpoint_backend_requires_url_and_model(tmp_path):
     cfg = make_config(tmp_path)
     app = yaml.safe_load((cfg / "app.yaml").read_text("utf-8"))
-    app["ocr"].update(enabled=True, base_url=None)
+    app["ocr"].update(enabled=True, backend="endpoint")
+    app["ocr"]["endpoint"]["base_url"] = None
     (cfg / "app.yaml").write_text(yaml.safe_dump(app, allow_unicode=True), "utf-8")
     with pytest.raises(ConfigError) as exc:
         load(cfg)
-    assert any("ocr.enabled wymaga base_url i model" in e for e in exc.value.errors)
+    assert any("endpoint wymaga ocr.endpoint.base_url" in e for e in exc.value.errors)
+
+
+def test_ocr_tesseract_download_requires_checksum(tmp_path):
+    cfg = make_config(tmp_path)
+    app = yaml.safe_load((cfg / "app.yaml").read_text("utf-8"))
+    app["ocr"]["tesseract"]["data_sha256"] = None
+    (cfg / "app.yaml").write_text(yaml.safe_dump(app, allow_unicode=True), "utf-8")
+    with pytest.raises(ConfigError) as exc:
+        load(cfg)
+    assert any("data_url wymaga data_sha256" in e for e in exc.value.errors)
 
 
 def test_ocr_thresholds_are_validated(tmp_path):
     cfg = make_config(tmp_path)
     app = yaml.safe_load((cfg / "app.yaml").read_text("utf-8"))
-    app["ocr"].update(scan_image_coverage=1.5, scanned_page_policy="zawsze")
+    app["ocr"].update(scan_image_coverage=1.5, scanned_page_policy="zawsze", backend="paddle")
     (cfg / "app.yaml").write_text(yaml.safe_dump(app, allow_unicode=True), "utf-8")
     with pytest.raises(ConfigError) as exc:
         load(cfg)
     msgs = " | ".join(exc.value.errors)
-    assert "scan_image_coverage" in msgs and "scanned_page_policy" in msgs
+    assert "scan_image_coverage" in msgs and "scanned_page_policy" in msgs and "backend" in msgs

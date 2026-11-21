@@ -18,10 +18,11 @@ from .conftest import CONFIG_DIR
 PNG = b"\x89PNG\r\n\x1a\nfake-image"
 
 
-def cfg(tmp_path, **changes) -> OcrConfig:
+def cfg(tmp_path, endpoint: dict | None = None, **changes) -> OcrConfig:
     base = load_config(CONFIG_DIR)[0].ocr
-    update = {"enabled": True, "base_url": "https://ocr.example.eu/v1/", "max_retries": 2}
-    update["cache_dir"] = str(tmp_path / "cache")
+    ep = {"base_url": "https://ocr.example.eu/v1/", "max_retries": 2} | (endpoint or {})
+    update = {"enabled": True, "backend": "endpoint", "cache_dir": str(tmp_path / "cache")}
+    update["endpoint"] = base.endpoint.model_copy(update=ep)
     return base.model_copy(update=update | changes)
 
 
@@ -81,7 +82,7 @@ def test_cache_avoids_second_request(tmp_path):
     assert len(server.requests) == 1
     assert second.cached and second.text == first.text
     # inne parametry generowania = inny klucz cache
-    server.client(cfg(tmp_path, temperature=0.0)).recognize(PNG)
+    server.client(cfg(tmp_path, endpoint={"temperature": 0.0})).recognize(PNG)
     assert len(server.requests) == 2
 
 
@@ -136,10 +137,15 @@ def test_malformed_response_raises_unavailable(tmp_path):
 
 def test_make_ocr_client(monkeypatch, tmp_path):
     app = load_config(CONFIG_DIR)[0]
-    assert make_ocr_client(app) is None  # ocr.enabled: false w repo
+    assert (
+        make_ocr_client(
+            app.model_copy(update={"ocr": app.ocr.model_copy(update={"enabled": False})})
+        )
+        is None
+    )
+    assert make_ocr_client(app).name.startswith("tesseract/pol@")  # domyślny backend w repo
     monkeypatch.setenv("OCR_API_KEY", "k")
-    enabled = app.model_copy(update={"ocr": cfg(tmp_path)})
-    client = make_ocr_client(enabled)
+    client = make_ocr_client(app.model_copy(update={"ocr": cfg(tmp_path)}))
     assert client is not None and client.name.startswith("lightonai/LightOnOCR-2-1B@be7c41313c30")
 
 
@@ -194,4 +200,4 @@ def test_markdown_to_text(markdown, text):
 
 def test_logprobs_fallback_does_not_use_up_retries(tmp_path):
     server = Server((400, "logprobs are not supported"), (200, completion("ok", logprobs=None)))
-    assert server.client(cfg(tmp_path, max_retries=0)).recognize(PNG).text == "ok"
+    assert server.client(cfg(tmp_path, endpoint={"max_retries": 0})).recognize(PNG).text == "ok"

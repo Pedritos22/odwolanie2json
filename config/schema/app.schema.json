@@ -137,13 +137,150 @@
     },
     "OcrConfig": {
       "additionalProperties": false,
-      "description": "Endpoint OCR i routing stron (README 5.2, ADR-2).",
+      "description": "Silnik OCR i routing stron (README 5.2, ADR-2).",
       "properties": {
         "enabled": {
           "default": false,
           "title": "Enabled",
           "type": "boolean"
         },
+        "backend": {
+          "default": "tesseract",
+          "description": "tesseract: lokalnie na CPU; endpoint: model VLM za API zgodnym z OpenAI",
+          "enum": [
+            "tesseract",
+            "endpoint"
+          ],
+          "title": "Backend",
+          "type": "string"
+        },
+        "cache_dir": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": ".cache/ocr",
+          "title": "Cache Dir"
+        },
+        "concurrency": {
+          "default": 4,
+          "description": "strony OCR-owane równolegle",
+          "minimum": 1,
+          "title": "Concurrency",
+          "type": "integer"
+        },
+        "dpi": {
+          "default": 300,
+          "maximum": 600,
+          "minimum": 72,
+          "title": "Dpi",
+          "type": "integer"
+        },
+        "max_side_px": {
+          "default": 3508,
+          "description": "dłuższy bok obrazu strony",
+          "minimum": 256,
+          "title": "Max Side Px",
+          "type": "integer"
+        },
+        "min_chars_per_page": {
+          "default": 100,
+          "description": "mniej znaków na stronie-skanie → OCR",
+          "minimum": 0,
+          "title": "Min Chars Per Page",
+          "type": "integer"
+        },
+        "min_quality": {
+          "default": 0.3,
+          "description": "gorsza jakość tekstu → OCR albo próba obrotu",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Min Quality",
+          "type": "number"
+        },
+        "scan_image_coverage": {
+          "default": 0.6,
+          "description": "udział powierzchni strony pod obrazami: skan",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Scan Image Coverage",
+          "type": "number"
+        },
+        "scanned_page_policy": {
+          "default": "reocr",
+          "description": "co zrobić z warstwą tekstową skanera na stronie-skanie",
+          "enum": [
+            "reocr",
+            "keep_text_layer"
+          ],
+          "title": "Scanned Page Policy",
+          "type": "string"
+        },
+        "try_rotations": {
+          "default": true,
+          "title": "Try Rotations",
+          "type": "boolean"
+        },
+        "split_on_loop": {
+          "default": true,
+          "title": "Split On Loop",
+          "type": "boolean"
+        },
+        "low_confidence": {
+          "default": 0.8,
+          "description": "pewność OCR strony poniżej progu → flaga",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Low Confidence",
+          "type": "number"
+        },
+        "quality": {
+          "$ref": "#/$defs/OcrQualityConfig",
+          "default": {
+            "common_words": []
+          }
+        },
+        "tesseract": {
+          "$ref": "#/$defs/OcrTesseractConfig",
+          "default": {
+            "lang": "pol",
+            "data_dir": ".cache/tessdata",
+            "data_url": null,
+            "data_sha256": null,
+            "psm": 3
+          }
+        },
+        "endpoint": {
+          "$ref": "#/$defs/OcrEndpointConfig",
+          "default": {
+            "base_url": null,
+            "api_key_env": "OCR_API_KEY",
+            "model": null,
+            "revision": null,
+            "params_billion": null,
+            "license": null,
+            "provider": null,
+            "region": null,
+            "timeout_s": 180.0,
+            "max_retries": 3,
+            "max_tokens": 4096,
+            "temperature": 0.2,
+            "top_p": 0.9,
+            "seed": 0
+          }
+        }
+      },
+      "title": "OcrConfig",
+      "type": "object"
+    },
+    "OcrEndpointConfig": {
+      "additionalProperties": false,
+      "description": "Model OCR typu VLM za API zgodnym z OpenAI (np. vLLM z LightOnOCR).",
+      "properties": {
         "base_url": {
           "anyOf": [
             {
@@ -246,39 +383,6 @@
           "title": "Max Retries",
           "type": "integer"
         },
-        "cache_dir": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": ".cache/ocr",
-          "title": "Cache Dir"
-        },
-        "concurrency": {
-          "default": 4,
-          "description": "strony OCR-owane równolegle",
-          "minimum": 1,
-          "title": "Concurrency",
-          "type": "integer"
-        },
-        "dpi": {
-          "default": 200,
-          "maximum": 600,
-          "minimum": 72,
-          "title": "Dpi",
-          "type": "integer"
-        },
-        "max_side_px": {
-          "default": 1540,
-          "description": "dłuższy bok obrazu strony",
-          "minimum": 256,
-          "title": "Max Side Px",
-          "type": "integer"
-        },
         "max_tokens": {
           "default": 4096,
           "minimum": 1,
@@ -309,66 +413,9 @@
           ],
           "default": 0,
           "title": "Seed"
-        },
-        "min_chars_per_page": {
-          "default": 100,
-          "description": "mniej znaków na stronie-skanie → OCR",
-          "minimum": 0,
-          "title": "Min Chars Per Page",
-          "type": "integer"
-        },
-        "min_quality": {
-          "default": 0.3,
-          "description": "gorsza jakość tekstu → OCR albo próba obrotu",
-          "maximum": 1,
-          "minimum": 0,
-          "title": "Min Quality",
-          "type": "number"
-        },
-        "scan_image_coverage": {
-          "default": 0.6,
-          "description": "udział powierzchni strony pod obrazami: skan",
-          "exclusiveMinimum": 0,
-          "maximum": 1,
-          "title": "Scan Image Coverage",
-          "type": "number"
-        },
-        "scanned_page_policy": {
-          "default": "reocr",
-          "description": "co zrobić z warstwą tekstową skanera na stronie-skanie",
-          "enum": [
-            "reocr",
-            "keep_text_layer"
-          ],
-          "title": "Scanned Page Policy",
-          "type": "string"
-        },
-        "try_rotations": {
-          "default": true,
-          "title": "Try Rotations",
-          "type": "boolean"
-        },
-        "split_on_loop": {
-          "default": true,
-          "title": "Split On Loop",
-          "type": "boolean"
-        },
-        "low_confidence": {
-          "default": 0.8,
-          "description": "pewność OCR strony poniżej progu → flaga",
-          "maximum": 1,
-          "minimum": 0,
-          "title": "Low Confidence",
-          "type": "number"
-        },
-        "quality": {
-          "$ref": "#/$defs/OcrQualityConfig",
-          "default": {
-            "common_words": []
-          }
         }
       },
-      "title": "OcrConfig",
+      "title": "OcrEndpointConfig",
       "type": "object"
     },
     "OcrQualityConfig": {
@@ -385,6 +432,59 @@
         }
       },
       "title": "OcrQualityConfig",
+      "type": "object"
+    },
+    "OcrTesseractConfig": {
+      "additionalProperties": false,
+      "description": "Lokalny Tesseract przez ``tesserocr`` (wheel z bibliotekami, bez instalacji systemowej).",
+      "properties": {
+        "lang": {
+          "default": "pol",
+          "title": "Lang",
+          "type": "string"
+        },
+        "data_dir": {
+          "default": ".cache/tessdata",
+          "description": "katalog z <lang>.traineddata",
+          "title": "Data Dir",
+          "type": "string"
+        },
+        "data_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "skąd pobrać <lang>.traineddata, gdy brak go w data_dir",
+          "title": "Data Url"
+        },
+        "data_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "suma kontrolna pobranego pliku",
+          "title": "Data Sha256"
+        },
+        "psm": {
+          "default": 3,
+          "description": "tryb segmentacji strony Tesseracta",
+          "maximum": 13,
+          "minimum": 0,
+          "title": "Psm",
+          "type": "integer"
+        }
+      },
+      "title": "OcrTesseractConfig",
       "type": "object"
     },
     "ScoringConfig": {
@@ -445,24 +545,11 @@
       "$ref": "#/$defs/OcrConfig",
       "default": {
         "enabled": false,
-        "base_url": null,
-        "api_key_env": "OCR_API_KEY",
-        "model": null,
-        "revision": null,
-        "params_billion": null,
-        "license": null,
-        "provider": null,
-        "region": null,
-        "timeout_s": 180.0,
-        "max_retries": 3,
+        "backend": "tesseract",
         "cache_dir": ".cache/ocr",
         "concurrency": 4,
-        "dpi": 200,
-        "max_side_px": 1540,
-        "max_tokens": 4096,
-        "temperature": 0.2,
-        "top_p": 0.9,
-        "seed": 0,
+        "dpi": 300,
+        "max_side_px": 3508,
         "min_chars_per_page": 100,
         "min_quality": 0.3,
         "scan_image_coverage": 0.6,
@@ -472,6 +559,29 @@
         "low_confidence": 0.8,
         "quality": {
           "common_words": []
+        },
+        "tesseract": {
+          "data_dir": ".cache/tessdata",
+          "data_sha256": null,
+          "data_url": null,
+          "lang": "pol",
+          "psm": 3
+        },
+        "endpoint": {
+          "api_key_env": "OCR_API_KEY",
+          "base_url": null,
+          "license": null,
+          "max_retries": 3,
+          "max_tokens": 4096,
+          "model": null,
+          "params_billion": null,
+          "provider": null,
+          "region": null,
+          "revision": null,
+          "seed": 0,
+          "temperature": 0.2,
+          "timeout_s": 180.0,
+          "top_p": 0.9
         }
       }
     },

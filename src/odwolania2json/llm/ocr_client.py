@@ -1,8 +1,9 @@
-"""Klient endpointu OCR zgodnego z OpenAI (vLLM z LightOnOCR, ADR-2, README 5.2). Własność: WP1.
+"""Klienci OCR (ADR-2, README 5.2): wspólny cache, wybór backendu i klient endpointu. Własność: WP1.
 
-Wysyła jeden obraz strony na zapytanie, bez promptu tekstowego (tak jak w karcie modelu),
-zamienia Markdown z odpowiedzi na zwykły tekst i liczy pewność z logprobs. Odpowiedzi
-trzyma w cache na dysku, więc powtórna ewaluacja nie odpytuje endpointu.
+Backend ``tesseract`` działa lokalnie (``ocr_tesseract.py``). Backend ``endpoint`` wysyła
+obraz strony do modelu VLM za API zgodnym z OpenAI (np. vLLM z LightOnOCR), bez promptu
+tekstowego, jak w karcie modelu, zamienia Markdown na zwykły tekst i liczy pewność
+z logprobs. Odpowiedzi obu backendów trzymamy w cache na dysku.
 """
 
 from __future__ import annotations
@@ -25,8 +26,8 @@ from typing import Any
 
 import httpx
 
-from ..models import OCRResult, OCRUnavailable
-from ..registry import AppConfig, OcrConfig
+from ..models import OCRClient, OCRResult, OCRUnavailable
+from ..registry import AppConfig, OcrConfig, OcrEndpointConfig
 
 log = logging.getLogger(__name__)
 
@@ -45,19 +46,23 @@ class VlmOcrClient:
         transport: httpx.BaseTransport | None = None,
         sleep: Callable[[float], None] = time.sleep,
     ):
-        if not (cfg.base_url and cfg.model):
-            raise ValueError("klient OCR wymaga ocr.base_url i ocr.model")
-        self.cfg = cfg
-        self.name = f"{cfg.model}@{(cfg.revision or 'main')[:12]}"
+        ep = cfg.endpoint
+        if not (ep.base_url and ep.model):
+            raise ValueError("klient OCR wymaga ocr.endpoint.base_url i ocr.endpoint.model")
+        self.cfg: OcrEndpointConfig = ep
+        self.name = f"{ep.model}@{(ep.revision or 'main')[:12]}"
         headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
         self._http = httpx.Client(
-            base_url=cfg.base_url.rstrip("/") + "/",
+            base_url=ep.base_url.rstrip("/") + "/",
             headers=headers,
-            timeout=cfg.timeout_s,
+            timeout=ep.timeout_s,
             transport=transport,
         )
         self._sleep = sleep
-        self._cache_dir = Path(cfg.cache_dir) if cfg.cache_dir else None
+        params = ep.model_dump(
+            include={"model", "revision", "max_tokens", "temperature", "top_p", "seed"}
+        )
+        self._cache = OcrCache(cfg.cache_dir, {"backend": "endpoint", **params})
         self._logprobs = True  # wyłączane, jeśli endpoint ich nie obsługuje
 
     def close(self) -> None:
@@ -66,13 +71,7 @@ class VlmOcrClient:
     # --- OCRClient ---------------------------------------------------------------
 
     def recognize(self, image_png: bytes) -> OCRResult:
-        key = self._cache_key(image_png)
-        cached = self._cache_read(key)
-        if cached is not None:
-            return _to_result(cached, cached=True)
-        raw = self._call(image_png)
-        self._cache_write(key, raw)
-        return _to_result(raw, cached=False)
+        return self._cache.recognize(image_png, self._call)
 
     # --- HTTP --------------------------------------------------------------------
 
@@ -120,25 +119,37 @@ class VlmOcrClient:
                 raise OCRUnavailable(last_error)
         raise OCRUnavailable(f"{last_error} (po {attempts} próbach)")
 
-    # --- cache ---------------------------------------------------------------------
 
-    def _cache_key(self, image_png: bytes) -> str:
-        params = {
-            "image": hashlib.sha256(image_png).hexdigest(),
-            "model": self.cfg.model,
-            "revision": self.cfg.revision,
-            "max_tokens": self.cfg.max_tokens,
-            "temperature": self.cfg.temperature,
-            "top_p": self.cfg.top_p,
-            "seed": self.cfg.seed,
-        }
+class OcrCache:
+    """Cache surowych odpowiedzi OCR na dysku, wspólny dla wszystkich silników.
+
+    Klucz: skrót obrazu strony i parametry silnika. Surowa odpowiedź to
+    ``{"markdown" albo "text", "confidence", "finish_reason"}``. Tekst z Markdownu liczymy
+    przy odczycie, więc poprawka konwersji nie wymaga czyszczenia cache.
+    """
+
+    def __init__(self, cache_dir: str | None, params: dict[str, Any]):
+        self.dir = Path(cache_dir) if cache_dir else None
+        self.params = params  # wszystko, co zmienia wynik dla tego samego obrazu
+
+    def recognize(self, image_png: bytes, call: Callable[[bytes], dict[str, Any]]) -> OCRResult:
+        key = self.key(image_png)
+        cached = self.get(key)
+        if cached is not None:
+            return to_result(cached, cached=True)
+        raw = call(image_png)
+        self.put(key, raw)
+        return to_result(raw, cached=False)
+
+    def key(self, image_png: bytes) -> str:
+        params = {"image": hashlib.sha256(image_png).hexdigest(), **self.params}
         return hashlib.sha256(json.dumps(params, sort_keys=True).encode()).hexdigest()
 
-    def _cache_path(self, key: str) -> Path | None:
-        return self._cache_dir / key[:2] / f"{key}.json" if self._cache_dir else None
+    def _path(self, key: str) -> Path | None:
+        return self.dir / key[:2] / f"{key}.json" if self.dir else None
 
-    def _cache_read(self, key: str) -> dict[str, Any] | None:
-        path = self._cache_path(key)
+    def get(self, key: str) -> dict[str, Any] | None:
+        path = self._path(key)
         if path is None or not path.exists():
             return None
         try:
@@ -146,8 +157,8 @@ class VlmOcrClient:
         except (OSError, ValueError):
             return None
 
-    def _cache_write(self, key: str, raw: dict[str, Any]) -> None:
-        path = self._cache_path(key)
+    def put(self, key: str, raw: dict[str, Any]) -> None:
+        path = self._path(key)
         if path is None:
             return
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -178,14 +189,26 @@ def _parse_response(resp: httpx.Response) -> dict[str, Any]:
     }
 
 
-def _to_result(raw: dict[str, Any], *, cached: bool) -> OCRResult:
+def to_result(raw: dict[str, Any], *, cached: bool) -> OCRResult:
     confidence = raw.get("confidence")
+    if "text" in raw:  # silnik zwraca zwykły tekst (Tesseract)
+        text = plain_text(raw["text"] or "")
+    else:
+        text = markdown_to_text(raw.get("markdown") or "")
     return OCRResult(
-        text=markdown_to_text(raw.get("markdown") or ""),
+        text=text,
         confidence=round(confidence, 4) if confidence is not None else None,
         finish_reason=raw.get("finish_reason"),
         cached=cached,
     )
+
+
+def plain_text(text: str) -> str:
+    """Zwykły tekst z OCR: końce linii, białe znaki na końcach wierszy, puste linie, NFC."""
+    text = text.replace("\r\n", "\n").replace("\f", "\n")
+    text = "\n".join(line.rstrip() for line in text.split("\n"))
+    text = re.sub(r"\n{3,}", "\n\n", text).strip()
+    return unicodedata.normalize("NFC", text)
 
 
 # --- Markdown → tekst ------------------------------------------------------------------
@@ -276,13 +299,43 @@ def markdown_to_text(markdown: str) -> str:
 # --- fabryka -------------------------------------------------------------------------------
 
 
-def make_ocr_client(cfg: AppConfig) -> VlmOcrClient | None:
+def make_ocr_client(cfg: AppConfig) -> OCRClient | None:
     """Klient z ``config/app.yaml``. ``None``, gdy OCR jest wyłączony (README 7)."""
     if not cfg.ocr.enabled:
         return None
-    api_key = os.environ.get(cfg.ocr.api_key_env) or None
+    if cfg.ocr.backend == "tesseract":
+        from .ocr_tesseract import TesseractOcrClient
+
+        return TesseractOcrClient(cfg.ocr)
+    ep = cfg.ocr.endpoint
+    api_key = os.environ.get(ep.api_key_env) or None
     if api_key is None:
         log.warning(
-            "brak klucza OCR w zmiennej %s: zapytania pójdą bez autoryzacji", cfg.ocr.api_key_env
+            "brak klucza OCR w zmiennej %s: zapytania pójdą bez autoryzacji", ep.api_key_env
         )
     return VlmOcrClient(cfg.ocr, api_key)
+
+
+def with_overrides(
+    cfg: AppConfig,
+    *,
+    backend: str | None = None,
+    base_url: str | None = None,
+    model: str | None = None,
+    revision: str | None = None,
+    no_cache: bool = False,
+) -> AppConfig:
+    """Config z włączonym OCR i nadpisaniami z wiersza poleceń (smoke, ewaluacja).
+
+    ``base_url`` bez ``backend`` oznacza backend ``endpoint``. Błędny wynik zgłasza
+    ``ValueError`` z walidacji configu.
+    """
+    ocr = cfg.ocr.model_dump()
+    ocr["enabled"] = True
+    ocr["backend"] = backend or ("endpoint" if base_url else ocr["backend"])
+    for key, value in (("base_url", base_url), ("model", model), ("revision", revision)):
+        if value:
+            ocr["endpoint"][key] = value
+    if no_cache:
+        ocr["cache_dir"] = None
+    return cfg.model_copy(update={"ocr": type(cfg.ocr).model_validate(ocr)})
