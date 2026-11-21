@@ -5,11 +5,29 @@ negative_output: empty_object   # negatyw i błąd przed klasyfikacją dostają 
 locale: pl
 
 decision:                       # model decyzyjny: klasyfikacja (WP2) i pola `choice`
-  backend: keywords             # keywords | llm | basal
+  backend: llm                  # keywords | llm | basal (Basal: WP2, do uzgodnienia)
   basal: {}                     # format definiuje WP2
+  none_description: >
+    Dokument innego rodzaju niż wszystkie powyższe, np. wyrok lub postanowienie KIO, ogłoszenie
+    o zamówieniu (BZP, TED), SWZ, faktura, materiał szkoleniowy, pismo urzędowe w innej sprawie.
+  min_confidence: 0.5
+  max_text_chars: 4000
 
-llm:                            # generatywny LLM: dostawca do wyboru (ADR-1)
-  enabled: false
+llm:                            # generatywny LLM (ADR-1): Bielik na naszym endpoincie
+  enabled: true
+  api: ollama                   # natywne API: num_ctx; przez /v1 Ollama obcina długi prompt
+  base_url: ${MODELS_BASE_URL}  # z .env (adres poza repo, Q6)
+  api_key_env: LLM_API_KEY
+  model: SpeakLeash/bielik-4.5b-v3.0-instruct:Q8_0
+  params_billion: 4.5
+  license: Apache-2.0
+  json_mode: schema
+  temperature: 0.0
+  num_ctx: 8192                 # pełne okno modelu
+  max_text_chars: 16000         # ok. 5 tys. tokenów tekstu + prompt + odpowiedź
+  timeout_s: 300
+  max_retries: 4
+  cache_dir: .cache/llm
 
 ocr:                            # OCR stron-skanów (README 5.2, ADR-2)
   enabled: true

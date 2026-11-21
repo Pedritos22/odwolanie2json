@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../schema/document_type.schema.json
 # Typ dokumentu: odwołanie do Prezesa KIO (README 3.4). Kolejność pól = kolejność kluczy w JSON.
-# Metody ekstrakcji dochodzą w M2–M4 (WP4). Pole bez metod daje null.
+# Pole bez metod wyciąga LLM według opisu (README 6). Metody z YAML mają pierwszeństwo.
 
 id: odwolanie
 version: 1
@@ -34,6 +34,9 @@ fields:
     description: >
       Data z linii nagłówka pierwszej strony w postaci 'Miejscowość, dnia …' albo 'Miejscowość DD.MM.RRRR'.
       Null, gdy takiej linii nie ma. Nie inne daty z treści.
+    methods:                    # tylko nagłówek „Miejscowość, dnia …”; bez LLM, żeby nie brał innych dat
+      - regex: '(?m)^[ \t]*{{MIEJSCOWOSC}}\s*,\s*(?:dnia\s+|dn\.\s*)?(?P<v>{{DATA}})'
+
   - path: OdwolanieKIO.czynnosc_dzien
     type: date
     description: >
@@ -50,9 +53,13 @@ fields:
     type: string
     nullable: false
     description: "Kanoniczny opis czynności ze słownika czynnosc_powod, zgodny 1:1 z czynnosc_powod_id."
+    methods:
+      - derived: {lookup: czynnosc_powod, from: OdwolanieKIO.czynnosc_powod_id}
   - path: OdwolanieKIO.miejscowosc
     type: string
     description: "Miejscowość z tej samej linii nagłówka co OdwolanieKIO.data. Null, gdy takiej linii nie ma."
+    methods:
+      - regex: '(?m)^[ \t]*(?P<v>{{MIEJSCOWOSC}})\s*,\s*(?:dnia\s+|dn\.\s*)?{{DATA}}'
 
   - path: Odwolujacy[].krs
     type: krs
@@ -113,12 +120,22 @@ fields:
   - path: ZamowieniePubliczne.numer_bzp
     type: bzp_number
     description: "Numer ogłoszenia w Biuletynie Zamówień Publicznych (RRRR/BZP ########). Nigdy numer TED."
+    methods:
+      - regex: '(?P<v>\d{4}\s*/\s*BZP\s*\d{8}(?:\s*/\s*\d{2})?)'
+      - llm
+
   - path: ZamowieniePubliczne.numer_postepowania
     type: string
     description: "Numer referencyjny lub znak postępowania nadany przez zamawiającego."
   - path: ZamowieniePubliczne.numer_ted
     type: ted_number
     description: "Numer ogłoszenia w Dzienniku Urzędowym UE (TED), zapisywany jako NNNNNN-RRRR."
+    methods:
+      - regex: '(?P<v>\d{4}\s*/\s*S\s*\d{1,3}\s*[-–]\s*\d{6})'
+      # zapis już znormalizowany po etykiecie TED albo „Dzienniku Urzędowym UE / Unii Europejskiej”
+      - regex: '(?:TED|Dzienniku\s+Urzędowym\s+(?:UE|Unii\s+Europejskiej))[^\n:]{0,40}?(?::|\bnr)?\s*(?P<v>\d{6}\s*[-–]\s*\d{4})\b'
+      - llm
+
   - path: ZamowieniePubliczne.tytul
     type: string
     compare: long_string
