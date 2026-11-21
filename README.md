@@ -115,7 +115,7 @@ Organizator dodał negatywy 2026-11-21 („nie powinny zostać sklasyfikowane”
 
 - **Negatywy wewnątrz spraw**: `przyklad_04` (`2025_S 112-383751.pdf`), `przyklad_10` (`2025-OJS107-00364525-pl-ts.pdf`), `przyklad_24` (`prowadzenie_postepowania_odwolawczego.pdf`) i `przyklad_37` (`2025_BZP 00143067_01.pdf`). To kopie plików z `dane/negatywne/`. Ewaluacja traktuje każdy PDF bez JSON-a referencyjnego jako negatyw.
 - `szablon-aplikacja/input/case1/negatywny przyklad.pdf` to ten sam plik co `2025-OJS107-00364525-pl-ts.pdf`.
-- Dalsze negatywy (WP10) zbieramy z rodzajów spoza tej listy, żeby klasyfikator nie nauczył się 11 konkretnych plików.
+- Dalsze negatywy (WP10) zbieramy z rodzajów spoza tej listy, żeby klasyfikator nie nauczył się 11 konkretnych plików. Stan: 68 plików z publicznych źródeł (3.6).
 
 ### 3.3 Skany
 
@@ -205,6 +205,32 @@ Liczby pochodzą ze zbioru treningowego.
 | 12 | Projektowane postanowienia umowy | 0 |
 
 Dla id 6 poprawny jest zapis z „/” (UZP, Discord 2026-11-21 13:43). W `dane/` sprawy `23`, `25`, `44` i `55` mają jeszcze błędne „Odpowiedzi i wyjaśnienia do SWZ” (organizator poprawił na razie tylko `19`, commit `e8b7a67`). Do czasu poprawki ewaluacja koryguje je w `eval/reference_fixes.yaml`.
+
+### 3.6 Dane publiczne (WP10)
+
+Test jest syntetyczny, ale powstał na bazie prawdziwych spraw (Q9), a może zawierać skany prawdziwych dokumentów. Dlatego zbieramy prawdziwe dokumenty z publicznych źródeł rządowych. **Pliki leżą tylko w `data/`** (w `.gitignore`): zawierają nazwy firm i osób. W repo są listy źródeł i skrypty, które je pobierają.
+
+| Zbiór | Źródło | Skrypt i lista | Zawartość |
+|---|---|---|---|
+| negatywy `data/negatives/` | orzeczenia.uzp.gov.pl, e-Zamówienia (ogłoszenia BZP), TED, gov.pl, BIP-y, Dz.U. | `python -m eval.fetch_negatives`, `eval/negatives_sources.yaml` | 68 plików z 11 rodzajów: wyroki KIO (12), postanowienia KIO (10), ogłoszenia BZP 5 rodzajów (10), ogłoszenia TED 8 rodzajów (8), dokumenty postępowania: zawiadomienia o wyborze, informacje z otwarcia ofert, SWZ, wezwanie (9), materiały UZP i KIO o odwołaniach (6), akty prawne z Pzp (3), wyrok sądu w sprawie zamówieniowej, wzór odpowiedzi na odwołanie, dokumenty spoza dziedziny (3), 5 skanów bez warstwy tekstowej zrobionych lokalnie z powyższych |
+| zarzuty z wyroków KIO `data/kio/` | orzeczenia.uzp.gov.pl | `python -m eval.czynnosc_kio`, etykiety w `eval/czynnosc_kio.yaml` | 65 wyroków z lat 2023–2026, 46 z pierwszym zarzutem ze słownika 3.5 (32 pewne, 15 z widoczną listą zaskarżonych czynności) (1: 17, 7: 13, 2: 5, 11: 3, 12: 3, 4: 2, 8: 2, 9: 1). Pozostałe 19 (tajemnica przedsiębiorstwa, wezwanie do wyjaśnień, fragment bez zarzutów) mają `label: null` |
+| prawdziwe sprawy `data/web/sprawy/` | e-Zamówienia: kopie odwołań, które zamawiający publikuje przy postępowaniu | (ręcznie, 3.6.1), uwagi do etykiet w `data/web/sprawy/UWAGI.md` | 3 sprawy: 3 odwołania, 1 pełnomocnictwo, 2 potwierdzenia przelewu (wpis i opłata skarbowa), 6 negatywów z tych samych paczek (odpis KRS, wiadomość z platformy, 2 × wyjaśnienia i modyfikacja SWZ, zawiadomienie o odwołaniu z wezwaniem do przystąpienia, informacja o wniesionym odwołaniu) |
+
+**Wnioski (2026-11-21):**
+- **Klasyfikator bierze orzeczenia KIO za odwołania.** Pełny przebieg `--split neg`: 53/79 negatywów poprawnie. Jako `odwolanie` przeszło 12/12 wyroków KIO, 5/10 postanowień, 5/6 materiałów UZP, wzór odpowiedzi na odwołanie, wezwanie do przyłączenia się do protestu (też jako skan) i **negatyw organizatora `KIO_KIO 2617-21.pdf`**. Razem 241 fałszywych pól. Wcześniej tego nie widzieliśmy, bo holdout zawiera tylko 4 negatywy ze swoich spraw. Zmiana progu `none_margin` tego nie naprawi: 17 negatywów ma p(odwolanie) > p(żaden) już bez progu, choć `not_this` wymienia wyroki KIO. **Propozycja dla WP2 (do uzgodnienia z Kris):** reguła strukturalna z configu, np. „Sygn. akt”, „WYROK” albo „POSTANOWIENIE” w pierwszych 400 znakach tekstu wyklucza typ `odwolanie`. Na naszych danych łapie 27/84 negatywów (wszystkie orzeczenia KIO i sądu) i **0/210 pozytywów**, łącznie ze skanami. Pomiar samej klasyfikacji: `python -m eval.classify_eval --backends basal --only-negatives`.
+- **Wybór `czynnosc_powod_id` na prawdziwych zarzutach (`python -m eval.czynnosc_kio`): 34/46 = 0.74 według reguły configu („pierwszy zarzut”), 27/32 na etykietach pewnych (`pewnosc: wysoka`), ale tylko 8/15 według reguły organizatora (`--rule czynnosc`)**. Referencje UZP do skanów (`dane/skany/odwolania` 0001, 0005, 0007, 0010) idą za pierwszą pozycją listy „wnoszę odwołanie wobec: 1. …”, a nie za pierwszym zarzutem z listy „zarzucam naruszenie: 1) art. …” (np. 0007: lista zaczyna się od PPU, więc 12, choć pierwszy zarzut dotyczy rażąco niskiej ceny). Na 15 wyrokach, w których ta lista jest widoczna, 8 etykiet różni się między regułami, prawie zawsze 2 (wybór oferty) zamiast 7 (zaniechanie odrzucenia z pierwszego zarzutu). Szczegóły w Q10. Według reguły configu najczęstsze pomyłki to odrzucenie oferty Odwołującego (1) wzięte za zaniechanie odrzucenia oferty konkurenta (7, 3 razy) i wymiana 7 z 8 (w Pzp wykluczenie skutkuje odrzuceniem oferty). Każdą zmianę opisów opcji albo reguły sprawdzamy też na `dev`, `holdout` i `skany` (sekcja 10). Wyroki opisują zarzuty w trzeciej osobie, więc ten zbiór mierzy sam krok decyzji, a nie wybór kontekstu regexem. Etykiety nadał Claude; człowiek ich jeszcze nie sprawdzał.
+- Prawdziwe sprawy mają ten sam układ co dane organizatora (odwołanie, pełnomocnictwo, potwierdzenia przelewów), a do tego dokumenty, których w `dane/` nie ma (odpis KRS, wiadomość z platformy). Przelewy w `dane/` to również opłaty skarbowe od pełnomocnictwa, więc potwierdzenie opłaty skarbowej oznaczamy jako `przelew`.
+
+#### 3.6.1 Jak szukamy prawdziwych odwołań
+
+Zamawiający musi opublikować kopię odwołania, gdy dotyczy ono ogłoszenia albo dokumentów zamówienia, a wielu robi to też przy innych odwołaniach. W e-Zamówieniach lista dokumentów postępowania i same pliki są publiczne:
+
+- `GET https://ezamowienia.gov.pl/mo-board/api/v1/notice?NoticeType=ContractNotice&PublicationDateFrom=…&PublicationDateTo=…[&NoticeNumber=2026/BZP 00402349/01]` → `tenderId`,
+- `GET https://ezamowienia.gov.pl/mp-readmodels/api/Search/GetTenderDocuments?tenderId=…` → lista dokumentów (bierzemy tylko `tenderDocumentState: Published` z „odwoł” w nazwie),
+- `GET https://ezamowienia.gov.pl/mp-readmodels/api/Tender/DownloadDocument/<tenderId>/<documentId>` → plik (często ZIP z podpisanymi PDF-ami),
+- `GET https://ezamowienia.gov.pl/mo-board/api/v1/Board/GetNoticePdfById?noticeId=<objectId>` → PDF ogłoszenia BZP (ten sam generator co negatyw BZP organizatora).
+
+Dwie drogi: (1) numer BZP z wyroku KIO → postępowanie → dokumenty. Działa tylko dla świeżych wyroków, bo przy starszych postępowaniach pliki mają stan `DeletedAutomatically`. (2) przegląd świeżych ogłoszeń o zamówieniu: trafienie mniej więcej raz na 800 postępowań. Tylko część postępowań jest prowadzona w e-Zamówieniach, reszta na innych platformach. Referencje JSON obok PDF-ów (`<plik>.<typ>.json`) piszemy ręcznie według konwencji `dane/`; człowiek ich jeszcze nie sprawdzał.
 
 ## 4. Format wyjścia
 
@@ -658,7 +684,9 @@ Organizator mierzy F1 ([definicja, do której odsyła FAQ](https://www.flowhunt.
 |---|---|---|
 | `dev` | `dane/`: 40 spraw, których numer **nie** dzieli się przez 3 | rozwój reguł, promptów i opisów pól. Wolno oglądać błędy |
 | `holdout` | `dane/`: 20 spraw, których numer dzieli się przez 3 (`03`, `06`, …, `60`); 13 z partii 01–39 i 7 z partii 40–60 | wynik w PR-ach. **Nie oglądamy pojedynczych błędów** i nie stroimy pod nie |
-| `neg` | `dane/negatywne/` (11 unikalnych) + `data/negatives/` (WP10). Negatywy wewnątrz spraw `04`, `10`, `24`, `37` liczą się w splicie swojej sprawy | odsetek fałszywie rozpoznanych |
+| `neg` | `dane/negatywne/` (11 unikalnych) + `data/negatives/` (68 plików, `python -m eval.fetch_negatives`, 3.6). Negatywy wewnątrz spraw `04`, `10`, `24`, `37` liczą się w splicie swojej sprawy | odsetek fałszywie rozpoznanych |
+| `web` | `data/web/sprawy/`: prawdziwe sprawy z e-Zamówień, referencje `<plik>.<typ>.json` pisane ręcznie (3.6) | odporność na prawdziwe dokumenty. Mały zbiór, więc patrzymy na błędy, nie na drugą cyfrę F1 |
+| `czynnosc_kio` | `eval/czynnosc_kio.yaml`: 46 zarzutów z wyroków KIO z etykietą id (3.6) | trafność samej decyzji `czynnosc_powod_id` (`python -m eval.czynnosc_kio`) |
 | `scan-sim` | PDF-y z `dev`/`holdout` zrasteryzowane do obrazów (szum, obrót, rozmycie, JPEG) | ścieżka OCR (WP10) i wybór modelu OCR (ADR-2). **Wysoki priorytet**: test może zawierać skany (Q9). Oryginalna warstwa tekstowa jest darmowym wzorcem do CER |
 | `real` | `szablon-aplikacja` + `oczekiwane-json` (jeśli da się sparować) + to, co zobaczymy na stoisku UZP | odporność na prawdziwe sformułowania (test powstał na bazie prawdziwych spraw) |
 
@@ -706,6 +734,8 @@ Aktualizuj po każdym merge do `main`, który zmienia wynik.
 
 Skany od UZP (`--split skany --oracle`, 30 plików, 3.3): F1 ścisłe **0.9085**, UZP-like 0.9246. Raporty: `reports/2026-11-21_*.json`. Najsłabsze pola: `czynnosc_powod_id` (0.80–0.85), rachunki w przelewach (gubione, 0.86–0.90), na skanach e-mail i tytuł przelewu (błędy OCR). Po zmianie wycinków `czynnosc_powod_id` ma na holdoucie 20/20 (`eval.choice_eval`: 60/60 na `dane/`, 10/10 na skanach).
 
+Dane publiczne (3.6, ta sama konfiguracja, 2026-11-21): `--split neg` **53/79 negatywów poprawnie**, 26 rozpoznanych jako `odwolanie`, 241 fałszywych pól (`reports/2026-11-21_2038_neg.json`). `eval.czynnosc_kio`: **34/46 = 0.74** według reguły configu, **8/15** według reguły organizatora (`reports/2026-11-21_2109_czynnosc_kio*.json`). `--split web` (3 sprawy, 12 plików): F1 ścisłe **0.56**, typy 9/12 (`reports/2026-11-21_2100_web.json`); odwołania 0.72, pełnomocnictwo 0.57, przelewy 0.82, a 3 negatywy z paczek (wiadomość z platformy, zawiadomienie o odwołaniu z wezwaniem do przystąpienia, informacja o wniesionym odwołaniu) przeszły jako odwołania (35 FP). `czynnosc_powod_id` trafione w 1 z 3 odwołań: przy odwołaniach od SWZ model wybiera 5 albo 7 zamiast 4. Błędy ekstrakcji, których `dane/` nie pokazują: numer BZP ze spacją („2026/BZP 00483144”) nie jest wyciągany, nazwa mocodawcy zostaje w dopełniaczu, tytuł przelewu w innym układzie banku łapie sąsiednie pola, `czynnosc_dzien` dostaje datę pisma zamiast daty publikacji SWZ, przy odwołującym działającym we własnym imieniu (radca prawny) albo przez prokurenta model wpisuje tę osobę jako pełnomocnika.
+
 ## 9. Pakiety pracy dla agentów
 
 Jeden agent albo osoba bierze jeden WP. Kolumna „Właściciel”: „Kris” = WP2 i WP11, „my” = zespół ekstrakcji (WP0, WP1, WP3–WP7), „do ustalenia” = jeszcze bez właściciela. Ścieżki w kolumnie „Własność” zmienia tylko właściciel WP. Inni zgłaszają potrzebę zmiany (sekcja 10).
@@ -722,7 +752,7 @@ Jeden agent albo osoba bierze jeden WP. Kolumna „Właściciel”: „Kris” =
 | **WP7** ewaluacja | my | `fetch_data.sh`, losowanie nazw, metryki z 8.3, raport 8.4 | `eval/`, `scripts/fetch_data.sh` | WP0 | `python -m eval.run --split holdout --randomize-names` daje raport. Metryki pokryte testami |
 | **WP8** CLI i dystrybucja | do ustalenia | CLI z komunikatami z 4.3, `start.bat`, `start.sh`, instrukcja dla Windows, Docker aplikacji (opcjonalnie), obsługa klucza API z `.env` | `src/odwolania2json/__main__.py`, `start.*`, `docker/app/`, `docker-compose.yml` | WP0 | świeży Windows z Python 3.13: instrukcja z sekcji 13 działa krok po kroku, bez instalowania żadnego modelu |
 | **WP9** GUI (opcjonalne) | do ustalenia | wgranie PDF, uruchomienie, widok obok siebie PDF i JSON z podświetleniem źródła ze śladu | `src/odwolania2json/gui/` | WP0, ślady | uruchamia się jednym poleceniem, nie jest wymagane przez CLI |
-| **WP10** dane dodatkowe | do ustalenia | kolekcja negatywów (TED, SWZ, wyroki KIO, odpisy KRS, faktury), `scan-sim` | `data/negatives/` (lista źródeł w `eval/negatives_sources.md`), `eval/simulate_scans.py` | WP7 | ≥ 30 negatywów z ≥ 5 rodzajów. `scan-sim` dla całego `holdout` (wysoki priorytet, Q9) |
+| **WP10** dane dodatkowe | my | kolekcja negatywów (TED, SWZ, wyroki KIO, odpisy KRS, faktury), prawdziwe sprawy z e-Zamówień, zarzuty z wyroków KIO, `scan-sim` | `data/` (lista źródeł negatywów w `eval/negatives_sources.yaml`), `eval/fetch_negatives.py`, `eval/czynnosc_kio.{py,yaml}`, `eval/simulate_scans.py` | WP7 | ≥ 30 negatywów z ≥ 5 rodzajów (**jest: 68 z 11**). `scan-sim` dla całego `holdout` (wysoki priorytet, Q9) |
 | **WP11** hosting modeli | Kris | publiczny endpoint w UE dla Basala (i ewentualnie LLM z ADR-1): obraz, wdrożenie, uwierzytelnianie kluczem, limit kosztów i zapytań, monitoring, rotacja klucza po ocenie | `docker/basal/`, `deploy/` | ADR-1, ADR-3 | endpoint odpowiada z internetu, lokalizacja serwera w UE/EOG potwierdzona, klucz z `.env` działa, test dymny w CI |
 
 Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP4, WP5) → WP8 → WP9**. WP10 może iść od razu, WP11 zaraz po decyzji ADR-3.
@@ -770,7 +800,7 @@ Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP
 | Q7 | Czy model może działać lokalnie u organizatora? | ADR-3 | **Odpowiedź (2026-11-21):** nie. Nic nie instalujemy lokalnie, wszystko przez API. Laptop ma internet, **endpoint musi być publicznie dostępny**, limitu czasu nie ma |
 | Q8 | Czy jeden PDF może zawierać kilka dokumentów (np. odwołanie z doklejonym pełnomocnictwem)? | wynik to jeden JSON na plik | nie, jeden typ na plik |
 | Q9 | Jakie są dane testowe: prawdziwe czy syntetyczne, skany, rodzaje negatywów? | WP10, ADR-2 | **Częściowo (2026-11-21):** syntetyczne, wygenerowane na podstawie prawdziwych spraw. Nieznane: rodzaje negatywów. **Aktualizacja (2026-11-21, UZP):** mogą się pojawić **skany prawdziwych dokumentów**, co zastępuje wcześniejsze „bez skanów bez warstwy tekstowej”. OCR jest więc ścieżką równorzędną (ADR-2, 5.2) |
-| Q10 | Czy „pierwszy zarzut” w opisie `czynnosc_powod_id` to zaskarżona czynność (zdanie „Zamawiający w dniu …”), czy treść nagłówka „Zarzut nr 1”? | w `dane/` etykieta zwykle zgadza się z czynnością, a nie z nagłówkiem (3.4) | **Częściowo (2026-11-21, pomiar regułą słów kluczowych na `dane/`):** w partii 40–60 etykieta zgadza się z „Zarzut nr 1” w 20/21 sprawach, a ze zdaniem „Zamawiający w dniu …” w 17/21. Gdy zdanie mówi o wyborze oferty, etykieta to zaniechanie z zarzutu (np. `przyklad_49`: 10). W partii 01–39 nagłówek „Zarzut nr 1” jest w 9/39 sprawach i pasuje tylko raz, a zdanie pasuje w 28/39. **Roboczo:** pierwszy ponumerowany zarzut, a bez numeracji zaskarżona czynność (opis pola w `odwolanie.yaml`). **Pomiar Basalem (2026-11-21, `eval.choice_eval`):** główny wycinek to zdanie „Zamawiający w dniu …” (bez niego szerszy kontekst), a nagłówek „Zarzut nr 1” wygrywa tylko przy zaniechaniu (7, 8, 10) z pewnością ≥ 0.8: zaniechanie nie ma daty ani własnego zdania o czynności. 60/60 na `dane/` i 10/10 na skanach, wcześniej 49/60 i 10/10. Reguły ustalone na tych samych 60 sprawach, więc wynik na teście może być niższy. Do potwierdzenia u UZP |
+| Q10 | Czy „pierwszy zarzut” w opisie `czynnosc_powod_id` to zaskarżona czynność (zdanie „Zamawiający w dniu …”), czy treść nagłówka „Zarzut nr 1”? | w `dane/` etykieta zwykle zgadza się z czynnością, a nie z nagłówkiem (3.4) | **Częściowo (2026-11-21, pomiar regułą słów kluczowych na `dane/`):** w partii 40–60 etykieta zgadza się z „Zarzut nr 1” w 20/21 sprawach, a ze zdaniem „Zamawiający w dniu …” w 17/21. Gdy zdanie mówi o wyborze oferty, etykieta to zaniechanie z zarzutu (np. `przyklad_49`: 10). W partii 01–39 nagłówek „Zarzut nr 1” jest w 9/39 sprawach i pasuje tylko raz, a zdanie pasuje w 28/39. **Roboczo:** pierwszy ponumerowany zarzut, a bez numeracji zaskarżona czynność (opis pola w `odwolanie.yaml`). **Pomiar Basalem (2026-11-21, `eval.choice_eval`):** główny wycinek to zdanie „Zamawiający w dniu …” (bez niego szerszy kontekst), a nagłówek „Zarzut nr 1” wygrywa tylko przy zaniechaniu (7, 8, 10) z pewnością ≥ 0.8: zaniechanie nie ma daty ani własnego zdania o czynności. 60/60 na `dane/` i 10/10 na skanach, wcześniej 49/60 i 10/10. Reguły ustalone na tych samych 60 sprawach, więc wynik na teście może być niższy. **Skany UZP (3.6):** referencje do 10 skanów (`dane/skany/odwolania`) idą za pierwszą pozycją listy „wnoszę odwołanie wobec: 1. …”, choć te odwołania mają też numerowaną listę naruszeń „zarzucam naruszenie: 1) art. …” (0001: 4, 0005: 11, 0007: 12, 0010: 5). Do potwierdzenia u UZP |
 
 **Dla ludzi z zespołu:** FAQ mówi, że wgląd w dane testowe jest możliwy na stoisku UZP. Zostały do wyjaśnienia Q4, Q5, Q8, Q10 i rodzaje negatywów na teście (Q9). Do Q9 warto dopytać, czy skany na teście mają warstwę OCR ze skanera i jakiej są jakości (zdjęcia telefonem, kopie kserograficzne).
 
@@ -813,8 +843,10 @@ src/odwolania2json/
 eval/
   run.py metrics.py randomize.py simulate_scans.py                  WP7/WP10
   ocr_text_metrics.py        # CER, diakrytyki i cyfry OCR na scan-sim  WP1/WP7
-  negatives_sources.md                                              WP10
-data/                        # gitignored: hacknation-2026/, negatives/, scan-sim/
+  classify_eval.py           # sama klasyfikacja na wszystkich oznaczonych PDF-ach WP2/WP7
+  fetch_negatives.py negatives_sources.yaml  # negatywy z publicznych źródeł  WP10
+  czynnosc_kio.py czynnosc_kio.yaml          # decyzja czynnosc_powod_id na zarzutach z wyroków KIO WP10
+data/                        # gitignored: hacknation-2026/, negatives/, kio/, web/sprawy/, scan-sim/
 reports/                     # raporty ewaluacji
 tests/
 scripts/fetch_data.sh
@@ -866,6 +898,14 @@ python -m eval.run --split dev --oracle                # sama ekstrakcja (typ z 
 python -m eval.run --split holdout                     # pełny przebieg z klasyfikacją
 python -m eval.run --split skany --oracle              # 30 prawdziwych skanów z dane/skany/ (3.3)
 python -m eval.choice_eval                             # same pola choice (np. czynnosc_powod_id) na dane/ i skanach, kilka minut
+
+# dane publiczne (WP10, 3.6): pliki tylko w data/
+python -m eval.fetch_negatives                         # 68 negatywów do data/negatives/
+python -m eval.run --split neg                         # pełny przebieg: odsetek fałszywie rozpoznanych
+python -m eval.classify_eval --backends basal --only-negatives   # sama klasyfikacja, ok. 2 min
+python -m eval.run --split web                         # prawdziwe sprawy z data/web/sprawy/
+python -m eval.czynnosc_kio                            # decyzja czynnosc_powod_id na zarzutach z wyroków KIO
+python -m eval.czynnosc_kio --dump fragmenty.jsonl --ids 37190,37195   # fragmenty do etykietowania
 
 # OCR (ADR-2): skany symulowane z holdoutu i jakość tekstu względem warstwy tekstowej oryginału
 python -m eval.simulate_scans --src data/hacknation-2026/dane --out data/scan-sim/holdout --cases holdout
