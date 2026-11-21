@@ -421,6 +421,8 @@ Nowy typ wartości to zmiana w kodzie (WP6): wpis w `VALUE_TYPES` (`registry.py`
 - derived: {presence: {from: <ścieżka>, present: 1, absent: 0}}
 ```
 
+`choice` działa najlepiej na **krótkim wycinku**, który zawiera odpowiedź. Model decyzyjny (Basal mini, kontekst 8192 tokenów) myli się, gdy obok zdania z odpowiedzią widzi tekst o czymś innym: na `czynnosc_powod_id` całe strony 1–3 dają 50/60, a samo zdanie o zaskarżonej czynności 57/60. Pocięcie dokumentu na fragmenty z głosowaniem wypadło gorzej (24–46/60), bo model jest pewny siebie także na fragmentach bez związku z pytaniem. Stąd lista `context` (najpierw wąski wycinek, potem szerszy) i `override` dla przypadków, których wąski wycinek nie opisuje. Pomiar: `python -m eval.choice_eval`.
+
 `segment` w `choice.context` czeka na segmenty (WP4). Do tego czasu wycinek z segmentem jest pomijany i decyduje następny z listy.
 
 `derived` korzysta tylko z wbudowanych funkcji i nie wykonuje kodu z YAML-a. Pole źródłowe musi leżeć w tej samej liście albo wyżej, a zależności nie mogą tworzyć cyklu.
@@ -695,8 +697,9 @@ Aktualizuj po każdym merge do `main`, który zmienia wynik.
 | Data | Commit | Konfiguracja / modele | F1 dev | F1 holdout | F1 holdout (losowe nazwy) | Fałszywe rozpoznania `neg` | s/dok. |
 |---|---|---|---|---|---|---|---|
 | 2026-11-21 | `e717531` | Bielik 4.5B (ekstrakcja) + Basal 2.0 mini (typ, `choice`), Tesseract `pol` | 0.9761 (oracle, 123 pliki) | — | **0.9740** (z klasyfikacją, 61 plików, typy 61/61) | 0 (4 negatywy w sprawach holdoutu) | ok. 10–20 |
+| 2026-11-21 | `e8a035b` + `choice` na wycinkach (2 commity) | jak wyżej; `czynnosc_powod_id`: zdanie o czynności, a nagłówek pierwszego zarzutu tylko dla zaniechań | — | — | **0.9829** (z klasyfikacją, 61 plików, typy 61/61) | 0 | — |
 
-Skany od UZP (`--split skany --oracle`, 30 plików, 3.3): F1 ścisłe **0.9085**, UZP-like 0.9246. Raporty: `reports/2026-11-21_*.json`. Najsłabsze pola: `czynnosc_powod_id` (0.80–0.85), rachunki w przelewach (gubione, 0.86–0.90), na skanach e-mail i tytuł przelewu (błędy OCR).
+Skany od UZP (`--split skany --oracle`, 30 plików, 3.3): F1 ścisłe **0.9085**, UZP-like 0.9246. Raporty: `reports/2026-11-21_*.json`. Najsłabsze pola: `czynnosc_powod_id` (0.80–0.85), rachunki w przelewach (gubione, 0.86–0.90), na skanach e-mail i tytuł przelewu (błędy OCR). Po zmianie wycinków `czynnosc_powod_id` ma na holdoucie 20/20 (`eval.choice_eval`: 60/60 na `dane/`, 10/10 na skanach).
 
 ## 9. Pakiety pracy dla agentów
 
@@ -762,7 +765,7 @@ Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP
 | Q7 | Czy model może działać lokalnie u organizatora? | ADR-3 | **Odpowiedź (2026-11-21):** nie. Nic nie instalujemy lokalnie, wszystko przez API. Laptop ma internet, **endpoint musi być publicznie dostępny**, limitu czasu nie ma |
 | Q8 | Czy jeden PDF może zawierać kilka dokumentów (np. odwołanie z doklejonym pełnomocnictwem)? | wynik to jeden JSON na plik | nie, jeden typ na plik |
 | Q9 | Jakie są dane testowe: prawdziwe czy syntetyczne, skany, rodzaje negatywów? | WP10, ADR-2 | **Częściowo (2026-11-21):** syntetyczne, wygenerowane na podstawie prawdziwych spraw. Nieznane: rodzaje negatywów. **Aktualizacja (2026-11-21, UZP):** mogą się pojawić **skany prawdziwych dokumentów**, co zastępuje wcześniejsze „bez skanów bez warstwy tekstowej”. OCR jest więc ścieżką równorzędną (ADR-2, 5.2) |
-| Q10 | Czy „pierwszy zarzut” w opisie `czynnosc_powod_id` to zaskarżona czynność (zdanie „Zamawiający w dniu …”), czy treść nagłówka „Zarzut nr 1”? | w `dane/` etykieta zwykle zgadza się z czynnością, a nie z nagłówkiem (3.4) | **Częściowo (2026-11-21, pomiar regułą słów kluczowych na `dane/`):** w partii 40–60 etykieta zgadza się z „Zarzut nr 1” w 20/21 sprawach, a ze zdaniem „Zamawiający w dniu …” w 17/21. Gdy zdanie mówi o wyborze oferty, etykieta to zaniechanie z zarzutu (np. `przyklad_49`: 10). W partii 01–39 nagłówek „Zarzut nr 1” jest w 9/39 sprawach i pasuje tylko raz, a zdanie pasuje w 28/39. **Roboczo:** pierwszy ponumerowany zarzut, a bez numeracji zaskarżona czynność (opis pola w `odwolanie.yaml`). Do potwierdzenia u UZP |
+| Q10 | Czy „pierwszy zarzut” w opisie `czynnosc_powod_id` to zaskarżona czynność (zdanie „Zamawiający w dniu …”), czy treść nagłówka „Zarzut nr 1”? | w `dane/` etykieta zwykle zgadza się z czynnością, a nie z nagłówkiem (3.4) | **Częściowo (2026-11-21, pomiar regułą słów kluczowych na `dane/`):** w partii 40–60 etykieta zgadza się z „Zarzut nr 1” w 20/21 sprawach, a ze zdaniem „Zamawiający w dniu …” w 17/21. Gdy zdanie mówi o wyborze oferty, etykieta to zaniechanie z zarzutu (np. `przyklad_49`: 10). W partii 01–39 nagłówek „Zarzut nr 1” jest w 9/39 sprawach i pasuje tylko raz, a zdanie pasuje w 28/39. **Roboczo:** pierwszy ponumerowany zarzut, a bez numeracji zaskarżona czynność (opis pola w `odwolanie.yaml`). **Pomiar Basalem (2026-11-21, `eval.choice_eval`):** główny wycinek to zdanie „Zamawiający w dniu …” (bez niego szerszy kontekst), a nagłówek „Zarzut nr 1” wygrywa tylko przy zaniechaniu (7, 8, 10) z pewnością ≥ 0.8: zaniechanie nie ma daty ani własnego zdania o czynności. 60/60 na `dane/` i 10/10 na skanach, wcześniej 49/60 i 10/10. Reguły ustalone na tych samych 60 sprawach, więc wynik na teście może być niższy. Do potwierdzenia u UZP |
 
 **Dla ludzi z zespołu:** FAQ mówi, że wgląd w dane testowe jest możliwy na stoisku UZP. Zostały do wyjaśnienia Q4, Q5, Q8, Q10 i rodzaje negatywów na teście (Q9). Do Q9 warto dopytać, czy skany na teście mają warstwę OCR ze skanera i jakiej są jakości (zdjęcia telefonem, kopie kserograficzne).
 
@@ -855,6 +858,7 @@ scripts/fetch_data.sh
 python -m eval.run --split dev --oracle                # sama ekstrakcja (typ z nazwy), losowe nazwy plików
 python -m eval.run --split holdout                     # pełny przebieg z klasyfikacją
 python -m eval.run --split skany --oracle              # 30 prawdziwych skanów z dane/skany/ (3.3)
+python -m eval.choice_eval                             # same pola choice (np. czynnosc_powod_id) na dane/ i skanach, kilka minut
 
 # OCR (ADR-2): skany symulowane z holdoutu i jakość tekstu względem warstwy tekstowej oryginału
 python -m eval.simulate_scans --src data/hacknation-2026/dane --out data/scan-sim/holdout --cases holdout

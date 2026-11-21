@@ -53,7 +53,8 @@ fields:
       zarzutu, np. zarzut zaniechania odrzucenia oferty to 7, nawet jeśli zaskarżono wybór oferty.
       Gdy zarzuty nie są ponumerowane, decyduje zdanie o zaskarżonej czynności ('Zamawiający w dniu …').
     methods:
-      # osobna decyzja na fragmencie: pierwszy zarzut, zaskarżona czynność, zdanie „Zamawiający w dniu”
+      # osobna decyzja na krótkim wycinku: Basal myli się, gdy obok zdania o czynności widzi
+      # treść zarzutów (w partii 01–39 „Zarzut nr 1” opisuje zwykle coś spoza słownika)
       - choice:
           question: >
             Którą czynność albo zaniechanie zamawiającego kwestionuje PIERWSZY zarzut odwołania?
@@ -61,7 +62,16 @@ fields:
             odrzucenia oferty to zaniechanie odrzucenia, nawet jeśli zaskarżono wybór oferty).
             Gdy nie są, decyduje opis zaskarżonej czynności.
           context:
-            regex: '(?s)(?:Zarzut\s+(?:nr\s*)?1\b.{0,600}|odwołanie\s+od\s+(?:czynności|zaniechania).{0,500}?(?:\.\s|\n\n)|Zamawiający\s+w\s+dniu.{0,300}?\.(?:\s|$)|zarzuca(?:m|my)?\s+Zamawiającemu.{0,600})'
+            # 1) zdanie o zaskarżonej czynności z datą (skrót „r.” nie kończy zdania)
+            - regex: 'Zamawiający\s+w\s+dniu\s+{{DATA}}(?:\s*(?:r\.|roku))?[^.]*\.'
+            # 2) bez takiego zdania (np. prawdziwe skany): szerszy kontekst odwołania i zarzutów
+            - regex: '(?s)(?:Zarzut\s+(?:nr\s*)?1\b.{0,600}|odwołanie\s+od\s+(?:czynności|zaniechania).{0,500}?(?:\.\s|\n\n)|zarzuca(?:m|my)?\s+Zamawiającemu.{0,600})'
+          # zaniechanie nie ma daty ani własnego zdania o czynności, więc nagłówek pierwszego
+          # zarzutu wygrywa tylko wtedy, gdy wskazuje zaniechanie (README 3.4, Q10)
+          override:
+            context:
+              regex: '(?m)Zarzut\s+(?:nr\s*)?1\b[^\n]*(?:\n(?![ \t]*Zarzut\s+(?:nr\s*)?\d)[^\n]+){0,2}'
+            options: [7, 8, 10]
           allow_none: false
           min_confidence: 0.0
   - path: OdwolanieKIO.czynnosc_opis
