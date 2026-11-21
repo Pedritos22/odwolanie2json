@@ -762,7 +762,7 @@ Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP
 
 ## 12. Struktura repozytorium
 
-Stan docelowy. Istnieją już `models.py`, `registry.py`, `config/` i `tests/`.
+Stan docelowy. Istnieją już `models.py`, `registry.py`, `ingest/`, `llm/ocr_client.py`, `config/`, `docker/ocr/` i `tests/`.
 
 ```
 input/                       # pliki do przetworzenia (.gitkeep)
@@ -782,6 +782,7 @@ src/odwolania2json/
   normalize/                 # normalizatory, walidatory, wybór     WP6
   llm/basal_client.py                                               WP2
   llm/llm_client.py                                                 WP3
+  llm/ocr_client.py          # klient endpointu OCR (ADR-2)          WP1
   gui/                                                              WP9
 eval/
   run.py metrics.py randomize.py simulate_scans.py                  WP7/WP10
@@ -790,8 +791,10 @@ data/                        # gitignored: hacknation-2026/, negatives/, scan-si
 reports/                     # raporty ewaluacji
 tests/
 scripts/fetch_data.sh
+scripts/ocr_smoke.py         # test dymny endpointu OCR                WP1
 docker/app/Dockerfile        # opcjonalny obraz aplikacji             WP8
 docker/basal/Dockerfile      # endpoint modelu decyzyjnego (serwer UE) WP11
+docker/ocr/Dockerfile        # endpoint OCR: vLLM + LightOnOCR (serwer UE) WP1 obraz, WP11 wdrożenie
 deploy/                      # wdrożenie publicznego endpointu         WP11
 docker-compose.yml
 start.bat  start.sh  requirements.txt  requirements-dev.txt  pyproject.toml  .env.example
@@ -815,6 +818,12 @@ python -m odwolania2json.registry                      # wszystkie błędy confi
 # przetworzenie: wszystko z input/ → output/
 python -m odwolania2json --input input --output output [--trace traces] [--config config]
 ./start.sh                                             # Windows: start.bat
+
+# endpoint OCR (ADR-2): obraz WP1, wdrożenie na serwerze w UE/EOG WP11
+docker build -t odwolania2json-ocr docker/ocr
+docker run --gpus all -p 8000:8000 -e VLLM_API_KEY=<klucz> -v hf-cache:/root/.cache/huggingface odwolania2json-ocr
+OCR_API_KEY=<klucz> python scripts/ocr_smoke.py "data/hacknation-2026/szablon-aplikacja/input/case1/przyklad odwolanie.pdf" \
+    --base-url http://localhost:8000/v1                  # potem: ocr.enabled i ocr.base_url w config/app.yaml
 
 # dane organizatora i ewaluacja
 scripts/fetch_data.sh
