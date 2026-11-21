@@ -19,6 +19,27 @@
           "description": "format definiuje WP2",
           "title": "Basal",
           "type": "object"
+        },
+        "none_description": {
+          "default": "Dokument innego rodzaju niż wszystkie powyższe.",
+          "description": "opis opcji „żaden z powyższych” w klasyfikacji",
+          "title": "None Description",
+          "type": "string"
+        },
+        "min_confidence": {
+          "default": 0.5,
+          "description": "niższa pewność typu → „nie udało się dopasować typu”",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Min Confidence",
+          "type": "number"
+        },
+        "max_text_chars": {
+          "default": 4000,
+          "description": "tekst do klasyfikacji",
+          "minimum": 200,
+          "title": "Max Text Chars",
+          "type": "integer"
         }
       },
       "title": "DecisionConfig",
@@ -32,6 +53,16 @@
           "title": "Enabled",
           "type": "boolean"
         },
+        "api": {
+          "default": "openai",
+          "description": "openai: /v1/chat/completions; ollama: /api/chat (pozwala ustawić num_ctx)",
+          "enum": [
+            "openai",
+            "ollama"
+          ],
+          "title": "Api",
+          "type": "string"
+        },
         "base_url": {
           "anyOf": [
             {
@@ -42,6 +73,7 @@
             }
           ],
           "default": null,
+          "description": "adres API; ${ZMIENNA} jest rozwijana ze środowiska (.env)",
           "title": "Base Url"
         },
         "api_key_env": {
@@ -85,6 +117,18 @@
           "default": null,
           "title": "License"
         },
+        "provider": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Provider"
+        },
         "region": {
           "anyOf": [
             {
@@ -106,6 +150,33 @@
           ],
           "title": "Json Mode",
           "type": "string"
+        },
+        "temperature": {
+          "default": 0.0,
+          "minimum": 0,
+          "title": "Temperature",
+          "type": "number"
+        },
+        "num_ctx": {
+          "anyOf": [
+            {
+              "minimum": 512,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "okno kontekstu (tylko api: ollama); bez tego Ollama obcina prompt",
+          "title": "Num Ctx"
+        },
+        "max_text_chars": {
+          "default": 16000,
+          "description": "limit znaków tekstu dokumentu w jednym zapytaniu",
+          "minimum": 500,
+          "title": "Max Text Chars",
+          "type": "integer"
         },
         "timeout_s": {
           "default": 60,
@@ -522,20 +593,28 @@
       "$ref": "#/$defs/DecisionConfig",
       "default": {
         "backend": "keywords",
-        "basal": {}
+        "basal": {},
+        "none_description": "Dokument innego rodzaju niż wszystkie powyższe.",
+        "min_confidence": 0.5,
+        "max_text_chars": 4000
       }
     },
     "llm": {
       "$ref": "#/$defs/LlmConfig",
       "default": {
         "enabled": false,
+        "api": "openai",
         "base_url": null,
         "api_key_env": "LLM_API_KEY",
         "model": null,
         "params_billion": null,
         "license": null,
+        "provider": null,
         "region": null,
         "json_mode": "object",
+        "temperature": 0.0,
+        "num_ctx": null,
+        "max_text_chars": 16000,
         "timeout_s": 60.0,
         "max_retries": 3,
         "cache_dir": ".cache/llm"

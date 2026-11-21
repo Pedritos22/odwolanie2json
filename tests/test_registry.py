@@ -345,3 +345,25 @@ def test_ocr_thresholds_are_validated(tmp_path):
         load(cfg)
     msgs = " | ".join(exc.value.errors)
     assert "scan_image_coverage" in msgs and "scanned_page_policy" in msgs and "backend" in msgs
+
+
+def test_null_unless_needs_exactly_one_rule_and_known_field(tmp_path):
+    both = mutate(
+        lambda t: field(t, "osoby[].czy_glowna").update(
+            null_unless={
+                "min_items": {"list": "osoby[]", "n": 2},
+                "equals": {"field": "osoby[].imie_nazwisko", "value": "x"},
+            }
+        )
+    )
+    with pytest.raises(ConfigError) as exc:
+        load(make_config(tmp_path, doctype=both))
+    assert any("dokładnie jednego z: min_items, equals" in e for e in exc.value.errors)
+    unknown = mutate(
+        lambda t: field(t, "osoby[].czy_glowna").update(
+            null_unless={"equals": {"field": "osoby[].brak", "value": 1}}
+        )
+    )
+    with pytest.raises(ConfigError) as exc:
+        load(make_config(tmp_path / "b", doctype=unknown))
+    assert any("nieznane pole 'osoby[].brak'" in e for e in exc.value.errors)

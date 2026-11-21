@@ -152,6 +152,25 @@
       "title": "DerivedMethod",
       "type": "object"
     },
+    "FieldEquals": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "description": "ścieżka innego pola (ta sama instancja listy)",
+          "title": "Field",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value"
+        }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "title": "FieldEquals",
+      "type": "object"
+    },
     "FieldSpec": {
       "additionalProperties": false,
       "properties": {
@@ -415,14 +434,31 @@
     },
     "NullUnless": {
       "additionalProperties": false,
+      "description": "Pole jest ``null``, dopóki warunek nie jest spełniony (dokładnie jeden warunek).",
       "properties": {
         "min_items": {
-          "$ref": "#/$defs/MinItems"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MinItems"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "equals": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FieldEquals"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
-      "required": [
-        "min_items"
-      ],
       "title": "NullUnless",
       "type": "object"
     },

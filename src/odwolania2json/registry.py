@@ -217,8 +217,22 @@ class MinItems(_Strict):
     n: int = Field(ge=1)
 
 
+class FieldEquals(_Strict):
+    field: str = Field(description="ścieżka innego pola (ta sama instancja listy)")
+    value: Any
+
+
 class NullUnless(_Strict):
-    min_items: MinItems
+    """Pole jest ``null``, dopóki warunek nie jest spełniony (dokładnie jeden warunek)."""
+
+    min_items: MinItems | None = None
+    equals: FieldEquals | None = None
+
+    @model_validator(mode="after")
+    def _exactly_one(self) -> NullUnless:
+        if (self.min_items is None) == (self.equals is None):
+            raise ValueError("null_unless wymaga dokładnie jednego z: min_items, equals")
+        return self
 
 
 class FieldSpec(_Strict):
@@ -268,17 +282,41 @@ class PatternsModel(_Strict):
 class DecisionConfig(_Strict):
     backend: Literal["keywords", "llm", "basal"] = "keywords"
     basal: dict[str, Any] = Field(default={}, description="format definiuje WP2")
+    none_description: str = Field(
+        default="Dokument innego rodzaju niż wszystkie powyższe.",
+        description="opis opcji „żaden z powyższych” w klasyfikacji",
+    )
+    min_confidence: float = Field(
+        default=0.5, ge=0, le=1, description="niższa pewność typu → „nie udało się dopasować typu”"
+    )
+    max_text_chars: int = Field(default=4000, ge=200, description="tekst do klasyfikacji")
 
 
 class LlmConfig(_Strict):
     enabled: bool = False
-    base_url: str | None = None
+    api: Literal["openai", "ollama"] = Field(
+        default="openai",
+        description="openai: /v1/chat/completions; ollama: /api/chat (pozwala ustawić num_ctx)",
+    )
+    base_url: str | None = Field(
+        default=None, description="adres API; ${ZMIENNA} jest rozwijana ze środowiska (.env)"
+    )
     api_key_env: str = "LLM_API_KEY"
     model: str | None = None
     params_billion: float | None = None
     license: str | None = None
+    provider: str | None = None
     region: str | None = None
     json_mode: Literal["schema", "object", "none"] = "object"
+    temperature: float = Field(default=0.0, ge=0)
+    num_ctx: int | None = Field(
+        default=None,
+        ge=512,
+        description="okno kontekstu (tylko api: ollama); bez tego Ollama obcina prompt",
+    )
+    max_text_chars: int = Field(
+        default=16000, ge=500, description="limit znaków tekstu dokumentu w jednym zapytaniu"
+    )
     timeout_s: float = Field(default=60, gt=0)
     max_retries: int = Field(default=3, ge=0)
     cache_dir: str | None = ".cache/llm"
@@ -773,10 +811,13 @@ def _check_doctype(
                 yield f"{where}: klucze słownika {d.id!r} ({d.spec.key_type}) nie pasują do typu {f.type}"
         if f.segment is not None and f.segment not in spec.segments:
             yield f"{where}: nieznany segment {f.segment!r}"
-        if f.null_unless is not None:
+        if f.null_unless is not None and f.null_unless.min_items is not None:
             lp = f.null_unless.min_items.list_
             if lp not in spec.lists:
                 yield f"{where}: null_unless: nieznana lista {lp!r}"
+        eq = f.null_unless.equals if f.null_unless is not None else None
+        if eq is not None and eq.field not in {x.path for x in spec.fields}:
+            yield f"{where}: null_unless.equals: nieznane pole {eq.field!r}"
 
         kinds = [m.kind for m in f.methods]
         for m in f.methods:
