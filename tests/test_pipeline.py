@@ -209,6 +209,76 @@ def test_none_wins_only_with_a_clear_margin(tmp_path):
     assert classify(doc, reg, app, Scores(0.05, 0.90)).type_id is None
 
 
+class ByText:
+    """Model decyzyjny, który wybiera opcję według fragmentu tekstu: {fragment: (opcja, p)}."""
+
+    name = "wg-tekstu"
+
+    def __init__(self, rules):
+        self.rules, self.contexts = rules, []
+
+    def choose(self, text, question, options):
+        self.contexts.append(text)
+        pick, p = next(v for k, v in self.rules.items() if k in text)
+        rest = (1.0 - p) / max(1, len(options) - 1)
+        return {o.id: p if o.id == pick else rest for o in options}
+
+
+def _choice_with(tmp_path, choice: dict[str, Any], rules):
+    from odwolania2json.extract import extract
+    from odwolania2json.ingest import load as ingest_load
+
+    doctype = mutate(
+        lambda t: next(f for f in t["fields"] if f["path"] == "dokument.rodzaj_id").update(
+            methods=[{"choice": {"question": "Jaki rodzaj?", **choice}}]
+        )
+    )
+    _, reg = load(make_config(tmp_path, doctype=doctype))
+    app, _ = load(make_config(tmp_path / "app"))
+    pdf = tmp_path / "x.pdf"
+    pdf.write_bytes(text_pdf(["\n".join(TEXT)]))
+    doc = ingest_load(pdf, tmp_path, app, None)
+    decision = ByText(rules)
+    cands = extract(doc, reg.types["zaswiadczenie"], app, Clients(decision, None), reg)
+    return cands["dokument.rodzaj_id"][0], decision.contexts
+
+
+def test_choice_uses_first_context_found_in_text(tmp_path):
+    chosen, seen = _choice_with(
+        tmp_path,
+        {"context": [{"regex": "Brak takiej linii"}, {"regex": "(?m)^Osoby:.*$"}]},
+        {"Osoby": ("2", 0.9)},
+    )
+    assert (chosen.value, seen) == (2, ["Osoby: Jan Kowalski, Anna Nowak"])
+
+
+def test_choice_override_wins_only_for_listed_options_with_confidence(tmp_path):
+    main = {"context": {"regex": "(?m)^Osoby:.*$"}}
+    override = {"context": {"regex": "(?m)^Naglowek$"}, "options": [2]}
+    # override wskazuje opcję z listy z dużą pewnością: zastępuje decyzję główną
+    chosen, seen = _choice_with(
+        tmp_path / "a",
+        {**main, "override": override},
+        {"Osoby": ("1", 0.9), "Naglowek": ("2", 0.95)},
+    )
+    assert (chosen.value, seen) == (2, ["Osoby: Jan Kowalski, Anna Nowak", "Naglowek"])
+    assert any("override" in n for n in chosen.notes)
+    # ta sama opcja, ale pewność poniżej override.min_confidence (0.8): zostaje decyzja główna
+    chosen, _ = _choice_with(
+        tmp_path / "b",
+        {**main, "override": override},
+        {"Osoby": ("1", 0.9), "Naglowek": ("2", 0.6)},
+    )
+    assert chosen.value == 1
+    # override wskazuje opcję spoza listy: zostaje decyzja główna
+    chosen, _ = _choice_with(
+        tmp_path / "c",
+        {**main, "override": {**override, "options": [1]}},
+        {"Osoby": ("1", 0.9), "Naglowek": ("2", 0.95)},
+    )
+    assert chosen.value == 1
+
+
 def test_long_string_prefers_fuller_value_and_rejects_single_words(tmp_path):
     from odwolania2json.models import Candidate, Document
     from odwolania2json.normalize import resolve

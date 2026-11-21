@@ -274,6 +274,32 @@ NEGATIVE: list[tuple[str, Callable[[dict[str, Any]], None], str]] = [
         lambda t: field(t, "dokument.numer").update(methods=[{"llm": {}, "regex": "(?P<v>x)"}]),
         "dokładnie jednego klucza",
     ),
+    (
+        "choice_override_unknown_option",
+        lambda t: field(t, "dokument.rodzaj_id")["methods"][0]["choice"].update(
+            override={"context": {"regex": "Osoby:.*"}, "options": [3]}
+        ),
+        "spoza opcji pola",
+    ),
+    (
+        "choice_empty_context_list",
+        lambda t: field(t, "dokument.rodzaj_id")["methods"][0]["choice"].update(context=[]),
+        "pusta lista",
+    ),
+    (
+        "choice_context_list_unknown_segment",
+        lambda t: field(t, "dokument.rodzaj_id")["methods"][0]["choice"].update(
+            context=[{"regex": "Osoby:.*"}, {"segment": "brak"}]
+        ),
+        "nieznany segment",
+    ),
+    (
+        "choice_override_bad_regex",
+        lambda t: field(t, "dokument.rodzaj_id")["methods"][0]["choice"].update(
+            override={"context": {"regex": "(["}, "options": [1]}
+        ),
+        "choice.override.context.regex",
+    ),
     ("bad_id", lambda t: t.update(id="Zaswiadczenie"), "id"),
     ("bad_pages", lambda t: t.update(text={"pages": [3, 1]}), "niepoprawny zakres stron"),
 ]

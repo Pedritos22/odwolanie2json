@@ -134,11 +134,40 @@ class ChoiceContext(_Strict):
         return self
 
 
+class ChoiceOverride(_Strict):
+    context: ChoiceContext
+    options: tuple[int | str, ...] = Field(
+        min_length=1, description="opcje, przy których decyzja z tego wycinka zastępuje główną"
+    )
+    min_confidence: float = Field(
+        default=0.8, ge=0, le=1, description="niższa pewność wycinka override → decyzja główna"
+    )
+
+
 class ChoiceMethod(_Strict):
     question: str = Field(min_length=1)
-    context: ChoiceContext | None = None
+    context: ChoiceContext | tuple[ChoiceContext, ...] | None = Field(
+        default=None,
+        description="wycinek tekstu dla modelu decyzyjnego; lista: pierwszy, który jest w tekście",
+    )
+    override: ChoiceOverride | None = Field(
+        default=None,
+        description="drugi wycinek; jego decyzja wygrywa tylko, gdy wskaże jedną z override.options",
+    )
     allow_none: bool = True
     min_confidence: float = Field(default=0.5, ge=0, le=1)
+
+    @model_validator(mode="after")
+    def _non_empty_context(self) -> ChoiceMethod:
+        if isinstance(self.context, tuple) and not self.context:
+            raise ValueError("choice.context: pusta lista")
+        return self
+
+    @property
+    def contexts(self) -> tuple[ChoiceContext, ...]:
+        if self.context is None:
+            return ()
+        return self.context if isinstance(self.context, tuple) else (self.context,)
 
 
 class Presence(_Strict):
@@ -853,13 +882,24 @@ def _check_doctype(
             if m.choice is not None:
                 if f.options is None and f.dictionary is None:
                     yield f"{where}: choice wymaga options albo dictionary w polu"
-                ctx = m.choice.context
-                if ctx is not None and ctx.segment is not None and ctx.segment not in spec.segments:
-                    yield f"{where}: choice.context: nieznany segment {ctx.segment!r}"
-                if ctx is not None and ctx.regex is not None:
-                    _, err = _compile(ctx.regex, macros, f"{where}: choice.context.regex")
-                    if err:
-                        yield err
+                ov = m.choice.override
+                named = [("choice.context", c) for c in m.choice.contexts]
+                if ov is not None:
+                    named.append(("choice.override.context", ov.context))
+                for label, ctx in named:
+                    if ctx.segment is not None and ctx.segment not in spec.segments:
+                        yield f"{where}: {label}: nieznany segment {ctx.segment!r}"
+                    if ctx.regex is not None:
+                        _, err = _compile(ctx.regex, macros, f"{where}: {label}.regex")
+                        if err:
+                            yield err
+                if ov is not None:
+                    allowed: set[int | str] = set(f.options or ())
+                    if f.dictionary in dictionaries:
+                        allowed |= set(dictionaries[f.dictionary].keys())
+                    for o in ov.options:
+                        if o not in allowed:
+                            yield f"{where}: choice.override.options: {o!r} spoza opcji pola"
             if m.derived is not None:
                 der = m.derived
                 if der.kind == "lookup":

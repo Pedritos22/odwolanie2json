@@ -23,7 +23,15 @@ from ..models import (
 )
 from ..normalize.grounding import TextIndex, grounded
 from ..normalize.values import checksum_ok, normalize
-from ..registry import AppConfig, DocType, FieldSpec, Registry, expand_macros
+from ..registry import (
+    AppConfig,
+    ChoiceContext,
+    ChoiceMethod,
+    DocType,
+    FieldSpec,
+    Registry,
+    expand_macros,
+)
 from .schema import Node, build_tree, field_guide, llm_kind, llm_schema
 
 log = logging.getLogger(__name__)
@@ -183,21 +191,32 @@ def _choice_options(f: FieldSpec, registry: Registry) -> list[Option]:
     return [Option(str(k), str(v)) for k, v in (f.options or {}).items()]
 
 
+def _context_text(ctx: ChoiceContext, text: str, registry: Registry) -> str | None:
+    """Wszystkie trafienia regexu wycinka (bez powtórzeń) albo ``None``, gdy nic nie pasuje."""
+    if ctx.regex is None:
+        return None  # segmenty dla choice: jeszcze nie (WP4), więc następny wycinek
+    pattern = re.compile(expand_macros(ctx.regex, registry.macros), re.MULTILINE)
+    parts = [h.group(0).strip() for h in pattern.finditer(text)]
+    return "\n…\n".join(dict.fromkeys(parts)) if parts else None
+
+
 def _choice_candidates(
     f: FieldSpec, text: str, registry: Registry, clients: Clients, index: TextIndex
 ) -> list[Candidate]:
-    """Metoda ``choice``: model decyzyjny wybiera opcję (słownik albo ``options``) na kontekście."""
+    """Metoda ``choice``: model decyzyjny wybiera opcję (słownik albo ``options``) na wycinku.
+
+    Wycinek to pierwszy z ``context``, który występuje w tekście (bez żadnego: cały tekst).
+    ``override`` to drugi wycinek: jego decyzja zastępuje główną tylko wtedy, gdy wskaże jedną
+    z ``override.options`` (np. zaniechanie, którego nie opisuje zdanie o czynności).
+    """
     out = []
     for m in f.methods:
         if m.choice is None:
             continue
         ch = m.choice
-        context = text
-        if ch.context is not None and ch.context.regex:
-            pattern = re.compile(expand_macros(ch.context.regex, registry.macros), re.MULTILINE)
-            parts = [h.group(0).strip() for h in pattern.finditer(text)]
-            if parts:
-                context = "\n…\n".join(dict.fromkeys(parts))
+        context = next(
+            (c for ctx in ch.contexts if (c := _context_text(ctx, text, registry))), text
+        )
         options = _choice_options(f, registry)
         if ch.allow_none:
             options.append(Option(NONE_OPTION_ID, "Żadna z powyższych / brak informacji"))
@@ -207,12 +226,46 @@ def _choice_candidates(
             log.warning("model decyzyjny niedostępny dla %s: %s", f.path, exc)
             continue
         best = max(scores, key=lambda k: scores[k])
+        notes: tuple[str, ...] = ()
+        if ch.override is not None:
+            alt = _override_choice(ch, text, registry, clients, options, f.path)
+            if alt is not None:
+                scores, best = alt, max(alt, key=lambda k: alt[k])
+                notes = (f"z wycinka override: {best}",)
         if best == NONE_OPTION_ID or scores[best] < ch.min_confidence:
             continue
         raw: Any = int(best) if f.type == "int" else best
         c = _candidate(f, raw, "choice", index)
-        out.append(Candidate(**{**c.__dict__, "confidence": scores[best]}))
+        out.append(
+            Candidate(**{**c.__dict__, "confidence": scores[best], "notes": c.notes + notes})
+        )
     return out
+
+
+def _override_choice(
+    ch: ChoiceMethod,
+    text: str,
+    registry: Registry,
+    clients: Clients,
+    options: list[Option],
+    path: str,
+) -> dict[str, float] | None:
+    """Rozkład z wycinka ``override``, gdy jego najlepsza opcja należy do ``override.options``
+    i ma co najmniej ``override.min_confidence``."""
+    ov = ch.override
+    assert ov is not None
+    context = _context_text(ov.context, text, registry)
+    if context is None:
+        return None
+    try:
+        scores = clients.decision.choose(context[:CHOICE_CONTEXT_CHARS], ch.question, options)
+    except DecisionUnavailable as exc:
+        log.warning("model decyzyjny niedostępny dla %s (override): %s", path, exc)
+        return None
+    best = max(scores, key=lambda k: scores[k])
+    if best not in {str(o) for o in ov.options} or scores[best] < ov.min_confidence:
+        return None
+    return scores
 
 
 def _best(cands: list[Candidate]) -> Candidate | None:

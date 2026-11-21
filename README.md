@@ -406,13 +406,22 @@ Nowy typ wartości to zmiana w kodzie (WP6): wpis w `VALUE_TYPES` (`registry.py`
 - llm: {when: fallback, hint: "…"}               # fallback: tylko gdy brak poprawnego kandydata; always: zawsze
 - choice:                                         # model decyzyjny; opcje z options/dictionary pola
     question: "…"
-    context: {segment: <id>}                      # albo {regex: '…'}; domyślnie segment pola lub okno tekstu
+    context: {regex: '…'}                         # wycinek tekstu: wszystkie trafienia regexu; bez trafień cały tekst
+    context:                                      # albo lista: wygrywa pierwszy wycinek, który jest w tekście
+      - {regex: '…'}                              #   np. zdanie o czynności, a bez niego szerszy kontekst
+      - {regex: '…'}
+    override:                                     # opcjonalny drugi wycinek, pytany osobno
+      context: {regex: '…'}
+      options: [7, 8, 10]                         # jego decyzja wygrywa tylko przy tych opcjach
+      min_confidence: 0.8                         # i tylko z co najmniej taką pewnością
     allow_none: true                              # dodaje opcję „żadna z powyższych” → null
     min_confidence: 0.5
 - derived: {lookup: <id słownika>, from: <ścieżka>}   # wartość ze słownika; pole nie może mieć innych metod
 - derived: {const: <wartość>}
 - derived: {presence: {from: <ścieżka>, present: 1, absent: 0}}
 ```
+
+`segment` w `choice.context` czeka na segmenty (WP4). Do tego czasu wycinek z segmentem jest pomijany i decyduje następny z listy.
 
 `derived` korzysta tylko z wbudowanych funkcji i nie wykonuje kodu z YAML-a. Pole źródłowe musi leżeć w tej samej liście albo wyżej, a zależności nie mogą tworzyć cyklu.
 
@@ -470,8 +479,8 @@ Każda reguła ma przypadek negatywny w `tests/test_registry.py`.
 - Pola o wspólnym prefiksie stoją obok siebie, więc kolejność kluczy w JSON jest jednoznaczna.
 - Każdy prefiks `[]` ma wpis w `lists`, każdy wpis w `lists` jest używany, a `min_items ≤ max_items`.
 - Znany `type`. `enum` wymaga `options` albo `dictionary`, oba naraz są błędem, a klucze muszą pasować do typu pola.
-- Regex (po wstawieniu makr) się kompiluje i ma grupę `group`. Makra istnieją. To samo dotyczy `reject_line`, `choice.context.regex` i wzorców segmentów.
-- `choice` wymaga `options` albo `dictionary`. `llm` wymaga `description`.
+- Regex (po wstawieniu makr) się kompiluje i ma grupę `group`. Makra istnieją. To samo dotyczy `reject_line`, `choice.context.regex` (także w liście i w `override`) i wzorców segmentów.
+- `choice` wymaga `options` albo `dictionary`. `llm` wymaga `description`. Lista `choice.context` nie jest pusta, a `choice.override.options` należą do opcji pola.
 - `derived.lookup` wskazuje istniejący słownik, pole jest typu tekstowego i nie ma innych metod (dlatego `czynnosc_opis` pochodzi wyłącznie ze słownika).
 - `derived.from` wskazuje istniejące pole z tej samej listy albo wyżej, bez cykli.
 - Segmenty, do których odwołują się pola, listy i `choice`, istnieją. `within` nie tworzy cyklu. Zakresy stron są poprawne.
