@@ -4,7 +4,7 @@ Aplikacja, która bierze pliki PDF ze sprawy odwoławczej KIO, **rozpoznaje rodz
 
 Zadanie: [Urzad-Zamowien-Publicznych/hacknation-2026](https://github.com/Urzad-Zamowien-Publicznych/hacknation-2026) (hackathon HackNation 2026, wyzwanie UZP).
 
-> **Status (2026-11-21):** specyfikacja gotowa, kodu jeszcze nie ma (puste szkielety `docker/`, `scripts/`). Uwzględnia FAQ v1.0, ustalenia z organizatorami z 2026-11-21 (sekcja 11.1) i dane z commita `e8b7a67`.
+> **Status (2026-11-21):** trwa WP0. Gotowe są kontrakty (`models.py`) i rejestr konfiguracji (`registry.py`, `config/`). Pipeline jeszcze nie działa. Uwzględnia FAQ v1.0, ustalenia z organizatorami z 2026-11-21 (sekcja 11.1) i dane z commita `e8b7a67`.
 > Ten plik jest **jedynym źródłem prawdy** dla ludzi i agentów. Kto zmienia kontrakt, zmienia też ten plik (sekcja 10).
 
 **Spis treści**
@@ -273,98 +273,180 @@ Kod zna modele tylko przez dwa moduły: `llm/basal_client.py` i `llm/llm_client.
 
 ## 6. Konfiguracja typów dokumentów
 
-**Kod nie zna nazw typów ani pól.** Cała wiedza domenowa siedzi w `config/`. Nowy typ dokumentu to nowy plik YAML, nowe pole to nowy wpis. Bez zmian w `src/`. Test strażnik: w `src/` (poza testami) nie może wystąpić `odwolanie`, `pelnomocnictwo`, `przelew` ani żadna nazwa pola (WP0).
+**Kod nie zna nazw typów ani pól.** Cała wiedza domenowa siedzi w `config/`. Nowy typ dokumentu to nowy plik YAML, nowe pole to nowy wpis. Bez zmian w `src/`. Test strażnik (`tests/test_guard_z4.py`): w `src/` nie może wystąpić `odwolanie`, `pelnomocnictwo`, `przelew` ani żadna nazwa pola, segmentu czy słownika z configu. Wyjątkiem są nazwy wbudowanych typów wartości (6.2).
 
 ```
 config/
-  app.yaml                      # modele, endpointy, budżet tekstu, OCR, negative_output
+  app.yaml                      # negative_output, model decyzyjny, LLM, OCR, wagi punktacji
+  patterns.yaml                 # makra regex {{NAZWA}}: wzorce zapisu, nigdy wartości z danych (Z3)
   document_types/
     odwolanie.yaml
     pelnomocnictwo.yaml
     przelew.yaml
   dictionaries/
     czynnosc_powod.yaml         # słownik z 3.5
+  schema/*.schema.json          # JSON Schema plików configu (generowane, podpowiedzi w edytorze)
 ```
+
+**Walidacja:** `python -m odwolania2json.registry [katalog_config]` wypisuje wszystkie błędy naraz. Ten sam walidator (`registry.load`) działa przy każdym starcie aplikacji, więc błędny config zatrzymuje przebieg, zanim powstanie jakikolwiek JSON. Schematy odświeża `python -m odwolania2json.registry --write-schema`, a test pilnuje, żeby były aktualne. Każdy YAML zaczyna się od `# yaml-language-server: $schema=…`, co daje podpowiedzi i walidację w edytorze.
 
 ### 6.1 Format pliku typu (przykład: przelew)
 
 ```yaml
-id: przelew                      # identyfikator typu (używany w śladach i raportach)
-version: 1                       # zmiana definicji = podbicie wersji + ewaluacja
+id: przelew                      # wymagane; ^[a-z][a-z0-9_]*$; unikalne (ślady, raporty)
+version: 1                       # wymagane; zmiana definicji = podbicie wersji + ewaluacja
 label: "Potwierdzenie przelewu bankowego"
 
-classification:
-  description: >                 # trafia do modelu decyzyjnego jako opis opcji
+classification:                  # wymagane; konsumuje klasyfikator (WP2)
+  description: >                 # opis opcji dla modelu decyzyjnego
     Potwierdzenie wykonania przelewu z bankowości elektronicznej: płatnik, beneficjent,
-    numery rachunków, kwota, data operacji, tytuł przelewu (np. wpis od odwołania,
-    opłata skarbowa od pełnomocnictwa, wadium).
+    numery rachunków, kwota, data operacji, tytuł przelewu.
   not_this: "Faktura, wezwanie do zapłaty, ogłoszenie o zamówieniu, wyciąg z KRS."
-  keywords: ["potwierdzenie przelewu", "tytuł przelewu", "beneficjent", "kwota operacji"]
+  keywords: ["potwierdzenie", "tytuł przelewu", "rachunek odbiorcy"]
 
 text:
-  pages: [1, 3]                  # które strony czytamy (1-indeksowane, włącznie)
+  pages: [1, 2]                  # [od, do], 1-indeksowane, włącznie; null = do końca dokumentu
+
+segments:                        # nazwane bloki tekstu wyznaczane etykietami
+  platnik:
+    start: '(?im)^\s*(płatnik|zleceniodawca|nadawca)\b'
+    end: '(?im)^\s*(odbiorca|beneficjent|adresat)\b'
 
 fields:                          # KOLEJNOŚĆ = kolejność kluczy w JSON
   - path: przelew_bankowy.data_operacji
     type: date                   # wbudowany normalizator: różne zapisy → YYYY-MM-DD
-    nullable: true
-    description: "Data wykonania operacji. NIE data wydruku/wygenerowania potwierdzenia."
+    nullable: false
+    description: "Data wykonania operacji. NIE data wydruku ani wygenerowania potwierdzenia."
     methods:                     # kandydaci w tej kolejności; wybór w kroku 4
-      - regex: '(?i)data\s+(operacji|wykonania|realizacji)\s*:?\s*(?P<v>.{6,30})'
+      - regex:
+          pattern: '(?i)data\s+(operacji|transakcji|realizacji|wykonania){{SEP}}(?P<v>{{DATE}})'
+          reject_line: '(?i)wydruk|wygenerow'
       - llm
   - path: przelew_bankowy.kwota
     type: amount                 # "50,00 zł" → 50.0
+    nullable: false
     description: "Kwota przelewu."
     methods: [{regex: '(?i)kwota[^\d]{0,20}(?P<v>[\d\s.,]+)\s*(zł|pln)'}, llm]
-  - path: przelew_bankowy.na_rachunek
-    type: account_number         # same cyfry; mod-97 tylko jako flaga
-    description: "Numer rachunku beneficjenta (odbiorcy)."
-    methods: [llm]
-  - path: przelew_bankowy.numer_transakcji
-    type: string
-    nullable: true
-    description: "Numer referencyjny / identyfikator transakcji."
-    methods: [llm]
-  - path: przelew_bankowy.tytul
-    type: string
-    description: "Pełny tytuł przelewu, scalony z kilku linii."
-    methods: [llm]
   - path: przelew_bankowy.z_rachunku
-    type: account_number
+    type: account_number         # same cyfry; mod-97 tylko w śladzie
+    segment: platnik             # metody szukają wyłącznie w bloku płatnika
     description: "Numer rachunku płatnika (nadawcy)."
     methods: [llm]
 ```
 
-Wzorce `regex` powyżej są **przykładem formatu**, nie sprawdzoną regułą.
+Wzorce i makra (`SEP`, `DATE`) powyżej są **przykładem formatu**, a nie sprawdzoną regułą. Pełne definicje trzech typów są w `config/document_types/`.
 
 ### 6.2 Elementy formatu
 
-- **`path`**: kropki to zagnieżdżenie, `[]` oznacza listę obiektów (`Zamawiajacy[].nip`). Pola z tym samym prefiksem listy tworzą jeden obiekt. LLM wyciąga je razem jako grupę, żeby NIP nie trafił do złego zamawiającego.
-- **`type`**: wbudowane normalizatory i walidatory, czyli kod generyczny, niezależny od dokumentów:
-  - `string`, `int`, `date`, `amount`,
-  - `nip`, `regon`, `krs`, `pesel`, `account_number`, `email`,
-  - `person_name` (mianownik, bez tytułów `adw.`, `r. pr.`),
-  - `bzp_number`, `ted_number`,
-  - `enum`.
+**Klucze najwyższego poziomu:** `id`, `version`, `label`, `classification` (wymagane), `text`, `segments`, `lists`, `fields` (co najmniej jedno pole). Nieznany klucz jest błędem, więc literówka nie przejdzie po cichu.
 
-  Nowy typ wartości to zmiana w kodzie (WP6). Nowe pole istniejącego typu to tylko YAML.
-- **`methods`**:
-  - `regex`: grupa nazwana `v`,
-  - `llm`: opis pola idzie do promptu,
-  - `choice`: model decyzyjny, opcje z `options` albo `dictionary`,
-  - `derived`: tylko wbudowane funkcje, np. `lookup` w słowniku czy `const`, bez dowolnego kodu w YAML.
+**Klucze pola:**
 
-  Przykłady:
-  ```yaml
-  - path: OdwolanieKIO.czynnosc_powod_id
-    type: int
-    methods: [{choice: {dictionary: czynnosc_powod, question: "Której czynności zamawiającego dotyczy PIERWSZY zarzut?"}}]
-  - path: OdwolanieKIO.czynnosc_opis
-    type: string
-    methods: [{derived: {lookup: czynnosc_powod, from: OdwolanieKIO.czynnosc_powod_id}}]
-  ```
-- **`description`**: punktem wyjścia są komentarze z `oczekiwane-json/*.json`. Te pliki zawierają komentarze `//`, więc **nie są poprawnym JSON-em** i nie parsujemy ich w runtime.
-- Każda zmiana w `config/` zmienia `config_hash` raportowany w ewaluacji.
+| Klucz | Domyślnie | Znaczenie |
+|---|---|---|
+| `path` | wymagany | kropki to zagnieżdżenie, `[]` oznacza listę obiektów (`Zamawiajacy[].nip`). Gramatyka: `klucz([])?(.klucz([])?)*`, gdzie klucz to `[A-Za-z_][A-Za-z0-9_-]*` (myślnik dla `przez-pelnomocnika`). Pola z tym samym prefiksem tworzą jeden obiekt i muszą stać obok siebie |
+| `type` | wymagany | wbudowany typ wartości (lista niżej) |
+| `nullable` | `true` | informacja o schemacie: `false` znaczy, że brak wartości daje ostrzeżenie w śladzie. Nigdy nie wymusza wartości (Z2) |
+| `description` | — | opis pola do promptu. Wymagany przy metodzie `llm`. Punktem wyjścia są komentarze z `oczekiwane-json/` |
+| `segment` | — | zawęża metody do segmentu (w liście: do elementu listy) |
+| `options` | — | dozwolone wartości z opisami (`wartość: opis`) dla `enum` i `choice`. Przy typie `int` klucze są liczbami |
+| `dictionary` | — | id słownika zamiast `options`. Klucze słownika muszą pasować do typu pola |
+| `null_unless` | — | `{min_items: {list: "Zamawiajacy[]", n: 2}}`: pole jest `null`, gdy lista ma mniej niż `n` elementów |
+| `compare` | `exact` | sposób porównania w ewaluacji: `exact` albo `long_string` (Q2, 8.3). Runtime go nie używa |
+| `methods` | `[]` | metody w kolejności priorytetu. Pole bez metod daje `null` |
+
+**Typy wartości** (`type`). Wbudowane normalizatory i walidatory to kod generyczny, niezależny od dokumentów:
+- `string`, `int`, `date`, `amount`,
+- `nip`, `regon`, `krs`, `pesel`, `account_number`, `email`,
+- `person_name` (mianownik, bez tytułów `adw.`, `r. pr.`),
+- `bzp_number`, `ted_number`,
+- `enum`.
+
+Nowy typ wartości to zmiana w kodzie (WP6): wpis w `VALUE_TYPES` (`registry.py`) i implementacja w `normalize/`. Nowe pole istniejącego typu to tylko YAML.
+
+**Metody** (`methods`, kolejność = priorytet):
+
+```yaml
+- regex: '<wzorzec z (?P<v>…)>'                   # skrót
+- regex:
+    pattern: '…(?P<v>…)…'                         # makra {{NAZWA}} z patterns.yaml
+    group: v                                      # grupa z wartością, domyślnie v
+    occurrence: first                             # first | last | all
+    reject_line: '<wzorzec>'                      # odrzuć trafienie, gdy jego linia pasuje (np. data wydruku)
+- llm                                             # skrót = {when: fallback}
+- llm: {when: fallback, hint: "…"}               # fallback: tylko gdy brak poprawnego kandydata; always: zawsze
+- choice:                                         # model decyzyjny; opcje z options/dictionary pola
+    question: "…"
+    context: {segment: <id>}                      # albo {regex: '…'}; domyślnie segment pola lub okno tekstu
+    allow_none: true                              # dodaje opcję „żadna z powyższych” → null
+    min_confidence: 0.5
+- derived: {lookup: <id słownika>, from: <ścieżka>}   # wartość ze słownika; pole nie może mieć innych metod
+- derived: {const: <wartość>}
+- derived: {presence: {from: <ścieżka>, present: 1, absent: 0}}
+```
+
+`derived` korzysta tylko z wbudowanych funkcji i nie wykonuje kodu z YAML-a. Pole źródłowe musi leżeć w tej samej liście albo wyżej, a zależności nie mogą tworzyć cyklu.
+
+**Segmenty** (`segments`): nazwane bloki tekstu wyznaczane etykietami, a nie pozycją w szablonie (Z3). Dzięki nim NIP Zamawiającego nie trafi do Odwołującego, a kolejność sekcji w dokumencie przestaje mieć znaczenie.
+
+```yaml
+segments:
+  <id>:
+    start: '<regex>'             # wymagane: etykieta otwierająca
+    end: '<regex>'               # albo lista; pierwsze trafienie po start kończy segment; brak = koniec okna tekstu
+    within: <id>                 # szukaj wewnątrz innego segmentu (bez cykli)
+    pages: [od, do]
+    multiple: false              # true: każde wystąpienie to instancja, a pola jednej instancji rozstrzygamy razem
+    split: '<regex>'             # podział segmentu na elementy listy
+    fallback: none               # none | parent: przy braku trafienia bierzemy cały segment nadrzędny
+```
+
+**Listy** (`lists`): wpis dla każdego prefiksu z `[]` użytego w `fields`, także zagnieżdżonego (`mocodawca[].podpisujacy[]`). LLM wyciąga pola jednej listy razem jako grupę, żeby NIP nie trafił do złego zamawiającego.
+
+```yaml
+lists:
+  "Zamawiajacy[]":
+    segment: <id>                # elementy = części segmentu po split
+    min_items: 1                 # tyle elementów (z null) ma struktura bez danych (4.2)
+    max_items: null              # np. 1 dla Odwołującego (lider konsorcjum)
+    description: "…"             # opis grupy do promptu LLM
+```
+
+**Słownik** (`dictionaries/<id>.yaml`):
+
+```yaml
+id: czynnosc_powod
+key_type: int                    # int | str
+entries:
+  - key: 1
+    value: "Decyzja o odrzuceniu oferty"   # dokładny tekst do JSON-a
+    description: "…"             # opis opcji dla modelu decyzyjnego
+    keywords: ["…"]              # dla zastępczego klienta słów kluczowych
+    aliases: ["…"]               # inne zapisy tej samej wartości; nie trafiają do wyjścia
+```
+
+**Makra** (`patterns.yaml`): `macros: {NAZWA: regex}`. Nazwa jest WIELKIMI_LITERAMI, makro może używać innych makr.
+
+**Aplikacja** (`app.yaml`): `negative_output` (`empty_object` | `empty_file` | `none`, ADR-6), `decision` (`backend: keywords | llm | basal`, pod `basal` pola WP2), `llm` (`enabled`, `base_url`, `api_key_env`, `model`, `params_billion`, `license`, `region`, `json_mode`, `timeout_s`, `max_retries`, `cache_dir`; dostawca: ADR-1), `ocr.enabled` (ADR-2), `scoring.checksum_weight` (domyślnie 0, bo sumy kontrolne w danych bywają losowe, 3.1).
+
+Pliki `oczekiwane-json/*.json` zawierają komentarze `//`, więc **nie są poprawnym JSON-em** i nie parsujemy ich w runtime. Każda zmiana wartości w `config/` zmienia `config_hash` raportowany w ewaluacji. Hash liczymy z kanonicznej postaci YAML-i, więc komentarze i formatowanie go nie zmieniają.
+
+### 6.3 Reguły walidatora
+
+Każda reguła ma przypadek negatywny w `tests/test_registry.py`.
+
+- Typy pydantic dla wszystkich plików, z zakazem nieznanych kluczy. YAML z powtórzonym kluczem jest błędem.
+- Unikalne `id` typów i słowników oraz unikalne ścieżki pól. Poprawna gramatyka ścieżek, bez list wartości prostych (`a[]` jako liść).
+- Ścieżka nie może być jednocześnie liściem i obiektem, a klucz nie może być raz listą, a raz obiektem.
+- Pola o wspólnym prefiksie stoją obok siebie, więc kolejność kluczy w JSON jest jednoznaczna.
+- Każdy prefiks `[]` ma wpis w `lists`, każdy wpis w `lists` jest używany, a `min_items ≤ max_items`.
+- Znany `type`. `enum` wymaga `options` albo `dictionary`, oba naraz są błędem, a klucze muszą pasować do typu pola.
+- Regex (po wstawieniu makr) się kompiluje i ma grupę `group`. Makra istnieją. To samo dotyczy `reject_line`, `choice.context.regex` i wzorców segmentów.
+- `choice` wymaga `options` albo `dictionary`. `llm` wymaga `description`.
+- `derived.lookup` wskazuje istniejący słownik, pole jest typu tekstowego i nie ma innych metod (dlatego `czynnosc_opis` pochodzi wyłącznie ze słownika).
+- `derived.from` wskazuje istniejące pole z tej samej listy albo wyżej, bez cykli.
+- Segmenty, do których odwołują się pola, listy i `choice`, istnieją. `within` nie tworzy cyklu. Zakresy stron są poprawne.
+- `null_unless` wskazuje zadeklarowaną listę.
 
 ## 7. Kontrakty między modułami
 
@@ -638,16 +720,17 @@ Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP
 
 ## 12. Struktura repozytorium
 
-Stan docelowy. Istnieją dziś tylko README, puste `docker/` i `scripts/`.
+Stan docelowy. Istnieją już `models.py`, `registry.py`, `config/` i `tests/`.
 
 ```
 input/                       # pliki do przetworzenia (.gitkeep)
 output/                      # wynikowe JSON-y (.gitkeep), tylko wynik
 traces/                      # ślady per plik (gitignored)
 config/
-  app.yaml
+  app.yaml  patterns.yaml
   document_types/{odwolanie,pelnomocnictwo,przelew}.yaml
   dictionaries/czynnosc_powod.yaml
+  schema/*.schema.json         # generowane z registry.py
 src/odwolania2json/
   __main__.py                # CLI                                   WP8
   models.py registry.py pipeline.py assemble.py writer.py           WP0
@@ -669,7 +752,7 @@ docker/app/Dockerfile        # opcjonalny obraz aplikacji             WP8
 docker/basal/Dockerfile      # endpoint modelu decyzyjnego (serwer UE) WP11
 deploy/                      # wdrożenie publicznego endpointu         WP11
 docker-compose.yml
-start.bat  start.sh  requirements.txt  pyproject.toml  .env.example
+start.bat  start.sh  requirements.txt  requirements-dev.txt  pyproject.toml  .env.example
 ```
 
 ## 13. Uruchomienie
@@ -679,8 +762,13 @@ Docelowe. Szczegóły dopisuje WP8.
 ```bash
 # instalacja (Python 3.13+; np. `uv python install 3.13`)
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements.txt                        # zależności i sam pakiet (-e .)
 cp .env.example .env                                   # uzupełnij klucz API
+
+# rozwój: testy, lint, walidacja configu
+pip install -r requirements-dev.txt
+pytest && ruff check . && ruff format --check .
+python -m odwolania2json.registry                      # wszystkie błędy config/ naraz
 
 # przetworzenie: wszystko z input/ → output/
 python -m odwolania2json --input input --output output [--trace traces] [--config config]
