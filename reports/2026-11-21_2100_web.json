@@ -1,0 +1,72 @@
+{
+  "split": "web",
+  "oracle": false,
+  "files": 12,
+  "classification": [
+    9,
+    12
+  ],
+  "misclassified": [
+    {
+      "doc": "enelmed_pkin_312-2026/wiadomosc.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "fenix_twierdza_boyen/wezwanie_do_przystapienia_27.08.2026.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "mas_mosir_ruda_slaska/Informacja_o_wniesieniu_odwolania.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    }
+  ],
+  "f1_strict": 0.56,
+  "f1_uzp": 0.56,
+  "per_type": {
+    "negatyw": 0.0,
+    "pelnomocnictwo": 0.5714285714285714,
+    "przelew": 0.8181818181818182,
+    "odwolanie": 0.7209302325581395
+  },
+  "per_field": {
+    "mocodawca[].data.imie_nazwisko": 1.0,
+    "mocodawca[].data.krs": 1.0,
+    "mocodawca[].data.nazwa": 0.0,
+    "mocodawca[].data.nip": 1.0,
+    "mocodawca[].data.typ": 1.0,
+    "mocodawca[].podpisujacy[].imie_nazwisko": 0.0,
+    "pelnomocnicy[].imie_nazwisko": 1.0,
+    "pelnomocnicy[].pesel": 1.0,
+    "przelew_bankowy.data_operacji": 1.0,
+    "przelew_bankowy.kwota": 1.0,
+    "przelew_bankowy.na_rachunek": 1.0,
+    "przelew_bankowy.numer_transakcji": 1.0,
+    "przelew_bankowy.tytul": 0.0,
+    "przelew_bankowy.z_rachunku": 1.0,
+    "OdwolanieKIO.czynnosc_dzien": 0.0,
+    "OdwolanieKIO.czynnosc_opis": 0.2222222222222222,
+    "OdwolanieKIO.czynnosc_powod_id": 0.2222222222222222,
+    "OdwolanieKIO.data": 0.75,
+    "OdwolanieKIO.miejscowosc": 0.75,
+    "Odwolujacy[].krs": 1.0,
+    "Odwolujacy[].nazwa": 0.6666666666666666,
+    "Odwolujacy[].nip": 0.8,
+    "Odwolujacy[].pelnomocnik.imie_nazwisko": 0.3333333333333333,
+    "Odwolujacy[].pelnomocnik.mail": 0.4,
+    "Odwolujacy[].pelnomocnik.nazwa": 0.5,
+    "Odwolujacy[].przez-pelnomocnika": 0.2222222222222222,
+    "Odwolujacy[].regon": 0.6666666666666666,
+    "Zamawiajacy[].krs": 1.0,
+    "Zamawiajacy[].nazwa": 0.6666666666666666,
+    "Zamawiajacy[].nip": 0.0,
+    "Zamawiajacy[].prowadzacy_postepowanie": 1.0,
+    "Zamawiajacy[].regon": 0.0,
+    "ZamowieniePubliczne.numer_bzp": 0.5714285714285714,
+    "ZamowieniePubliczne.numer_postepowania": 0.8571428571428571,
+    "ZamowieniePubliczne.numer_ted": 1.0,
+    "ZamowieniePubliczne.tytul": 0.6666666666666666
+  }
+}

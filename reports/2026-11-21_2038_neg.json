@@ -1,0 +1,170 @@
+{
+  "split": "neg",
+  "oracle": false,
+  "files": 79,
+  "classification": [
+    53,
+    79
+  ],
+  "misclassified": [
+    {
+      "doc": "neg_negatywne/KIO_KIO 2617-21.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_dokument_postepowania/wezwanie_do_przylaczenia_sie_do_protestu_IPN.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_kio_postanowienie/KIO_2649-23.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_kio_postanowienie/KIO_2763-24.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_kio_postanowienie/KIO_2803-24.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_kio_postanowienie/KIO_5638-25.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_kio_postanowienie/KIO_957-24.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_kio_wyrok/KIO_1289-26.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_kio_wyrok/KIO_2070-23.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_kio_wyrok/KIO_2232-23.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_kio_wyrok/KIO_3021-23.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_kio_wyrok/KIO_3250-24.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_kio_wyrok/KIO_3306-24.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_kio_wyrok/KIO_3667-23.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_kio_wyrok/KIO_3716-25.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_kio_wyrok/KIO_3725-23.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_kio_wyrok/KIO_4104-25.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_kio_wyrok/KIO_4442-26.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_kio_wyrok/KIO_4917-25.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_material_uzp/UZP_odwolanie_informacja.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_material_uzp/UZP_podstawowe_informacje_postepowanie_odwolawcze_2026.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_material_uzp/UZP_prezentacja_nowe_rozwiazania_2026.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_material_uzp/UZP_prezentacja_postepowanie_odwolawcze_2025.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_material_uzp/informacja_Prezesa_KIO_2026-03-13.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_pismo_odwolawcze/odpowiedz_na_odwolanie_wzor.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    },
+    {
+      "doc": "neg_skan/wezwanie_do_przylaczenia_sie_do_protestu_IPN.pdf",
+      "expected": null,
+      "predicted": "odwolanie"
+    }
+  ],
+  "f1_strict": 0.0,
+  "f1_uzp": 0.0,
+  "per_type": {
+    "negatyw": 0.0
+  },
+  "per_field": {
+    "OdwolanieKIO.czynnosc_dzien": 0.0,
+    "OdwolanieKIO.czynnosc_opis": 0.0,
+    "OdwolanieKIO.czynnosc_powod_id": 0.0,
+    "OdwolanieKIO.data": 0.0,
+    "OdwolanieKIO.miejscowosc": 0.0,
+    "Odwolujacy[].krs": 0.0,
+    "Odwolujacy[].nazwa": 0.0,
+    "Odwolujacy[].nip": 1.0,
+    "Odwolujacy[].pelnomocnik.imie_nazwisko": 0.0,
+    "Odwolujacy[].pelnomocnik.mail": 0.0,
+    "Odwolujacy[].pelnomocnik.nazwa": 0.0,
+    "Odwolujacy[].przez-pelnomocnika": 0.0,
+    "Odwolujacy[].regon": 1.0,
+    "Zamawiajacy[].krs": 0.0,
+    "Zamawiajacy[].nazwa": 0.0,
+    "Zamawiajacy[].nip": 1.0,
+    "Zamawiajacy[].prowadzacy_postepowanie": 0.0,
+    "Zamawiajacy[].regon": 1.0,
+    "ZamowieniePubliczne.numer_bzp": 0.0,
+    "ZamowieniePubliczne.numer_postepowania": 0.0,
+    "ZamowieniePubliczne.numer_ted": 0.0,
+    "ZamowieniePubliczne.tytul": 0.0
+  }
+}
