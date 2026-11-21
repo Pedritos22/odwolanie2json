@@ -38,7 +38,17 @@ _PERSON_TITLES = re.compile(
 
 # zaślepki, które LLM wpisuje zamiast null („nie podano” w skanie UZP 0009)
 PLACEHOLDERS = frozenset(
-    {"nie podano", "brak", "brak danych", "nie dotyczy", "nie wskazano", "nieznany", "n/a", "-", "—"}
+    {
+        "nie podano",
+        "brak",
+        "brak danych",
+        "nie dotyczy",
+        "nie wskazano",
+        "nieznany",
+        "n/a",
+        "-",
+        "—",
+    }
 )
 
 
