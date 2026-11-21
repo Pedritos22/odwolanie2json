@@ -313,3 +313,24 @@ def test_dictionary_rules(tmp_path):
         load(make_config(tmp_path, dictionary=bad))
     msgs = " | ".join(exc.value.errors)
     assert "nie jest typu int" in msgs and "powtórzone wartości" in msgs
+
+
+def test_ocr_enabled_requires_endpoint_and_model(tmp_path):
+    cfg = make_config(tmp_path)
+    app = yaml.safe_load((cfg / "app.yaml").read_text("utf-8"))
+    app["ocr"].update(enabled=True, base_url=None)
+    (cfg / "app.yaml").write_text(yaml.safe_dump(app, allow_unicode=True), "utf-8")
+    with pytest.raises(ConfigError) as exc:
+        load(cfg)
+    assert any("ocr.enabled wymaga base_url i model" in e for e in exc.value.errors)
+
+
+def test_ocr_thresholds_are_validated(tmp_path):
+    cfg = make_config(tmp_path)
+    app = yaml.safe_load((cfg / "app.yaml").read_text("utf-8"))
+    app["ocr"].update(scan_image_coverage=1.5, scanned_page_policy="zawsze")
+    (cfg / "app.yaml").write_text(yaml.safe_dump(app, allow_unicode=True), "utf-8")
+    with pytest.raises(ConfigError) as exc:
+        load(cfg)
+    msgs = " | ".join(exc.value.errors)
+    assert "scan_image_coverage" in msgs and "scanned_page_policy" in msgs

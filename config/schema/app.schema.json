@@ -137,14 +137,254 @@
     },
     "OcrConfig": {
       "additionalProperties": false,
+      "description": "Endpoint OCR i routing stron (README 5.2, ADR-2).",
       "properties": {
         "enabled": {
           "default": false,
           "title": "Enabled",
           "type": "boolean"
+        },
+        "base_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Base Url"
+        },
+        "api_key_env": {
+          "default": "OCR_API_KEY",
+          "title": "Api Key Env",
+          "type": "string"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "commit modelu na Hugging Face",
+          "title": "Revision"
+        },
+        "params_billion": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Params Billion"
+        },
+        "license": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License"
+        },
+        "provider": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Provider"
+        },
+        "region": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Region"
+        },
+        "timeout_s": {
+          "default": 180,
+          "exclusiveMinimum": 0,
+          "title": "Timeout S",
+          "type": "number"
+        },
+        "max_retries": {
+          "default": 3,
+          "minimum": 0,
+          "title": "Max Retries",
+          "type": "integer"
+        },
+        "cache_dir": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": ".cache/ocr",
+          "title": "Cache Dir"
+        },
+        "concurrency": {
+          "default": 4,
+          "description": "strony OCR-owane równolegle",
+          "minimum": 1,
+          "title": "Concurrency",
+          "type": "integer"
+        },
+        "dpi": {
+          "default": 200,
+          "maximum": 600,
+          "minimum": 72,
+          "title": "Dpi",
+          "type": "integer"
+        },
+        "max_side_px": {
+          "default": 1540,
+          "description": "dłuższy bok obrazu strony",
+          "minimum": 256,
+          "title": "Max Side Px",
+          "type": "integer"
+        },
+        "max_tokens": {
+          "default": 4096,
+          "minimum": 1,
+          "title": "Max Tokens",
+          "type": "integer"
+        },
+        "temperature": {
+          "default": 0.2,
+          "minimum": 0,
+          "title": "Temperature",
+          "type": "number"
+        },
+        "top_p": {
+          "default": 0.9,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Top P",
+          "type": "number"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 0,
+          "title": "Seed"
+        },
+        "min_chars_per_page": {
+          "default": 100,
+          "description": "mniej znaków na stronie-skanie → OCR",
+          "minimum": 0,
+          "title": "Min Chars Per Page",
+          "type": "integer"
+        },
+        "min_quality": {
+          "default": 0.3,
+          "description": "gorsza jakość tekstu → OCR albo próba obrotu",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Min Quality",
+          "type": "number"
+        },
+        "scan_image_coverage": {
+          "default": 0.6,
+          "description": "udział powierzchni strony pod obrazami: skan",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Scan Image Coverage",
+          "type": "number"
+        },
+        "scanned_page_policy": {
+          "default": "reocr",
+          "description": "co zrobić z warstwą tekstową skanera na stronie-skanie",
+          "enum": [
+            "reocr",
+            "keep_text_layer"
+          ],
+          "title": "Scanned Page Policy",
+          "type": "string"
+        },
+        "try_rotations": {
+          "default": true,
+          "title": "Try Rotations",
+          "type": "boolean"
+        },
+        "split_on_loop": {
+          "default": true,
+          "title": "Split On Loop",
+          "type": "boolean"
+        },
+        "low_confidence": {
+          "default": 0.8,
+          "description": "pewność OCR strony poniżej progu → flaga",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Low Confidence",
+          "type": "number"
+        },
+        "quality": {
+          "$ref": "#/$defs/OcrQualityConfig",
+          "default": {
+            "common_words": []
+          }
         }
       },
       "title": "OcrConfig",
+      "type": "object"
+    },
+    "OcrQualityConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "common_words": {
+          "default": [],
+          "description": "częste słowa języka dokumentów; ich udział podnosi ocenę jakości tekstu (README 5.2)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Common Words",
+          "type": "array"
+        }
+      },
+      "title": "OcrQualityConfig",
       "type": "object"
     },
     "ScoringConfig": {
@@ -204,7 +444,35 @@
     "ocr": {
       "$ref": "#/$defs/OcrConfig",
       "default": {
-        "enabled": false
+        "enabled": false,
+        "base_url": null,
+        "api_key_env": "OCR_API_KEY",
+        "model": null,
+        "revision": null,
+        "params_billion": null,
+        "license": null,
+        "provider": null,
+        "region": null,
+        "timeout_s": 180.0,
+        "max_retries": 3,
+        "cache_dir": ".cache/ocr",
+        "concurrency": 4,
+        "dpi": 200,
+        "max_side_px": 1540,
+        "max_tokens": 4096,
+        "temperature": 0.2,
+        "top_p": 0.9,
+        "seed": 0,
+        "min_chars_per_page": 100,
+        "min_quality": 0.3,
+        "scan_image_coverage": 0.6,
+        "scanned_page_policy": "reocr",
+        "try_rotations": true,
+        "split_on_loop": true,
+        "low_confidence": 0.8,
+        "quality": {
+          "common_words": []
+        }
       }
     },
     "scoring": {

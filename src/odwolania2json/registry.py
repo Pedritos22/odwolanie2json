@@ -290,8 +290,59 @@ class LlmConfig(_Strict):
         return self
 
 
+class OcrQualityConfig(_Strict):
+    common_words: list[str] = Field(
+        default=[],
+        description="częste słowa języka dokumentów; ich udział podnosi ocenę jakości tekstu (README 5.2)",
+    )
+
+
 class OcrConfig(_Strict):
+    """Endpoint OCR i routing stron (README 5.2, ADR-2)."""
+
     enabled: bool = False
+    base_url: str | None = None
+    api_key_env: str = "OCR_API_KEY"
+    model: str | None = None
+    revision: str | None = Field(default=None, description="commit modelu na Hugging Face")
+    params_billion: float | None = None
+    license: str | None = None
+    provider: str | None = None
+    region: str | None = None
+    timeout_s: float = Field(default=180, gt=0)
+    max_retries: int = Field(default=3, ge=0)
+    cache_dir: str | None = ".cache/ocr"
+    concurrency: int = Field(default=4, ge=1, description="strony OCR-owane równolegle")
+    dpi: int = Field(default=200, ge=72, le=600)
+    max_side_px: int = Field(default=1540, ge=256, description="dłuższy bok obrazu strony")
+    max_tokens: int = Field(default=4096, ge=1)
+    temperature: float = Field(default=0.2, ge=0)
+    top_p: float = Field(default=0.9, gt=0, le=1)
+    seed: int | None = 0
+    min_chars_per_page: int = Field(
+        default=100, ge=0, description="mniej znaków na stronie-skanie → OCR"
+    )
+    min_quality: float = Field(
+        default=0.3, ge=0, le=1, description="gorsza jakość tekstu → OCR albo próba obrotu"
+    )
+    scan_image_coverage: float = Field(
+        default=0.6, gt=0, le=1, description="udział powierzchni strony pod obrazami: skan"
+    )
+    scanned_page_policy: Literal["reocr", "keep_text_layer"] = Field(
+        default="reocr", description="co zrobić z warstwą tekstową skanera na stronie-skanie"
+    )
+    try_rotations: bool = True
+    split_on_loop: bool = True
+    low_confidence: float = Field(
+        default=0.8, ge=0, le=1, description="pewność OCR strony poniżej progu → flaga"
+    )
+    quality: OcrQualityConfig = OcrQualityConfig()
+
+    @model_validator(mode="after")
+    def _required_when_enabled(self) -> OcrConfig:
+        if self.enabled and not (self.base_url and self.model):
+            raise ValueError("ocr.enabled wymaga base_url i model")
+        return self
 
 
 class ScoringConfig(_Strict):
