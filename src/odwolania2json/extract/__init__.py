@@ -172,7 +172,8 @@ def _align_to_segments(
     indeks elementu segmentu. Bez tego nazwa jednego zamawiającego trafia do rekordu z NIP-em
     drugiego. Element LLM przypisujemy do elementu segmentu, w którego tekście występuje
     najwięcej jego wartości. Numerację zmieniamy tylko przy jednoznacznym, różnowartościowym
-    przypisaniu wszystkich elementów.
+    przypisaniu wszystkich elementów. Element bez wartości odpada; element, którego nie da się
+    przypisać (same krótkie wartości), blokuje zmianę numeracji, żeby niczego nie skleić.
     """
     out = dict(flat)
     for prefix, ls in dt.spec.lists.items():
@@ -181,18 +182,25 @@ def _align_to_segments(
         base = prefix[:-2]
         rx = re.compile(re.escape(base) + r"\[(\d+)\]\.(.+)")
         items: dict[int, list[str]] = {}
+        present: set[int] = set()  # elementy z jakąkolwiek wartością
         for path, (_, raw) in out.items():
-            if (m := rx.fullmatch(path)) and raw is not None and len(str(raw).strip()) >= 4:
+            if not (m := rx.fullmatch(path)) or raw is None or not str(raw).strip():
+                continue
+            present.add(int(m.group(1)))
+            if len(str(raw).strip()) >= 4:
                 items.setdefault(int(m.group(1)), []).append(_fold_text(str(raw)))
+        if present - set(items):
+            continue
         windows = [_fold_text(text[s:e]) for s, e in spans[ls.segment]]
         mapping = _assign(items, windows)
         if mapping is None or all(i == j for i, j in mapping.items()):
             continue
         moved = {}
         for path in list(out):
-            m = rx.fullmatch(path)
-            if m and int(m.group(1)) in mapping:
-                moved[f"{base}[{mapping[int(m.group(1))]}].{m.group(2)}"] = out.pop(path)
+            if m := rx.fullmatch(path):
+                value = out.pop(path)
+                if int(m.group(1)) in mapping:  # elementy bez wartości odpadają
+                    moved[f"{base}[{mapping[int(m.group(1))]}].{m.group(2)}"] = value
         out.update(moved)
     return out
 
@@ -209,11 +217,15 @@ def _assign(items: dict[int, list[str]], windows: list[str]) -> dict[int, int] |
     return mapping if len(set(mapping.values())) == len(mapping) else None
 
 
+_NUMBER = re.compile(r"\d[\d \-./]*\d")
+
+
 def _occurs(value: str, window: str) -> bool:
+    """Wartość w tekście elementu: numer jako jedna z liczb okna, tekst jako całe słowa."""
     d = re.sub(r"\D", "", value)
-    if len(d) >= 9:  # numer: cyfry bez separatorów
-        return d in re.sub(r"\D", "", window)
-    return value in window
+    if len(d) >= 9:
+        return any(re.sub(r"\D", "", n) == d for n in _NUMBER.findall(window))
+    return re.search(rf"(?<!\w){re.escape(value)}(?!\w)", window) is not None
 
 
 def _fold_text(value: str) -> str:

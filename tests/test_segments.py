@@ -108,3 +108,31 @@ def test_llm_list_items_follow_segment_order(tmp_path):
     )
     assert [c.value for c in cands["osoby[0].nip"] if c.method == "llm"] == ["1111111111"]
     assert [c.value for c in cands["osoby[1].nip"] if c.method == "llm"] == ["2222222222"]
+
+
+def test_alignment_keeps_items_it_cannot_place(tmp_path):
+    from odwolania2json.extract import extract
+    from odwolania2json.ingest import load as ingest_load
+    from odwolania2json.llm.decision import KeywordDecisionClient
+    from odwolania2json.models import Clients
+    from odwolania2json.registry import load
+
+    from .pdf_factory import text_pdf
+    from .test_pipeline import FakeLLM
+    from .test_registry import make_config, mutate
+
+    def doctype(t):
+        t["segments"]["strony"] = {"start": r"(?m)^Zamawiajacy:", "split": r"(?m)^\d+\)"}
+        t["lists"]["osoby[]"]["segment"] = "strony"
+        t["fields"].append({"path": "osoby[].nip", "type": "nip", "description": "NIP osoby."})
+
+    app, reg = load(make_config(tmp_path, doctype=mutate(doctype)))
+    pdf = tmp_path / "x.pdf"
+    pdf.write_bytes(text_pdf([TEXT]))
+    doc = ingest_load(pdf, tmp_path, app, None)
+    # drugi element ma tylko krótką wartość, więc nie wiadomo, gdzie go przypisać: bez zmian
+    llm = FakeLLM({"osoby": [{"nip": "2222222222"}, {"imie_nazwisko": "Ab"}]})
+    cands = extract(
+        doc, reg.types["zaswiadczenie"], app, Clients(KeywordDecisionClient(), llm), reg
+    )
+    assert [c.raw for c in cands["osoby[0].nip"] if c.method == "llm"] == ["2222222222"]
