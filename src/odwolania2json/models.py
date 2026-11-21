@@ -94,6 +94,7 @@ class Classification:
     scores: dict[str, float]  # type_id (i NONE_OPTION_ID) → prawdopodobieństwo
     method: str  # np. "basal", "keywords", "oracle"
     rationale: str | None = None  # uzasadnienie do śladu i komunikatu (README 4.3, 5)
+    uncertain: tuple[str, ...] = ()  # powody niepewności; pusta krotka = decyzja pewna
 
 
 # --- model decyzyjny (wspólny dla WP2 i pól `choice`) -----------------------
@@ -206,6 +207,7 @@ class FileSummary:
     confidence: float | None
     output: str | None
     message: str | None = None
+    uncertain: tuple[str, ...] = ()  # powody niepewności typu (README 4.3)
 
 
 @dataclass(frozen=True)

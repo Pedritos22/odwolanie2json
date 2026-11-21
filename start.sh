@@ -2,6 +2,7 @@
 # Uruchomienie: wszystkie pliki z input/ → JSON-y w output/ (README 13).
 #   ./start.sh                      # domyślnie input/ → output/, ślady w traces/
 #   ./start.sh --no-api             # bez modeli przez API (gorszy wynik, ale pełna struktura)
+#   Domyślnie z oznaczaniem niepewności typu; bez niego: ./start_bez_niepewnosci.sh
 # Pierwsze uruchomienie tworzy .venv i instaluje zależności z requirements.txt.
 set -euo pipefail
 cd "$(dirname "$0")"

@@ -40,6 +40,15 @@
           "minimum": 200,
           "title": "Max Text Chars",
           "type": "integer"
+        },
+        "uncertain": {
+          "$ref": "#/$defs/UncertainConfig",
+          "default": {
+            "enabled": true,
+            "none_margin_from": -0.2,
+            "second_view_chars": 1500,
+            "output": "best_guess"
+          }
         }
       },
       "title": "DecisionConfig",
@@ -608,6 +617,52 @@
       },
       "title": "ScoringConfig",
       "type": "object"
+    },
+    "UncertainConfig": {
+      "additionalProperties": false,
+      "description": "Kiedy typ dokumentu jest „niepewny” (README 4.3, 6): plik trafia na listę do sprawdzenia.",
+      "properties": {
+        "enabled": {
+          "default": true,
+          "description": "false: bez oznaczania niepewności",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "none_margin_from": {
+          "default": -0.2,
+          "description": "typ niepewny, gdy p(żaden) − p(typ) przekracza tę wartość (strefa przy granicy)",
+          "maximum": 1,
+          "minimum": -1,
+          "title": "None Margin From",
+          "type": "number"
+        },
+        "second_view_chars": {
+          "anyOf": [
+            {
+              "minimum": 200,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 1500,
+          "description": "drugi widok: początek tekstu; inna decyzja → niepewny (null: bez drugiego widoku)",
+          "title": "Second View Chars"
+        },
+        "output": {
+          "default": "best_guess",
+          "description": "best_guess: JSON najlepszego typu z flagą; empty_object: {} jak dla negatywu",
+          "enum": [
+            "best_guess",
+            "empty_object"
+          ],
+          "title": "Output",
+          "type": "string"
+        }
+      },
+      "title": "UncertainConfig",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -634,7 +689,13 @@
         "basal": {},
         "none_description": "Dokument innego rodzaju niż wszystkie powyższe.",
         "none_margin": 0.35,
-        "max_text_chars": 4000
+        "max_text_chars": 4000,
+        "uncertain": {
+          "enabled": true,
+          "none_margin_from": -0.2,
+          "output": "best_guess",
+          "second_view_chars": 1500
+        }
       }
     },
     "llm": {

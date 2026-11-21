@@ -77,6 +77,9 @@ def process(
         cls = classify.classify(doc, registry, cfg, clients.decision)
     if cls.type_id is None:
         return DocumentResult(doc, "no_type_match", cls, (), None, ())
+    if cls.uncertain and cfg.decision.uncertain.output == "empty_object":
+        # niepewny typ: {} jak dla negatywu, bez ekstrakcji (decision.uncertain.output)
+        return DocumentResult(doc, "matched", cls, (), None, ())
     dt = registry.types[cls.type_id]
     candidates = extract.extract(doc, dt, cfg, clients, registry)
     fields = normalize.resolve(candidates, dt, doc)
@@ -136,6 +139,7 @@ def run(
             cls.confidence if cls else None,
             names[path].as_posix() if written else None,
             message,
+            cls.uncertain if cls else (),
         )
         summaries.append(summary)
         if on_file:

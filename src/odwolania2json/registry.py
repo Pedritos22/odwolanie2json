@@ -308,6 +308,27 @@ class PatternsModel(_Strict):
     macros: dict[str, str] = {}
 
 
+class UncertainConfig(_Strict):
+    """Kiedy typ dokumentu jest „niepewny” (README 4.3, 6): plik trafia na listę do sprawdzenia."""
+
+    enabled: bool = Field(default=True, description="false: bez oznaczania niepewności")
+    none_margin_from: float = Field(
+        default=-0.2,
+        ge=-1,
+        le=1,
+        description="typ niepewny, gdy p(żaden) − p(typ) przekracza tę wartość (strefa przy granicy)",
+    )
+    second_view_chars: int | None = Field(
+        default=1500,
+        ge=200,
+        description="drugi widok: początek tekstu; inna decyzja → niepewny (null: bez drugiego widoku)",
+    )
+    output: Literal["best_guess", "empty_object"] = Field(
+        default="best_guess",
+        description="best_guess: JSON najlepszego typu z flagą; empty_object: {} jak dla negatywu",
+    )
+
+
 class DecisionConfig(_Strict):
     backend: Literal["keywords", "llm", "basal"] = "keywords"
     basal: dict[str, Any] = Field(default={}, description="format definiuje WP2")
@@ -322,6 +343,7 @@ class DecisionConfig(_Strict):
         description="negatyw tylko wtedy, gdy p(żaden) przewyższa najlepszy typ o więcej niż margines",
     )
     max_text_chars: int = Field(default=4000, ge=200, description="tekst do klasyfikacji")
+    uncertain: UncertainConfig = UncertainConfig()
 
 
 class LlmConfig(_Strict):

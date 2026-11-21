@@ -234,9 +234,14 @@ Organizatorzy oczekują, że już na etapie określania typu dostaną odpowiedź
   case1/x7f2a9k   → odwolanie (p=0.98)                                 → output/case1/x7f2a9k.json
   case1/a81c.pdf  → NIE UDAŁO SIĘ DOPASOWAĆ TYPU (najbliżej: przelew, p=0.21) → output/case1/a81c.json ({})
   case1/zly.pdf   → BŁĄD: <opis> (szczegóły: traces/case1/zly.pdf.trace.json) → output/case1/zly.json
+  case1/pismo    → NIEPEWNY odwolanie (p=0.55)                         → output/case1/pismo.json
+                   powód: początek dokumentu wskazuje: żaden z powyższych
   ```
-- **`traces/run_summary.json`**: lista plików z polami `input`, `status` (`matched` | `no_type_match` | `error`), `type`, `confidence`, `output`,
+- **`traces/run_summary.json`**: lista plików z polami `input`, `status` (`matched` | `no_type_match` | `error`), `type`, `confidence`, `output`, `uncertain` (powody niepewności, pusta lista = pewny),
+- **`traces/niepewne.json`**: same pliki niepewne, do ręcznego sprawdzenia (lista jest też na końcu wyjścia CLI),
 - **GUI**: wyraźny komunikat przy pliku.
+
+**Niepewność typu** (`decision.uncertain`). Typ jest **niepewny**, gdy: „żaden z powyższych” jest blisko wygranej (`p(żaden) − p(typ) > none_margin_from`, domyślnie −0.2), sam początek dokumentu (`second_view_chars`, 1500 znaków) daje inną decyzję albo zamiast modelu decyzyjnego decydowały słowa kluczowe (awaria API, `--no-api`). `output: best_guess` zapisuje JSON najlepszego typu i flagę, `empty_object` zapisuje `{}` jak dla negatywu. Pomiar (2026-11-21) na 226 oznaczonych plikach i 196 symulowanych skanach: bez oznaczania 10 plików dostaje zły typ bez ostrzeżenia, z oznaczaniem 0 (wszystkie 10 ma flagę), a flagę dostaje też 10 poprawnych plików (2.6%). Dwa tryby uruchomienia: `start.*` (z oznaczaniem) i `start_bez_niepewnosci.*` (`--no-uncertainty`).
 
 ## 5. Architektura
 
@@ -467,7 +472,7 @@ entries:
 
 **Makra** (`patterns.yaml`): `macros: {NAZWA: regex}`. Nazwa jest WIELKIMI_LITERAMI, makro może używać innych makr.
 
-**Aplikacja** (`app.yaml`): `negative_output` (`empty_object` | `empty_file` | `none`, ADR-6), `decision` (`backend: keywords | llm | basal`; `basal`: `base_url`, `api_key_env`, `model`, `timeout_s`, `max_retries`; `none_description`, `none_margin`, `max_text_chars`), `llm` (`enabled`, `base_url`, `api_key_env`, `model`, `params_billion`, `license`, `region`, `json_mode`, `timeout_s`, `max_retries`, `cache_dir`; dostawca: ADR-1), `ocr` (ADR-2, 5.2): wspólne (`enabled`, `backend: tesseract | endpoint`, `cache_dir`, `concurrency`, `dpi`, `max_side_px`), routing stron (`min_chars_per_page`, `min_quality`, `scan_image_coverage`, `scanned_page_policy: reocr | keep_text_layer`), odporność (`try_rotations`, `split_on_loop`, `low_confidence`, `quality.common_words`), `ocr.tesseract` (`lang`, `data_dir`, `data_url`, `data_sha256`, `psm`; `data_url` wymaga sumy) i `ocr.endpoint` (`base_url`, `api_key_env`, `model`, `revision`, `params_billion`, `license`, `provider`, `region`, `timeout_s`, `max_retries`, `max_tokens`, `temperature`, `top_p`, `seed`; backend `endpoint` wymaga `base_url` i `model`), `scoring.checksum_weight` (domyślnie 0, bo sumy kontrolne w danych bywają losowe, 3.1).
+**Aplikacja** (`app.yaml`): `negative_output` (`empty_object` | `empty_file` | `none`, ADR-6), `decision` (`backend: keywords | llm | basal`; `basal`: `base_url`, `api_key_env`, `model`, `timeout_s`, `max_retries`; `none_description`, `none_margin`, `max_text_chars`; `uncertain`: `enabled`, `none_margin_from`, `second_view_chars`, `output`, 4.3), `llm` (`enabled`, `base_url`, `api_key_env`, `model`, `params_billion`, `license`, `region`, `json_mode`, `timeout_s`, `max_retries`, `cache_dir`; dostawca: ADR-1), `ocr` (ADR-2, 5.2): wspólne (`enabled`, `backend: tesseract | endpoint`, `cache_dir`, `concurrency`, `dpi`, `max_side_px`), routing stron (`min_chars_per_page`, `min_quality`, `scan_image_coverage`, `scanned_page_policy: reocr | keep_text_layer`), odporność (`try_rotations`, `split_on_loop`, `low_confidence`, `quality.common_words`), `ocr.tesseract` (`lang`, `data_dir`, `data_url`, `data_sha256`, `psm`; `data_url` wymaga sumy) i `ocr.endpoint` (`base_url`, `api_key_env`, `model`, `revision`, `params_billion`, `license`, `provider`, `region`, `timeout_s`, `max_retries`, `max_tokens`, `temperature`, `top_p`, `seed`; backend `endpoint` wymaga `base_url` i `model`), `scoring.checksum_weight` (domyślnie 0, bo sumy kontrolne w danych bywają losowe, 3.1).
 
 Pliki `oczekiwane-json/*.json` zawierają komentarze `//`, więc **nie są poprawnym JSON-em** i nie parsujemy ich w runtime. Każda zmiana wartości w `config/` zmienia `config_hash` raportowany w ewaluacji. Hash liczymy z kanonicznej postaci YAML-i, więc komentarze i formatowanie go nie zmieniają.
 
@@ -841,6 +846,8 @@ python -m odwolania2json.registry                      # wszystkie błędy confi
 # przetworzenie: wszystko z input/ → output/
 python -m odwolania2json --input input --output output [--trace traces] [--config config]
 ./start.sh                                             # Windows: start.bat; tworzy .venv przy pierwszym uruchomieniu
+./start_bez_niepewnosci.sh                             # to samo bez oznaczania niepewności typu (Windows: start_bez_niepewnosci.bat)
+python -m odwolania2json ... --uncertain-output empty_object   # niepewny typ → {} zamiast JSON-a z flagą
 
 # OCR (ADR-2): lokalny Tesseract; pierwsze uruchomienie pobiera .cache/tessdata/pol.traineddata (19 MB)
 python scripts/ocr_smoke.py "data/hacknation-2026/szablon-aplikacja/input/case1/przyklad odwolanie.pdf" --pages 1,2

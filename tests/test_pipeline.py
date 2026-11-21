@@ -295,3 +295,94 @@ def test_long_string_prefers_fuller_value_and_rejects_single_words(tmp_path):
     assert resolve({path: [short, full]}, dt, doc)[0].value == full.value
     other = Candidate("zupełnie inny tytuł przelewu", "x", "llm", None, True, ())
     assert resolve({path: [short, other]}, dt, doc)[0].value == short.value
+
+
+# --- niepewność typu (decision.uncertain, README 4.3) ----------------------------
+
+
+class ByLength:
+    """Model decyzyjny: inny rozkład dla pełnego tekstu i dla samego początku (drugi widok)."""
+
+    name = "wg-dlugosci"
+
+    def __init__(self, full, head):
+        self.full, self.head = full, head
+
+    def choose(self, text, question, options):
+        p = self.full if len(text) > 1500 else self.head
+        return {"zaswiadczenie": p[0], "__none__": p[1]}
+
+
+def _long_doc(tmp_path):
+    from odwolania2json.models import Document, Page
+
+    page = Page(0, "Zaswiadczenie testowe " * 120, "text_layer", None)
+    return Document(tmp_path, tmp_path, "", "application/pdf", [page], frozenset())
+
+
+def _with_uncertain(app, **update):
+    u = app.decision.uncertain.model_copy(update=update)
+    return app.model_copy(update={"decision": app.decision.model_copy(update={"uncertain": u})})
+
+
+def test_uncertain_near_the_none_boundary(tmp_path):
+    from odwolania2json.classify import classify
+
+    app, reg = load(make_config(tmp_path, doctype=DOCTYPE))
+    doc = _long_doc(tmp_path)
+    sure = classify(doc, reg, app, ByLength((0.90, 0.05), (0.90, 0.05)))
+    assert (sure.type_id, sure.uncertain) == ("zaswiadczenie", ())
+    close = classify(doc, reg, app, ByLength((0.50, 0.40), (0.50, 0.40)))  # −0.10 > −0.20
+    assert close.type_id == "zaswiadczenie"
+    assert len(close.uncertain) == 1 and "blisko wygranej" in close.uncertain[0]
+
+
+def test_uncertain_when_the_beginning_disagrees(tmp_path):
+    from odwolania2json.classify import classify
+
+    app, reg = load(make_config(tmp_path, doctype=DOCTYPE))
+    cls = classify(_long_doc(tmp_path), reg, app, ByLength((0.90, 0.05), (0.05, 0.90)))
+    assert cls.type_id == "zaswiadczenie"
+    assert cls.uncertain == ("początek dokumentu wskazuje: żaden z powyższych",)
+    # negatyw z innym początkiem też jest niepewny (do ręcznego sprawdzenia, wynik nadal {})
+    neg = classify(_long_doc(tmp_path), reg, app, ByLength((0.05, 0.90), (0.90, 0.05)))
+    assert neg.type_id is None and neg.uncertain == ("początek dokumentu wskazuje: zaswiadczenie",)
+
+
+def test_uncertainty_can_be_disabled_and_keywords_are_always_uncertain(tmp_path):
+    from odwolania2json.classify import classify
+
+    app, reg = load(make_config(tmp_path, doctype=DOCTYPE))
+    off = _with_uncertain(app, enabled=False)
+    doc = _long_doc(tmp_path)
+    assert classify(doc, reg, off, ByLength((0.50, 0.40), (0.05, 0.90))).uncertain == ()
+    kw = classify(doc, reg, app, KeywordDecisionClient())
+    assert kw.uncertain == ("decydowały słowa kluczowe, nie model decyzyjny",)
+    assert classify(doc, reg, off, KeywordDecisionClient()).uncertain == ()
+
+
+def test_uncertain_empty_object_policy_writes_empty_json(tmp_path):
+    from odwolania2json.__main__ import _line
+
+    app, reg, clients, _, inp, out = setup(tmp_path, {"dokument": {"numer": "17"}})
+    strict = _with_uncertain(app, output="empty_object")  # słowa kluczowe → zawsze niepewny
+    summary = pipeline.run(inp, out, strict, reg, clients)
+    s = next(f for f in summary.files if f.input == "sprawa/a81c")
+    assert (s.status, s.type) == ("matched", "zaswiadczenie") and s.uncertain
+    assert (out / "sprawa" / "a81c.json").read_text("utf-8") == "{}\n"
+    assert "NIEPEWNY" in _line(s, strict) and "({})" in _line(s, strict)
+    # ten sam przebieg z best_guess zapisuje JSON typu, a flaga zostaje w podsumowaniu
+    summary = pipeline.run(inp, tmp_path / "out2", app, reg, clients)
+    s = next(f for f in summary.files if f.input == "sprawa/a81c")
+    assert s.uncertain and (tmp_path / "out2" / "sprawa" / "a81c.json").read_text("utf-8") != "{}\n"
+
+
+def test_cli_flag_turns_uncertainty_off(tmp_path):
+    from odwolania2json.__main__ import _uncertainty_overrides
+
+    app, _ = load(make_config(tmp_path, doctype=DOCTYPE))
+    assert app.decision.uncertain.enabled
+    assert not _uncertainty_overrides(app, None, True).decision.uncertain.enabled
+    assert _uncertainty_overrides(app, "empty_object", False).decision.uncertain.output == (
+        "empty_object"
+    )

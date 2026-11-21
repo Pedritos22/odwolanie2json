@@ -73,6 +73,7 @@ def trace(result: DocumentResult) -> dict[str, Any]:
             "method": cls.method,
             "scores": cls.scores,
             "rationale": cls.rationale,
+            "uncertain": list(cls.uncertain),
         },
         "fields": [
             {

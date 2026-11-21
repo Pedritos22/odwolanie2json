@@ -90,6 +90,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("--no-randomize", action="store_true")
     ap.add_argument("--no-api", action="store_true")
+    ap.add_argument(
+        "--no-uncertainty", action="store_true", help="przebieg bez oznaczania niepewności"
+    )
+    ap.add_argument("--uncertain-output", choices=["best_guess", "empty_object"])
     ap.add_argument("--limit", type=int, help="tylko pierwsze N spraw")
     ap.add_argument("--report", type=Path)
     ap.add_argument("--keep", type=Path, help="zostaw input/output/traces w tym katalogu")
@@ -132,6 +136,10 @@ def main(argv: list[str] | None = None) -> int:
         cmd += ["--oracle-types", str(oracle_file)]
     if args.no_api:
         cmd.append("--no-api")
+    if args.no_uncertainty:
+        cmd.append("--no-uncertainty")
+    if args.uncertain_output:
+        cmd += ["--uncertain-output", args.uncertain_output]
     subprocess.run(cmd, check=True)
     return report(args, work, items)
 
@@ -142,10 +150,20 @@ def report(args: argparse.Namespace, work: Path, items: list) -> int:
     long_fields = long_string_fields()
     score, per_type = Score(), {}
     cls_ok = cls_total = 0
+    wrong: list[tuple[str, str, str | None, bool]] = []  # (plik, zapisany typ, prawda, niepewny)
+    unsure_ok = 0
     for case, pdf_name, rel, type_id, ref_path in items:
         out_rel = re.sub(r"\.[^./]+$", "", rel) + ".json"
         out_file = out / out_rel
         pred = json.loads(out_file.read_text("utf-8")) if out_file.exists() else None
+        s = summary.get(rel, {})
+        written = (
+            s.get("type") if pred else None
+        )  # {} albo brak pliku: żaden typ nie trafił do output/
+        if written is not None and written != type_id:
+            wrong.append((f"{case}/{pdf_name}", written, type_id, bool(s.get("uncertain"))))
+        elif s.get("uncertain"):
+            unsure_ok += 1
         ref = (
             apply_fixes(case, type_id, json.loads(ref_path.read_text("utf-8")))
             if ref_path
@@ -162,6 +180,14 @@ def report(args: argparse.Namespace, work: Path, items: list) -> int:
 
     print(f"\n== {args.split}{' (oracle)' if args.oracle else ''}: {len(items)} plików, {work}")
     print(f"klasyfikacja: {cls_ok}/{cls_total}")
+    unflagged = sum(1 for w in wrong if not w[3])
+    print(
+        f"błędne oznaczenia (zły typ w output/): {len(wrong)}, w tym bez flagi „niepewny”: "
+        f"{unflagged}; poprawne, ale niepewne: {unsure_ok}"
+    )
+    for doc, written, truth, flagged in wrong:
+        mark = "niepewny" if flagged else "BEZ FLAGI"
+        print(f"  {doc}: zapisano {written}, prawda {truth or 'negatyw'} ({mark})")
     print(f"F1 ścisłe:    {fmt(score.strict)}")
     print(f"F1 UZP-like:  {fmt(score.uzp)}")
     for t, s in sorted(per_type.items()):
@@ -183,6 +209,9 @@ def report(args: argparse.Namespace, work: Path, items: list) -> int:
                     "oracle": args.oracle,
                     "files": len(items),
                     "classification": [cls_ok, cls_total],
+                    "wrong_labels": len(wrong),
+                    "wrong_labels_unflagged": unflagged,
+                    "uncertain_correct": unsure_ok,
                     "f1_strict": score.strict.f1(),
                     "f1_uzp": score.uzp.f1(),
                     "per_type": {t: s.strict.f1() for t, s in per_type.items()},

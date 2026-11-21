@@ -13,7 +13,7 @@ from pathlib import Path
 from . import pipeline
 from .llm.decision import make_clients
 from .models import FileSummary
-from .registry import DEFAULT_CONFIG_DIR, ConfigError, load
+from .registry import DEFAULT_CONFIG_DIR, AppConfig, ConfigError, load
 
 
 def load_dotenv(path: Path) -> None:
@@ -30,16 +30,31 @@ def load_dotenv(path: Path) -> None:
             os.environ[key] = value
 
 
-def _line(s: FileSummary) -> str:
+def _line(s: FileSummary, cfg: AppConfig) -> str:
     target = f"→ output/{s.output}" if s.output else "→ (brak pliku)"
     if s.status == "matched":
         what = f"{s.type} (p={s.confidence:.2f})"
+        if s.uncertain:
+            what = "NIEPEWNY " + what
+            if cfg.decision.uncertain.output == "empty_object":
+                target += " ({})"
     elif s.status == "no_type_match":
         what = "NIE UDAŁO SIĘ DOPASOWAĆ TYPU" + (f" ({s.message})" if s.message else "")
+        if s.uncertain:
+            what = "NIEPEWNY: " + what
         target += " ({})"
     else:
         what = f"BŁĄD: {s.message}"
-    return f"{s.input:<45} → {what:<60} {target}"
+    line = f"{s.input:<45} → {what:<60} {target}"
+    return line + "".join(f"\n{'':<47}powód: {r}" for r in s.uncertain)
+
+
+def _uncertainty_overrides(cfg: AppConfig, output: str | None, disable: bool) -> AppConfig:
+    """Nadpisania z CLI: ``--no-uncertainty`` i ``--uncertain-output`` (README 13)."""
+    u = cfg.decision.uncertain
+    u = u.model_copy(update={"enabled": False}) if disable else u
+    u = u.model_copy(update={"output": output}) if output else u
+    return cfg.model_copy(update={"decision": cfg.decision.model_copy(update={"uncertain": u})})
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -54,6 +69,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-api", action="store_true", help="bez modeli przez API (README 5)")
     ap.add_argument("--oracle-types", type=Path, help="(ewaluacja) JSON {plik: typ|null}")
     ap.add_argument("--strict", action="store_true", help="przerwij przy pierwszym błędzie")
+    ap.add_argument(
+        "--no-uncertainty",
+        action="store_true",
+        help="bez oznaczania niepewności typu (decision.uncertain.enabled: false)",
+    )
+    ap.add_argument(
+        "--uncertain-output",
+        choices=["best_guess", "empty_object"],
+        help="niepewny typ: JSON najlepszego typu z flagą albo {} (domyślnie z config/app.yaml)",
+    )
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args(argv)
 
@@ -68,6 +93,7 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigError as exc:
         print("Błędy konfiguracji:\n  " + "\n  ".join(exc.errors), file=sys.stderr)
         return 2
+    cfg = _uncertainty_overrides(cfg, args.uncertain_output, args.no_uncertainty)
     if not args.input.is_dir():
         print(f"Brak katalogu wejściowego: {args.input}", file=sys.stderr)
         return 2
@@ -82,7 +108,7 @@ def main(argv: list[str] | None = None) -> int:
         trace_root=args.trace,
         type_override=oracle,
         strict=args.strict,
-        on_file=lambda s: print(_line(s), flush=True),
+        on_file=lambda s: print(_line(s, cfg), flush=True),
     )
     if args.trace:
         args.trace.mkdir(parents=True, exist_ok=True)
@@ -98,7 +124,28 @@ def main(argv: list[str] | None = None) -> int:
         f"\nPlików: {len(summary.files)}  rozpoznane: {counts['matched']}  "
         f"bez dopasowania: {counts['no_type_match']}  błędy: {counts['error']}"
     )
+    _report_uncertain(summary.files, cfg, args.trace)
     return 0
+
+
+def _report_uncertain(files: tuple[FileSummary, ...], cfg: AppConfig, trace: Path | None) -> None:
+    """Lista plików do ręcznego sprawdzenia (README 4.3), także w ``traces/niepewne.json``."""
+    if not cfg.decision.uncertain.enabled:
+        print("Oznaczanie niepewności: wyłączone.")
+        return
+    unsure = [s for s in files if s.uncertain]
+    if trace:
+        trace.mkdir(parents=True, exist_ok=True)
+        (trace / "niepewne.json").write_text(
+            json.dumps([asdict(s) for s in unsure], ensure_ascii=False, indent=2) + "\n", "utf-8"
+        )
+    if not unsure:
+        print("Niepewne: 0.")
+        return
+    where = f" (lista: {trace / 'niepewne.json'})" if trace else ""
+    print(f"Niepewne: {len(unsure)}, sprawdź ręcznie{where}:")
+    for s in unsure:
+        print(f"  {s.input}: {s.type or 'brak typu'}; " + "; ".join(s.uncertain))
 
 
 if __name__ == "__main__":
