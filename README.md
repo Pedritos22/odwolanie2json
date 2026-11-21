@@ -356,8 +356,12 @@ Wzorce `regex` powyżej są **przykładem formatu**, nie sprawdzoną regułą.
 ## 7. Kontrakty między modułami
 
 Plik `src/odwolania2json/models.py` jest własnością WP0. Zmiana pól wymaga aktualizacji tej sekcji w tym samym PR.
+Granicę z WP2/WP11 tworzą `Option`, `DecisionClient`, `DecisionUnavailable`, `ClassificationSpec` i `Classification`.
+Elementy dodane w PR `wp0-contracts` (do akceptacji przez WP2) są oznaczone `# NOWE`. Wszystkie nowe pola mają wartości domyślne.
 
 ```python
+NONE_OPTION_ID = "__none__"             # NOWE: opcja „żadna z powyższych”, dodaje ją wywołujący choose()
+
 @dataclass(frozen=True)
 class Page:
     index: int                          # 0-indeksowane
@@ -375,11 +379,48 @@ class Document:
     flags: frozenset[str]               # OCR, PUSTY_TEKST, NIEZNANY_FORMAT, ...
 
 @dataclass(frozen=True)
+class ClassificationSpec:               # NOWE: blok `classification` z YAML-a typu (6.1)
+    description: str
+    not_this: str | None = None
+    keywords: tuple[str, ...] = ()
+
+@dataclass(frozen=True)
 class Classification:
     type_id: str | None                 # None = negatyw
     confidence: float
-    scores: dict[str, float]            # type_id (i "none") → prawdopodobieństwo
-    method: str
+    scores: dict[str, float]            # type_id (i NONE_OPTION_ID) → prawdopodobieństwo
+    method: str                         # np. basal | keywords | oracle
+    rationale: str | None = None        # NOWE: uzasadnienie (sekcja 5, komunikat 4.3)
+
+@dataclass(frozen=True)
+class Option:                           # NOWE
+    id: str                             # "1", "osoba_prawna", NONE_OPTION_ID
+    label: str
+    description: str = ""               # trafia do modelu decyzyjnego
+    keywords: tuple[str, ...] = ()      # tylko dla zastępczego klienta słów kluczowych
+
+class DecisionUnavailable(Exception): ...   # NOWE: sieć/timeout/brak klucza → fallback na słowa kluczowe
+
+class DecisionClient(Protocol):         # NOWE
+    name: str                           # do śladu i run.json, np. "basal-4.5B@<wersja>"
+    def choose(self, text: str, question: str, options: Sequence[Option]) -> dict[str, float]: ...
+
+@dataclass(frozen=True)
+class LLMResponse:                      # NOWE
+    data: dict[str, Any]
+    usage: dict[str, int]
+    cached: bool
+
+class LLMUnavailable(Exception): ...    # NOWE
+
+class LLMClient(Protocol):              # NOWE (WP3, dostawca: ADR-1)
+    name: str
+    def complete_json(self, system: str, user: str, schema: dict | None = None) -> LLMResponse: ...
+
+@dataclass(frozen=True)
+class Clients:                          # NOWE: zależności budowane z configu
+    decision: DecisionClient
+    llm: LLMClient | None = None        # None = tryb bez API
 
 @dataclass(frozen=True)
 class Candidate:
@@ -387,8 +428,11 @@ class Candidate:
     raw: str | None                     # fragment przed normalizacją
     method: str                         # regex | llm | choice | derived
     page: int | None
-    valid: bool
+    valid: bool                         # twarda walidacja formatu; sumy kontrolne tylko w notes
     notes: tuple[str, ...]
+    confidence: float | None = None     # NOWE: prawdopodobieństwo z `choice`
+    instance: str | None = None         # NOWE: instancja segmentu (pola rozstrzygane razem)
+    span: tuple[int, int] | None = None # NOWE: offsety w tekście strony (ślad, GUI)
 
 @dataclass(frozen=True)
 class FieldResult:
@@ -403,21 +447,47 @@ class DocumentResult:
     status: Literal["matched", "no_type_match", "error"]   # 4.3
     classification: Classification | None                  # None tylko przy błędzie przed klasyfikacją
     fields: tuple[FieldResult, ...]
-    output: dict | None                 # None → brak pliku JSON (negatyw/błąd), chyba że negative_output ≠ none
+    output: dict | None                 # None → writer stosuje negative_output (4.2)
     errors: tuple[str, ...]
+
+@dataclass(frozen=True)
+class FileSummary:                      # NOWE: wiersz run_summary.json i stdout (4.3)
+    input: str
+    status: Literal["matched", "no_type_match", "error"]
+    type: str | None
+    confidence: float | None
+    output: str | None
+    message: str | None = None
+
+@dataclass(frozen=True)
+class RunSummary:                       # NOWE
+    files: tuple[FileSummary, ...]
 ```
 
 Interfejsy (każdy moduł testowalny osobno):
 
 ```python
 ingest.load(path: Path, input_root: Path, cfg: AppConfig) -> Document
-classify.classify(doc: Document, registry: Registry, cfg: AppConfig) -> Classification
-extract.extract(doc: Document, doctype: DocType, cfg: AppConfig) -> dict[str, list[Candidate]]
+classify.classify(doc: Document, registry: Registry, cfg: AppConfig, decision: DecisionClient) -> Classification  # NOWE: decision (propozycja, decyduje WP2)
+extract.extract(doc: Document, doctype: DocType, cfg: AppConfig, clients: Clients) -> dict[str, list[Candidate]]  # NOWE: clients
 normalize.resolve(candidates: dict[str, list[Candidate]], doctype: DocType, doc: Document) -> list[FieldResult]
 assemble.build(doctype: DocType, fields: list[FieldResult]) -> dict
-writer.write(result: DocumentResult, output_root: Path, trace_root: Path | None, cfg: AppConfig) -> Path
-pipeline.run(input_root: Path, output_root: Path, cfg: AppConfig) -> RunSummary   # → stdout + traces/run_summary.json (4.3)
+writer.write(result: DocumentResult, output_root: Path, trace_root: Path | None, cfg: AppConfig) -> Path | None  # NOWE: None, gdy nic nie zapisano
+llm.decision.make_clients(cfg: AppConfig) -> Clients                       # NOWE (WP3)
+pipeline.run(input_root: Path, output_root: Path, cfg: AppConfig, *,
+             type_override: Mapping[Path, str | None] | None = None) -> RunSummary  # NOWE: tryb oracle; → stdout + traces/run_summary.json (4.3)
 ```
+
+**Kontrakt `DecisionClient.choose`** (używają go klasyfikacja WP2 i pola `choice`):
+- `text` to fragment dokumentu (segment, okno stron) przygotowany przez wywołującego, **bez nazwy i ścieżki pliku** (Z1).
+- `options`: co najmniej dwie, z unikalnymi `id`. Opcję `NONE_OPTION_ID` dodaje wywołujący: klasyfikacja zawsze, pola `choice` przy `allow_none`.
+- Wynik to `{option.id: p}` dla wszystkich opcji, `p ≥ 0`, suma 1. Niepewność wyraża się rozkładem, nie wyjątkiem.
+- Błąd transportu, timeout albo brak klucza zgłasza `DecisionUnavailable`. Pipeline przechodzi wtedy na `KeywordDecisionClient` (tryb bez API, sekcja 5).
+- Implementacje: `llm/basal_client.py` (WP2) oraz zastępcze `KeywordDecisionClient` i `LLMDecisionClient` w `llm/decision.py` (WP3). Wybór w `config/app.yaml`: `decision.backend: keywords | llm | basal`. Pola pod `decision.basal` definiuje WP2.
+
+**Rejestr typów** (`registry.py`, WP0): `Registry.types: dict[str, DocType]`, `DocType.id`, `DocType.label`, `DocType.classification: ClassificationSpec`. Klasyfikator bierze listę typów wyłącznie z rejestru, więc nowy YAML od razu staje się nową opcją (sekcja 6).
+
+**Tryb oracle** (tylko ewaluacja): `type_override` mapuje `rel_path` na `type_id` albo `None` (negatyw). Klasyfikacja jest wtedy pomijana, a wynik to `Classification(method="oracle", confidence=1.0)`. CLI: flaga deweloperska `--oracle-types FILE`. Dzięki temu F1 ekstrakcji mierzymy niezależnie od klasyfikatora (8.2).
 
 ## 8. Ewaluacja
 
