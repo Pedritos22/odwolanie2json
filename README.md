@@ -34,7 +34,7 @@ Wyjście: folder `output/` o **tej samej strukturze**, w którym **każdy rozpoz
 Dla każdego pliku:
 1. rozpoznaj typ: `odwolanie` | `pelnomocnictwo` | `przelew` | **brak dopasowania** (dokument spoza tych klas, „negatyw”),
 2. dla trzech klas wyciągnij dane zgodnie ze schematem z `oczekiwane-json/` i zapisz JSON **ściśle zgodny z formatem**,
-3. dla negatywu zgłoś na etapie klasyfikacji **„nie udało się dopasować typu”** i **nie zapisuj JSON-a** (ustalenie z organizatorami, sekcja 11.1, Q1).
+3. dla negatywu zgłoś na etapie klasyfikacji **„nie udało się dopasować typu”** i zapisz **pusty JSON `{}`** o nazwie pliku (ustalenie z organizatorami, sekcja 11.1, Q1).
 
 **Ocena:**
 
@@ -58,7 +58,7 @@ Każdy merge do `main` musi zachowywać wszystkie poniższe punkty.
 - [ ] **Żadnego modelu nie instalujemy lokalnie.** Wszystkie modele (LLM, Basal) działają **przez API**: usługodawca i serwer w UE/EOG, endpoint **publicznie dostępny z internetu**. Klucz API dostarczamy razem z rozwiązaniem (jak, nie wyciekając go: Q6).
 - [ ] Foldery `input/` i `output/` w katalogu głównym repo. `output/` odwzorowuje drzewo `input/`.
 - [ ] **Nazwa JSON = nazwa pliku wejściowego** ze zmienionym rozszerzeniem (sekcja 4.1).
-- [ ] Negatyw: komunikat „nie udało się dopasować typu”, **bez pliku JSON** (Q1).
+- [ ] Negatyw: komunikat „nie udało się dopasować typu” i **plik JSON z `{}`** (Q1, ADR-6).
 - [ ] JSON **ściśle zgodny z formatem** schematu: klucze, zagnieżdżenie, typy (sekcja 4.2).
 - [ ] **CLI z instrukcją** (wymagane) oraz wrapper `start.bat` (Windows) i `start.sh`.
 - [ ] **Nie wymyślamy danych.** Brak informacji w dokumencie daje `null` tam, gdzie schemat to dopuszcza.
@@ -210,7 +210,7 @@ Dla id 6 poprawny jest zapis z „/” (UZP, Discord 2026-11-21 13:43). W `dane/
 - Plik **bez rozszerzenia** (losowa nazwa): `x7f2a9k` → `x7f2a9k.json`.
 - Kolizja (`x.pdf` i `x.PDF`, albo `x` i `x.pdf` w jednym folderze): pierwszy plik w kolejności sortowania dostaje `x.json`, kolejne `<pełna nazwa>.json`, plus ostrzeżenie w logu.
 - Przetwarzamy rekurencyjnie każdą głębokość drzewa. Pomijamy pliki ukryte (`.DS_Store`, `Thumbs.db`).
-- **Format pliku rozpoznajemy po zawartości (magic bytes), nie po rozszerzeniu.** Obsługujemy PDF (z tekstem i skan) oraz obrazy (PNG/JPG/TIFF, przez OCR). Nierozpoznany format traktujemy jak negatyw: brak JSON-a, status `no_type_match` w podsumowaniu (4.3).
+- **Format pliku rozpoznajemy po zawartości (magic bytes), nie po rozszerzeniu.** Obsługujemy PDF (z tekstem i skan) oraz obrazy (PNG/JPG/TIFF, przez OCR). Nierozpoznany format traktujemy jak negatyw: JSON `{}`, status `no_type_match` w podsumowaniu (4.3).
 
 ### 4.2 Treść JSON
 
@@ -218,7 +218,7 @@ Dla id 6 poprawny jest zapis z „/” (UZP, Discord 2026-11-21 13:43). W `dane/
 - **Klucze i ich kolejność dokładnie jak w schemacie**, łącznie z `przez-pelnomocnika` (myślnik) i zagnieżdżeniem `mocodawca[].data`.
 - Zawsze pełna struktura schematu. Brak wartości to `null`, a nie pominięty klucz.
 - Typy jak w `dane/`: daty jako `"YYYY-MM-DD"`, `kwota` jako float, identyfikatory (KRS/NIP/REGON/PESEL/rachunki) jako **string** z zerami wiodącymi, flagi jako int.
-- Negatyw albo błąd przetwarzania: **brak pliku JSON** (Q1). README organizatora mówi o „pustym pliku .json”, a nowsze ustalenie z organizatorami o braku JSON-a. Dlatego `config/app.yaml` ma przełącznik `negative_output: none | empty_file | empty_object`, domyślnie `none`.
+- **Każdy plik wejściowy dostaje JSON** (Q1, ADR-6). Negatyw (`no_type_match`) i błąd przed klasyfikacją dają **`{}`**. Błąd w trakcie ekstrakcji rozpoznanego typu daje pełną strukturę z `null` (status `error`). `config/app.yaml` ma przełącznik `negative_output: empty_object | empty_file | none`, domyślnie `empty_object`.
 - `output/` zawiera **wyłącznie** pliki JSON wyniku. Ślady, logi i raporty idą gdzie indziej (`traces/`, `reports/`).
 
 ### 4.3 Komunikat o typie (dla każdego pliku)
@@ -228,8 +228,8 @@ Organizatorzy oczekują, że już na etapie określania typu dostaną odpowiedź
 - **stdout CLI**, po jednej linii na plik:
   ```
   case1/x7f2a9k   → odwolanie (p=0.98)                                 → output/case1/x7f2a9k.json
-  case1/a81c.pdf  → NIE UDAŁO SIĘ DOPASOWAĆ TYPU (najbliżej: przelew, p=0.21)
-  case1/zly.pdf   → BŁĄD: <opis> (szczegóły: traces/case1/zly.pdf.trace.json)
+  case1/a81c.pdf  → NIE UDAŁO SIĘ DOPASOWAĆ TYPU (najbliżej: przelew, p=0.21) → output/case1/a81c.json ({})
+  case1/zly.pdf   → BŁĄD: <opis> (szczegóły: traces/case1/zly.pdf.trace.json) → output/case1/zly.json
   ```
 - **`traces/run_summary.json`**: lista plików z polami `input`, `status` (`matched` | `no_type_match` | `error`), `type`, `confidence`, `output`,
 - **GUI**: wyraźny komunikat przy pliku.
@@ -256,7 +256,7 @@ plik ──► [1] ingest ──► [2] classify ──► [3] extract ──►
 
 To podstawa transparentności (premiowana) i GUI z widokiem obok siebie.
 
-**Odporność:** błąd jednego pliku nie zatrzymuje przebiegu. Plik nie dostaje JSON-a (status `error`), błąd trafia do śladu, logu i `run_summary.json`, a proces kończy się kodem 0. W trybie deweloperskim `--strict` przerywa przy pierwszym błędzie.
+**Odporność:** błąd jednego pliku nie zatrzymuje przebiegu. Plik dostaje JSON według 4.2 (status `error`), błąd trafia do śladu, logu i `run_summary.json`, a proces kończy się kodem 0. W trybie deweloperskim `--strict` przerywa przy pierwszym błędzie.
 
 **Tryb bez API:** gdy endpoint modelu jest niedostępny, pipeline działa dalej na `regex` i `derived` (klasyfikacja na słowach kluczowych). Wynik jest gorszy, ale niepusty. Testowane w CI.
 
@@ -531,7 +531,7 @@ Spłaszczamy JSON do liści (`Zamawiajacy[1].nip`). Elementy list parujemy optym
 - **TP**: przewidziany liść ≠ `null` i równy referencji.
 - **FP**: przewidziany ≠ `null` i (referencja `null` albo inna wartość).
 - **FN**: referencja ≠ `null` i (przewidziany `null` albo inna wartość).
-- Zła wartość liczy się jako FP i FN jednocześnie. Negatyw, dla którego zapisaliśmy JSON: wszystkie jego liście są FP. Dokument z referencją, dla którego nie zapisaliśmy JSON-a: wszystkie liście referencji są FN.
+- Zła wartość liczy się jako FP i FN jednocześnie. Negatyw: oczekiwany jest `{}`, więc każdy liść w jego JSON-ie to FP. Dokument z referencją, dla którego nie ma JSON-a albo jest `{}`: wszystkie liście referencji są FN.
 - Plik JSON, który się nie parsuje albo ma inny zestaw kluczy niż schemat, liczymy jak brak JSON-a (same FN). To nasz odpowiednik wymogu „ściśle zgodny z formatem”. Osobny test WP7 sprawdza strukturę każdego zapisanego pliku.
 - Wynik główny: **micro-F1** po wszystkich liściach. Dodatkowo, aż do pełnego wyjaśnienia Q2: F1 z `null == null` liczonym jako TP oraz F1 łagodne (scalone białe znaki, bez rozróżniania wielkości liter). Do tego F1 „UZP-like”: pola „długi string” z Q2 porównywane po podobieństwie tekstu (próg 0.9, w raporcie też 0.8 i 0.95), a pozostałe ściśle.
 
@@ -565,7 +565,7 @@ Jeden agent albo osoba bierze jeden WP. Kolumna „Właściciel”: „Kris” =
 |---|---|---|---|---|---|
 | **WP0** szkielet i kontrakty | my | pakiet, `models.py`, ładowanie i walidacja configu (`registry.py`), `pipeline.py` na zaślepkach, `.gitignore`, `.env.example`, `requirements.txt`, test strażnik „brak nazw typów w `src/`” | `src/odwolania2json/{models,registry,pipeline,assemble,writer}.py`, `config/app.yaml`, `requirements.txt`, `pyproject.toml` | — | `python -m odwolania2json --input input --output output` przechodzi na zaślepkach. Zapisuje poprawne nazwy plików (4.1) i pełne struktury z `null` |
 | **WP1** ingest i OCR | do ustalenia | magic bytes, tekst per strona, OCR (ADR-2), flagi, `sha256` | `src/odwolania2json/ingest/` | WP0 | 100% PDF-ów z `dane/` ma tekst. Plik bez rozszerzenia i obraz są obsłużone. Brak OCR nie psuje instalacji ani przebiegu. Skan z szablonu daje czytelny tekst PL (niski priorytet) |
-| **WP2** klasyfikacja | Kris | cechy z configu, `basal_client`, opcja „żaden”, progi | `src/odwolania2json/classify/`, `src/odwolania2json/llm/basal_client.py` | WP0, WP1 | 100% na `dev`+`holdout` przy losowych nazwach, negatyw z szablonu daje „nie udało się dopasować typu” bez JSON-a, komunikaty z 4.3, raport `neg` |
+| **WP2** klasyfikacja | Kris | cechy z configu, `basal_client`, opcja „żaden”, progi | `src/odwolania2json/classify/`, `src/odwolania2json/llm/basal_client.py` | WP0, WP1 | 100% na `dev`+`holdout` przy losowych nazwach, negatyw z szablonu daje „nie udało się dopasować typu” i `{}`, komunikaty z 4.3, raport `neg` |
 | **WP3** silnik ekstrakcji | my | generyczne metody `regex`/`llm`/`choice`/`derived`, grupy list, `llm_client`, prompty | `src/odwolania2json/extract/`, `src/odwolania2json/llm/llm_client.py` | WP0, WP1 | działa dla dowolnego YAML-a z sekcji 6, testy na sztucznym typie spoza domeny |
 | **WP4** konfiguracja: odwołanie | my | `config/document_types/odwolanie.yaml`, `config/dictionaries/czynnosc_powod.yaml` | te pliki | WP3, WP6 | F1 per pole w raporcie. Brak pola z F1 < 0.9 na `dev` bez opisu przyczyny w PR |
 | **WP5** konfiguracja: pełnomocnictwo i przelew | my | `config/document_types/{pelnomocnictwo,przelew}.yaml` | te pliki | WP3, WP6 | jak WP4 |
@@ -612,7 +612,7 @@ Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP
 
 | # | Pytanie | Dlaczego ważne | Odpowiedź / założenie robocze |
 |---|---|---|---|
-| Q1 | Co zwracać dla negatywu? | parser organizatora | **Odpowiedź (2026-11-21):** na etapie typu komunikat „nie udało się dopasować typu”, **JSON-a nie zwracamy**. To sprzeczne z README organizatora („pusty plik .json”), więc zostaje przełącznik `negative_output` (domyślnie `none`). Warto potwierdzić na piśmie |
+| Q1 | Co zwracać dla negatywu? | parser organizatora | **Odpowiedź (2026-11-21, Discord UZP 13:27, zastępuje ustalenie ustne z rana):** komunikat „nie udało się dopasować typu” i **pusty JSON z nazwą oryginalnego pliku**. Przyjmujemy `{}` (ADR-6) |
 | Q2 | Jak liczone jest F1: per pole czy per dokument? Jak porównują wartości, `null == null` i kolejność list? | strategia `null` i normalizacji | **Częściowo (2026-11-21):** FAQ odsyła do ogólnej definicji F1 (FlowHunt), a JSON ma być „ściśle zgodny z formatem”. Sposób porównywania pól, list i `null` nie jest opisany, więc zostaje surowa metryka z 8.3. **Discord UZP (13:26):** listy są dopasowywane po treści. Osobną kategorią są pola „długi string”: nazwa kancelarii pełnomocnika, tytuł przelewu, nazwy Odwołującego i Zamawiającego oraz tytuł zamówienia (prawdopodobnie porównywane z tolerancją, 8.3) |
 | Q3 | Co oznacza `czynnosc_powod_id = 12`? | brak w danych, schemat mówi 1–12 | **Odpowiedź (2026-11-21):** 12 = „Projektowane postanowienia umowy” (`oczekiwane-json/czynnosc_powod_id_dict.md`). W treningu nie występuje, ale jest pełnoprawną opcją |
 | Q4 | `pesel`: string (jak w `dane/`) czy int (jak w `oczekiwane-json/`)? | JSON ma być „ściśle zgodny z formatem”, a dwa wzorce formatu różnią się typem | string (tak generuje go generator danych, a test jest z tego samego źródła) |
@@ -623,7 +623,7 @@ Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP
 | Q9 | Jakie są dane testowe: prawdziwe czy syntetyczne, skany, rodzaje negatywów? | WP10, ADR-2 | **Częściowo (2026-11-21):** syntetyczne, wygenerowane na podstawie prawdziwych spraw, **bez skanów bez warstwy tekstowej**. Nieznane: rodzaje negatywów |
 | Q10 | Czy „pierwszy zarzut” w opisie `czynnosc_powod_id` to zaskarżona czynność (zdanie „Zamawiający w dniu …”), czy treść nagłówka „Zarzut nr 1”? | w `dane/` etykieta zgadza się z czynnością, a nie z nagłówkiem (3.4) | robocze: zaskarżona czynność, jak w `dane/` |
 
-**Dla ludzi z zespołu:** FAQ mówi, że wgląd w dane testowe jest możliwy na stoisku UZP. Zostały do wyjaśnienia Q3, Q4, Q5, Q8 i rodzaje negatywów z Q9. Q1 warto potwierdzić na piśmie, bo stoi w sprzeczności z README organizatora.
+**Dla ludzi z zespołu:** FAQ mówi, że wgląd w dane testowe jest możliwy na stoisku UZP. Zostały do wyjaśnienia Q4, Q5, Q8, Q10 i rodzaje negatywów na teście (Q9).
 
 ### 11.2 Decyzje zespołu (ADR)
 
@@ -632,8 +632,9 @@ Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP
 | ADR-1 | Generatywny LLM i dostawca | **otwarte** | open-weight, API z serwerem w UE/EOG, możliwie mały. Wpis musi zawierać: model, liczbę parametrów, dostawcę, region serwera, licencję, koszt na dokument i F1. Kandydatów (np. modele open-weight u Mistral AI, Scaleway, OVHcloud; polskie Bielik i PLLuM) trzeba **zweryfikować**: aktualna oferta, lokalizacja serwerów, licencja |
 | ADR-2 | Silnik OCR | **otwarte, niski priorytet** | test nie ma skanów (Q9), a u organizatora nic nie instalujemy (Q7). Rekomendacja: OCR jako zależność opcjonalna, czyli Tesseract (`pol`), jeśli jest w systemie, albo model wizyjny open-weight przez nasz endpoint. Brak OCR nie może psuć instalacji ani przebiegu: plik bez tekstu dostaje wtedy status `error` z jasnym komunikatem |
 | ADR-3 | Basal: czy i gdzie | **otwarte (hosting rozstrzygnięty)** | pasuje do pól decyzyjnych i klasyfikacji, mały model daje punkty. Hosting **tylko** jako nasz publiczny endpoint w UE (`docker/basal/`, WP11), nie lokalnie (Q7). Zostaje do zmierzenia F1 decyzji w porównaniu z tym samym zadaniem w LLM z ADR-1 i koszt utrzymania endpointu |
-| ADR-4 | Wynik dla negatywu | **przyjęte (2026-11-21)** | brak JSON-a (`negative_output: none`) i komunikat z 4.3. Przełącznik zostaje na wypadek, gdyby organizator jednak oczekiwał pustego pliku (Q1) |
+| ADR-4 | Wynik dla negatywu | **zastąpione przez ADR-6** | było: brak JSON-a (`negative_output: none`) |
 | ADR-5 | Rezygnacja z selekcji „po wzmiankach” | **przyjęte (2026-11-21)** | sekcja 14 |
+| ADR-6 | Wynik dla negatywu (zastępuje ADR-4) | **przyjęte (2026-11-21)** | JSON `{}` o nazwie pliku wejściowego i komunikat z 4.3 (`negative_output: empty_object`). Powód: korekta organizatora (Q1). Odrzucone: brak pliku (wcześniejsze ustalenie), plik 0 B (nie da się go sparsować) |
 
 ## 12. Struktura repozytorium
 
@@ -699,7 +700,7 @@ python -m eval.run --split holdout --randomize-names
 - **Kontrodwołanie nie jest osobną klasą.** Zadanie go nie definiuje.
 - **Nie budujemy systemu obsługi spraw KIO** (FAQ). Prototyp PDF → JSON.
 - **Nie instalujemy żadnego modelu na maszynie organizatora** (Q7). Wszystko przez publiczne API w UE.
-- **Nie zapisujemy JSON-a dla negatywu** (Q1). Zamiast tego komunikat „nie udało się dopasować typu”.
+- **Nie wyciągamy danych z negatywu**, nawet jeśli ma pola z tej samej dziedziny (TED, BZP, postanowienie KIO). Negatyw dostaje `{}` (ADR-6).
 - **Ocena merytoryczna i terminy** (np. czy odwołanie wniesiono w terminie) są poza zakresem.
 
 ## 15. Źródła
@@ -708,6 +709,6 @@ python -m eval.run --split holdout --randomize-names
   - opis i wymagania: `README.md`; schematy: `oczekiwane-json/`; dane: `dane/`; szablon: `szablon-aplikacja/`
 - FAQ Odwołania2JSON v1.0 (od organizatora). Najważniejsze punkty są w sekcjach 1, 2 i 11 tego pliku.
 - Definicja F1, do której odsyła FAQ: https://www.flowhunt.io/pl/slownik/f1-score/
-- Ustalenia ustne z organizatorami (2026-11-21): sekcja 11.1 (Q1, Q2, Q7, Q9).
+- Ustalenia z organizatorami (2026-11-21, ustnie i na Discordzie): sekcja 11.1 (Q1, Q2, Q3, Q7, Q9) oraz 3.5.
 - Basal: https://github.com/rkinas/basal, karta modelu: https://huggingface.co/Remek/basal-1.0-4.5B. API i dostępne typy pytań weryfikujemy dla przypiętej wersji.
 - F1: https://en.wikipedia.org/wiki/F-score
