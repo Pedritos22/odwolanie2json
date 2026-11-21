@@ -115,3 +115,11 @@ def test_account_keeps_country_prefix_only_when_document_has_it():
     assert account_as_written(without, "60101010100081362231000000") == (
         "60101010100081362231000000"
     )
+
+
+def test_nearest_label_decides_the_identifier_type():
+    index = TextIndex("Strona A\nKRS: 0000123456, NIP: 9992844065\nNIP: brak, KRS: 0000777777\n")
+    assert labelled(index, "krs", "0000123456")
+    assert not labelled(index, "krs", "9992844065")  # najbliżej przed NIP-em stoi „NIP”
+    assert not labelled(index, "nip", "0000777777")  # „NIP: brak, KRS: …”
+    assert labelled(TextIndex("NIP: 526 - 10 - 40 - 828"), "nip", "5261040828")

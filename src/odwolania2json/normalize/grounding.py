@@ -21,13 +21,14 @@ _NUMBER_SPAN = re.compile(r"(?:PL)?\d[\d  \-./\n]*\d|\d")  # numer bywa złaman
 
 DIGIT_TYPES = frozenset({"nip", "regon", "krs", "pesel", "account_number"})
 UNGROUNDED_TYPES = frozenset({"int", "enum"})  # decyzje, nie cytaty
-# numer identyfikacyjny stoi przy swojej etykiecie („KRS: …”, „NIP …”). Bez tego LLM wpisuje NIP
-# w pole KRS, gdy podmiot nie ma KRS. Na referencjach dane/, skany i web etykieta jest w 60
-# znakach przed wartością w 553/553 przypadkach.
-ID_LABELS = {
-    t: re.compile(rf"\b{t.upper()}\b", re.IGNORECASE) for t in ("nip", "regon", "krs", "pesel")
-}
+# numer identyfikacyjny stoi przy swojej etykiecie („KRS: …”, „NIP …”): najbliższa etykieta numeru
+# przed wartością (w 60 znakach) musi być jej typu. Bez tego LLM wpisuje NIP w pole KRS, gdy podmiot
+# nie ma KRS, także w układzie „KRS: …, NIP: …” innej strony. Na referencjach dane/, skany i web
+# warunek spełnia każda wartość obecna w tekście (README 6.2).
+ID_TYPES = frozenset({"nip", "regon", "krs", "pesel"})
+_ID_LABEL = re.compile(r"\b(NIP|REGON|KRS|PESEL)\b", re.IGNORECASE)
 LABEL_WINDOW = 60
+_SEP = r"[\s\-./]{0,4}"  # między cyframi: spacja, myślnik, kropka, koniec linii z wcięciem
 
 
 def _fold(text: str) -> str:
@@ -94,20 +95,20 @@ class TextIndex:
 
 
 def labelled(index: TextIndex, value_type: str, value: Any) -> bool:
-    """Czy numer identyfikacyjny występuje w tekście z etykietą swojego typu tuż przed sobą.
+    """Czy numer identyfikacyjny występuje w tekście z etykietą swojego typu jako najbliższą przed sobą.
 
-    Typy bez etykiety (``ID_LABELS``) zawsze przechodzą. Cyfry mogą być rozdzielone spacją,
-    myślnikiem, kropką albo końcem linii („999-295-65-50”).
+    Typy spoza ``ID_TYPES`` zawsze przechodzą. Cyfry mogą być rozdzielone spacją, myślnikiem,
+    kropką albo końcem linii („999-295-65-50”, „526 - 10 - 40 - 828”).
     """
-    label = ID_LABELS.get(value_type)
     d = digits(str(value)) if value is not None else ""
-    if label is None or not d:
+    if value_type not in ID_TYPES or not d:
         return True
-    number = re.compile(r"(?<!\d)" + r"[\s\-./]{0,2}".join(d) + r"(?!\d)")
-    return any(
-        label.search(index.raw, max(0, m.start() - LABEL_WINDOW), m.start())
-        for m in number.finditer(index.raw)
-    )
+    number = re.compile(r"(?<!\d)" + _SEP.join(d) + r"(?!\d)")
+    for m in number.finditer(index.raw):
+        labels = list(_ID_LABEL.finditer(index.raw, max(0, m.start() - LABEL_WINDOW), m.start()))
+        if labels and labels[-1].group(1).lower() == value_type:
+            return True
+    return False
 
 
 def account_as_written(index: TextIndex, value: str) -> str:
@@ -119,7 +120,7 @@ def account_as_written(index: TextIndex, value: str) -> str:
     d = digits(value)
     if not d:
         return value
-    number = re.compile(r"(?<![A-Za-z\d])PL\s{0,2}" + r"\s{0,2}".join(d) + r"(?!\d)")
+    number = re.compile(r"(?<![A-Za-z\d])PL\s{0,3}" + r"\s{0,3}".join(d) + r"(?!\d)")
     return f"PL{d}" if number.search(index.raw) else d
 
 
