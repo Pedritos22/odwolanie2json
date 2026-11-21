@@ -40,15 +40,30 @@ fields:
   - path: OdwolanieKIO.czynnosc_dzien
     type: date
     description: >
-      Data czynności zamawiającego zaskarżonej pierwszym zarzutem (data uruchamiająca bieg terminu).
-      Zwykle w zdaniu opisującym zaskarżoną czynność. Null, gdy brak wiarygodnej daty.
+      Data czynności (albo zaniechania) zamawiającego, której dotyczy pierwszy zarzut odwołania:
+      zwykle w zdaniu 'Zamawiający w dniu …' albo przy opisie zaskarżonej czynności. Null, gdy
+      w tekście nie ma takiej daty. Nie data pisma ani data ogłoszenia, jeśli nie o nie chodzi.
   - path: OdwolanieKIO.czynnosc_powod_id
     type: int
     nullable: false
     dictionary: czynnosc_powod
     description: >
-      Rodzaj czynności zamawiającego zaskarżonej pierwszym zarzutem. W danych treningowych wynika
-      ze zdania o zaskarżonej czynności, a nie z nagłówka 'Zarzut nr 1' (README 3.4, Q10).
+      Rodzaj czynności lub zaniechania zamawiającego, którego dotyczy PIERWSZY zarzut odwołania.
+      Gdy odwołanie ma ponumerowane zarzuty ('Zarzut nr 1', '1) …'), decyduje treść pierwszego
+      zarzutu, np. zarzut zaniechania odrzucenia oferty to 7, nawet jeśli zaskarżono wybór oferty.
+      Gdy zarzuty nie są ponumerowane, decyduje zdanie o zaskarżonej czynności ('Zamawiający w dniu …').
+    methods:
+      # osobna decyzja na fragmencie: pierwszy zarzut, zaskarżona czynność, zdanie „Zamawiający w dniu”
+      - choice:
+          question: >
+            Którą czynność albo zaniechanie zamawiającego kwestionuje PIERWSZY zarzut odwołania?
+            Gdy zarzuty są ponumerowane, decyduje treść pierwszego zarzutu (np. zarzut zaniechania
+            odrzucenia oferty to zaniechanie odrzucenia, nawet jeśli zaskarżono wybór oferty).
+            Gdy nie są, decyduje opis zaskarżonej czynności.
+          context:
+            regex: '(?s)(?:Zarzut\s+(?:nr\s*)?1\b.{0,600}|odwołanie\s+od\s+(?:czynności|zaniechania).{0,500}?(?:\.\s|\n\n)|Zamawiający\s+w\s+dniu.{0,300}?\.(?:\s|$)|zarzuca(?:m|my)?\s+Zamawiającemu.{0,600})'
+          allow_none: false
+          min_confidence: 0.0
   - path: OdwolanieKIO.czynnosc_opis
     type: string
     nullable: false
