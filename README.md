@@ -476,7 +476,7 @@ Każda reguła ma przypadek negatywny w `tests/test_registry.py`.
 ## 7. Kontrakty między modułami
 
 Plik `src/odwolania2json/models.py` jest własnością WP0. Zmiana pól wymaga aktualizacji tej sekcji w tym samym PR.
-Granicę z WP2/WP11 tworzą `Option`, `DecisionClient`, `DecisionUnavailable`, `ClassificationSpec` i `Classification`.
+Granicę z WP2/WP11 tworzą `Option`, `DecisionClient`, `DecisionUnavailable`, `ClassificationSpec` i `Classification`. Granicę między ingestem a endpointem OCR (WP1/WP11) tworzą `OCRClient`, `OCRResult` i `OCRUnavailable`.
 Elementy dodane w PR `wp0-contracts` (do akceptacji przez WP2) są oznaczone `# NOWE`. Wszystkie nowe pola mają wartości domyślne.
 
 ```python
@@ -487,7 +487,8 @@ class Page:
     index: int                          # 0-indeksowane
     text: str
     source: Literal["text_layer", "ocr"]
-    ocr_confidence: float | None
+    ocr_confidence: float | None        # exp(średni logprob) z endpointu OCR (5.2)
+    flags: frozenset[str] = frozenset() # NOWE (WP1): OCR_PETLA, OCR_OBROT_180, OCR_NIEDOSTEPNY, ...
 
 @dataclass(frozen=True)
 class Document:
@@ -497,6 +498,19 @@ class Document:
     mime: str                           # z magic bytes
     pages: list[Page]
     flags: frozenset[str]               # OCR, PUSTY_TEKST, NIEZNANY_FORMAT, ...
+
+@dataclass(frozen=True)
+class OCRResult:                        # NOWE (WP1, ADR-2)
+    text: str                           # zwykły tekst po konwersji z Markdownu (5.2)
+    confidence: float | None            # None, gdy endpoint nie zwraca logprobs
+    finish_reason: str | None           # "length" zwykle znaczy pętlę modelu
+    cached: bool
+
+class OCRUnavailable(Exception): ...    # NOWE (WP1): strona dostaje pusty tekst i flagę OCR_NIEDOSTEPNY
+
+class OCRClient(Protocol):              # NOWE (WP1)
+    name: str                           # model i rewizja z config/app.yaml
+    def recognize(self, image_png: bytes) -> OCRResult: ...
 
 @dataclass(frozen=True)
 class ClassificationSpec:               # NOWE: blok `classification` z YAML-a typu (6.1)
@@ -587,7 +601,9 @@ class RunSummary:                       # NOWE
 Interfejsy (każdy moduł testowalny osobno):
 
 ```python
-ingest.load(path: Path, input_root: Path, cfg: AppConfig) -> Document
+ingest.load(path: Path, input_root: Path, cfg: AppConfig,
+            ocr: OCRClient | None = None) -> Document                      # NOWE (WP1): ocr; None = bez OCR
+llm.ocr_client.make_ocr_client(cfg: AppConfig) -> OCRClient | None         # NOWE (WP1): None, gdy ocr.enabled = false
 classify.classify(doc: Document, registry: Registry, cfg: AppConfig, decision: DecisionClient) -> Classification  # NOWE: decision (propozycja, decyduje WP2)
 extract.extract(doc: Document, doctype: DocType, cfg: AppConfig, clients: Clients) -> dict[str, list[Candidate]]  # NOWE: clients
 normalize.resolve(candidates: dict[str, list[Candidate]], doctype: DocType, doc: Document) -> list[FieldResult]
