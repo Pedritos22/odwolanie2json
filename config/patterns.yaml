@@ -7,3 +7,13 @@ macros:
   MIEJSCOWOSC: '[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+(?:[ -][A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+)?'
   # data słowna albo cyfrowa: „3 września 2026”, „03.09.2026”, „2026-09-03”
   DATA: '(?:\d{1,2}\s+[a-ząćęłńóśźż]+\s+\d{4}|\d{1,2}[./-]\d{1,2}[./-]\d{4}|\d{4}-\d{2}-\d{2})'
+  # odstęp między etykietą numeru a wartością w tej samej linii: „KRS: ”, „NIP ”, „nr KRS ”
+  PO_ETYKIECIE: '[^\d\n]{0,25}'
+  # numery z separatorami albo bez: „9999284065”, „999-295-65-50”, „646 289 76 25”
+  NR_KRS: '\d(?:[ ]?\d){9}(?![ ]?\d)'
+  NR_NIP: '(?:PL[ ]?)?\d(?:[ .-]?\d){9}(?![ .-]?\d)'
+  NR_REGON: '\d(?:[ .-]?\d){8}(?:(?:[ .-]?\d){5})?(?![ .-]?\d)'
+  # numer rachunku: 26 cyfr, opcjonalnie PL, w grupach ze spacjami („PL 37 8692 8950 …”)
+  RACHUNEK: '(?:PL[ \t]?)?\d{2}(?:[ \t]?\d{4}){6}(?![ \t]?\d)'
+  # między etykietą rachunku a numerem: dwukropek, kreski, nr, najwyżej dwie linie
+  PO_ETYKIECIE_RACHUNKU: '(?:[ \t]+nr\b)?[ \t:.|_-]*(?:\n[ \t]*){0,2}'

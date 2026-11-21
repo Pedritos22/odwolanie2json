@@ -30,6 +30,11 @@ fields:
     type: account_number
     nullable: false
     description: "Numer rachunku beneficjenta (odbiorcy), same cyfry."
+    methods:
+      # etykieta odbiorcy, numer w tej samej linii albo do dwóch linii niżej
+      # („Rachunek uznawany: 44 4501 …”, „Na rachunek\nPL41…”, „na rachunek nr 60 1010 …”)
+      - regex: '(?i:\bna[ \t]+rachunek|\brachunek[ \t]+(?:odbiorcy|beneficjenta|uznawany|kontrahenta|adresata))\b{{PO_ETYKIECIE_RACHUNKU}}(?P<v>{{RACHUNEK}})'
+      - llm
   - path: przelew_bankowy.numer_transakcji
     type: string
     description: "Numer referencyjny lub identyfikator transakcji."
@@ -50,3 +55,8 @@ fields:
     type: account_number
     nullable: false
     description: "Numer rachunku płatnika (nadawcy, zleceniodawcy), same cyfry."
+    methods:
+      # etykieta płatnika („Z rachunku”, „Rachunek nadawcy / zleceniodawcy / obciążany”,
+      # „z rachunku nr”, „Numer rachunku” bez wskazania odbiorcy)
+      - regex: '(?i:\bz[ \t]+rachunku|\brachunek[ \t]+(?:nadawcy|zleceniodawcy|obci[ąa][żz]any|p[łl]atnika)|\bnumer[ \t]+rachunku(?![ \t]+(?:odbiorcy|beneficjenta|uznawan)))\b{{PO_ETYKIECIE_RACHUNKU}}(?P<v>{{RACHUNEK}})'
+      - llm

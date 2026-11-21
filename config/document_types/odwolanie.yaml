@@ -19,12 +19,30 @@ classification:                 # konsumuje WP2
 text:
   pages: [1, 3]                 # dane kluczowe są na stronach 1–3 (README 3.1)
 
+segments:
+  # bloki stron w nagłówku: etykieta „Odwołujący:” / „Zamawiający:” (także z dopiskiem w nawiasie
+  # przez dwie linie) do następnej etykiety strony albo początku treści. Kolejność bloków bywa
+  # różna (przyklad_04), więc każdy kończy się na etykiecie drugiego.
+  odwolujacy:
+    start: '^[ \t]*Odwołując(?:y|a|e|ych)\b[^\n:]{0,120}(?:\n[^\n:]{0,80})?:'
+    end:
+      - '^[ \t]*Zamawiając(?:y|a|e|ych)\b[^\n:]{0,120}(?:\n[^\n:]{0,80})?:'
+      - '^[ \t]*(?:ODWOŁANIE|Odwołanie[ \t]+(?:od|wobec|na)\b|[Dd]otyczy\b|Wpis\b|Wykonawca[ \t]+wybrany|Wybrany[ \t]+wykonawca|Przystępując|Uczestnik|N(?:ume)?r[ \t.]+referencyjny|Ogłoszenie[ \t]+o[ \t]+zamówieniu|Działając\b)'
+  zamawiajacy:
+    start: '^[ \t]*Zamawiając(?:y|a|e|ych)\b[^\n:]{0,120}(?:\n[^\n:]{0,80})?:'
+    end:
+      - '^[ \t]*Odwołując(?:y|a|e|ych)\b[^\n:]{0,120}(?:\n[^\n:]{0,80})?:'
+      - '^[ \t]*(?:ODWOŁANIE|Odwołanie[ \t]+(?:od|wobec|na)\b|[Dd]otyczy\b|Wpis\b|Wykonawca[ \t]+wybrany|Wybrany[ \t]+wykonawca|Przystępując|Uczestnik|N(?:ume)?r[ \t.]+referencyjny|Ogłoszenie[ \t]+o[ \t]+zamówieniu|Działając\b)'
+    split: '^[ \t]*\d+[).][ \t]*Zamawiając'   # kilku zamawiających: „1) Zamawiający – Lider”, „2) …”
+
 lists:
   "Odwolujacy[]":
+    segment: odwolujacy
     min_items: 1
     max_items: 1
     description: "Odwołujący. Przy konsorcjum wyłącznie lider."
   "Zamawiajacy[]":
+    segment: zamawiajacy
     min_items: 1
     description: "Zamawiający. Przy kilku zamawiających każdy jest osobnym elementem."
 
@@ -86,9 +104,14 @@ fields:
     methods:
       - regex: '(?m)^[ \t]*(?P<v>{{MIEJSCOWOSC}})\s*,\s*(?:dnia\s+|dn\.\s*)?{{DATA}}'
 
+  # numery stron: pierwsza etykieta w bloku strony (przy konsorcjum lider stoi pierwszy),
+  # LLM tylko jako zapas, gdy bloku albo etykiety nie ma
   - path: Odwolujacy[].krs
     type: krs
     description: "KRS Odwołującego (lidera konsorcjum), 10 cyfr."
+    methods:
+      - regex: '\bKRS\b{{PO_ETYKIECIE}}(?P<v>{{NR_KRS}})'
+      - llm
   - path: Odwolujacy[].nazwa
     type: string
     nullable: false
@@ -97,9 +120,15 @@ fields:
   - path: Odwolujacy[].nip
     type: nip
     description: "NIP Odwołującego (lidera konsorcjum), 10 cyfr."
+    methods:
+      - regex: '\bNIP\b{{PO_ETYKIECIE}}(?P<v>{{NR_NIP}})'
+      - llm
   - path: Odwolujacy[].regon
     type: regon
     description: "REGON Odwołującego (lidera konsorcjum)."
+    methods:
+      - regex: '\bREGON\b{{PO_ETYKIECIE}}(?P<v>{{NR_REGON}})'
+      - llm
   - path: Odwolujacy[].przez-pelnomocnika
     type: int
     nullable: false
@@ -121,6 +150,9 @@ fields:
   - path: Zamawiajacy[].krs
     type: krs
     description: "KRS Zamawiającego, jeśli jawnie podany przy Zamawiającym."
+    methods:
+      - regex: '\bKRS\b{{PO_ETYKIECIE}}(?P<v>{{NR_KRS}})'
+      - llm
   - path: Zamawiajacy[].nazwa
     type: string
     nullable: false
@@ -129,9 +161,15 @@ fields:
   - path: Zamawiajacy[].nip
     type: nip
     description: "NIP Zamawiającego, jeśli jawnie podany przy Zamawiającym."
+    methods:
+      - regex: '\bNIP\b{{PO_ETYKIECIE}}(?P<v>{{NR_NIP}})'
+      - llm
   - path: Zamawiajacy[].regon
     type: regon
     description: "REGON Zamawiającego, jeśli jawnie podany przy Zamawiającym."
+    methods:
+      - regex: '\bREGON\b{{PO_ETYKIECIE}}(?P<v>{{NR_REGON}})'
+      - llm
   - path: Zamawiajacy[].prowadzacy_postepowanie
     type: int
     options:
