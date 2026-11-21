@@ -4,7 +4,7 @@ Aplikacja, która bierze pliki PDF ze sprawy odwoławczej KIO, **rozpoznaje rodz
 
 Zadanie: [Urzad-Zamowien-Publicznych/hacknation-2026](https://github.com/Urzad-Zamowien-Publicznych/hacknation-2026) (hackathon HackNation 2026, wyzwanie UZP).
 
-> **Status (2026-11-21):** trwa WP0. Gotowe są kontrakty (`models.py`) i rejestr konfiguracji (`registry.py`, `config/`). Pipeline jeszcze nie działa. Uwzględnia FAQ v1.0, ustalenia z organizatorami z 2026-11-21 (sekcja 11.1) i dane z commita `e8b7a67`.
+> **Status (2026-11-21):** pipeline działa end-to-end: ingest z lokalnym OCR, klasyfikacja i ekstrakcja przez Bielika, regexy z configu, normalizacja z kontrolą zakotwiczenia w tekście, CLI, `start.sh`/`start.bat` i ewaluacja F1 (`eval/run.py`). Uwzględnia FAQ v1.0, ustalenia z organizatorami z 2026-11-21 (sekcja 11.1) i dane z commita `84cc976`.
 > Ten plik jest **jedynym źródłem prawdy** dla ludzi i agentów. Kto zmienia kontrakt, zmienia też ten plik (sekcja 10).
 
 **Spis treści**
@@ -117,9 +117,13 @@ Organizator dodał negatywy 2026-11-21 („nie powinny zostać sklasyfikowane”
 - `szablon-aplikacja/input/case1/negatywny przyklad.pdf` to ten sam plik co `2025-OJS107-00364525-pl-ts.pdf`.
 - Dalsze negatywy (WP10) zbieramy z rodzajów spoza tej listy, żeby klasyfikator nie nauczył się 11 konkretnych plików.
 
-### 3.3 Skan w szablonie
+### 3.3 Skany
 
-`szablon-aplikacja/input/case1/przyklad odwolanie.pdf` to **7-stronicowy skan bez warstwy tekstowej** (0 znaków). To nasz jedyny prawdziwy skan dokumentu z dziedziny, więc służy jako główny test ścieżki OCR (na teście mogą być podobne, Q9). Plik wynikowy `przyklad odwolanie.json` w szablonie ma 0 bajtów (zaślepka, nie wzorzec).
+**`dane/skany/`** (commit `eb1ab44`): 30 prawdziwych skanów bez warstwy tekstowej z referencjami JSON, po 10 w `odwolania/` (4–7 stron), `pelnomocnictwa/` i `potwierdzenia/` (po 1 stronie). Układ `NNNN/NNNN.pdf` + `NNNN.json`. To nasz zbiór ewaluacyjny dla OCR i dla dokumentów spoza generatora: `python -m eval.run --split skany`. Uwaga: w `potwierdzenia/0001` pole `z_rachunku` ma prefiks `PL`, a `na_rachunek` nie, więc zapis rachunków w referencjach nie jest jednolity.
+
+Od commita `84cc976` w części spraw potwierdzenie przelewu nazywa się `przelew.pdf` zamiast `potwierdzenie_przelewu.pdf`. Organizator poprawił też zapis id 6 w sprawach 23, 25, 44 i 55, więc `eval/reference_fixes.yaml` jest już tylko zabezpieczeniem.
+
+`szablon-aplikacja/input/case1/przyklad odwolanie.pdf` to **7-stronicowy skan bez warstwy tekstowej** (0 znaków), bez referencji. Plik wynikowy `przyklad odwolanie.json` w szablonie ma 0 bajtów (zaślepka, nie wzorzec).
 
 ### 3.4 Pola: skąd bierze się wartość
 
@@ -266,8 +270,8 @@ Kryteria: open-weight (z możliwością instalacji lokalnej, choć u organizator
 
 | Rola | Model | Parametry | Gdzie działa | Status |
 |---|---|---|---|---|
-| decyzje: klasyfikacja dokumentu, `czynnosc_powod_id`, `typ`, `prowadzacy_postepowanie`, `przez-pelnomocnika` | [Basal](https://github.com/rkinas/basal) (model decyzyjny PL/EN: wybór z podanych opcji z prawdopodobieństwami, nie generuje tekstu) | do ustalenia (rodzina mini / 4.5B / …) | **nasz** publiczny endpoint na serwerze w UE (`docker/basal/`, WP11, ADR-3) | kandydat |
-| ekstrakcja fragmentów: nazwy, osoby w mianowniku, tytuły, miejscowość | mały generatywny LLM open-weight | do ustalenia | API dostawcy w UE albo nasz endpoint (ADR-1) | do wyboru |
+| decyzje: klasyfikacja dokumentu, `czynnosc_powod_id`, `typ`, `prowadzacy_postepowanie`, `przez-pelnomocnika` | [Basal](https://github.com/rkinas/basal) 2.0 mini (model decyzyjny PL/EN: wybór z podanych opcji z prawdopodobieństwami, nie generuje tekstu) | 1.5B | **nasz** endpoint (vast.ai, osobny port, `POST /v1/systemone`, WP11, ADR-3) | działa, klient w pipeline czeka na WP2; do tego czasu decyzje podejmuje Bielik |
+| ekstrakcja pól bez regexu: nazwy, osoby w mianowniku, identyfikatory w nowych układach, listy | Bielik 4.5B v3.0 instruct Q8 (SpeakLeash, Apache-2.0) | 4.5B | **nasz** endpoint (vast.ai, Ollama, `llm.api: ollama`) | wybrany (ADR-1) |
 | OCR stron będących skanem | [Tesseract 5](https://github.com/tesseract-ocr/tesseract) z modelem `pol` (pakiet `tesserocr`, MIT; Tesseract i `pol.traineddata`: Apache-2.0). Kandydat na później: [LightOnOCR-2-1B](https://huggingface.co/lightonai/LightOnOCR-2-1B) lokalnie na CPU | model LSTM `pol` (19 MB) | **lokalnie na CPU**, bez instalacji systemowej (wheel zawiera biblioteki, plik języka pobierany przy pierwszym użyciu i sprawdzany SHA-256) | wybrany (ADR-2) |
 
 Kod zna modele tylko przez moduły w `llm/`: `basal_client.py`, `llm_client.py` (interfejs zgodny z OpenAI), `ocr_client.py` i `ocr_tesseract.py`. Nazwa i wersja modelu są **przypięte w `config/app.yaml`**. Zmiana modelu oznacza ponowną ewaluację.
@@ -376,9 +380,9 @@ Wzorce i makra (`SEP`, `DATE`) powyżej są **przykładem formatu**, a nie spraw
 | `segment` | — | zawęża metody do segmentu (w liście: do elementu listy) |
 | `options` | — | dozwolone wartości z opisami (`wartość: opis`) dla `enum` i `choice`. Przy typie `int` klucze są liczbami |
 | `dictionary` | — | id słownika zamiast `options`. Klucze słownika muszą pasować do typu pola |
-| `null_unless` | — | `{min_items: {list: "Zamawiajacy[]", n: 2}}`: pole jest `null`, gdy lista ma mniej niż `n` elementów |
+| `null_unless` | — | `{min_items: {list: "Zamawiajacy[]", n: 2}}`: pole jest `null`, gdy lista ma mniej niż `n` elementów. Albo `{equals: {field: "mocodawca[].data.typ", value: osoba_fizyczna}}`: pole jest `null`, dopóki inne pole tej samej instancji listy nie ma tej wartości |
 | `compare` | `exact` | sposób porównania w ewaluacji: `exact` albo `long_string` (Q2, 8.3). Runtime go nie używa |
-| `methods` | `[]` | metody w kolejności priorytetu. Pole bez metod daje `null` |
+| `methods` | `[]` | metody w kolejności priorytetu (`regex` przed `llm`). **Pole bez metod wyciąga LLM** według `description`: schemat odpowiedzi i opis pól powstają z YAML-a, więc nowe pole to jeden wpis bez zmian w kodzie. Pole tylko z `regex` nie trafia do LLM |
 
 **Typy wartości** (`type`). Wbudowane normalizatory i walidatory to kod generyczny, niezależny od dokumentów:
 - `string`, `int`, `date`, `amount`,
@@ -471,7 +475,7 @@ Każda reguła ma przypadek negatywny w `tests/test_registry.py`.
 - `derived.lookup` wskazuje istniejący słownik, pole jest typu tekstowego i nie ma innych metod (dlatego `czynnosc_opis` pochodzi wyłącznie ze słownika).
 - `derived.from` wskazuje istniejące pole z tej samej listy albo wyżej, bez cykli.
 - Segmenty, do których odwołują się pola, listy i `choice`, istnieją. `within` nie tworzy cyklu. Zakresy stron są poprawne.
-- `null_unless` wskazuje zadeklarowaną listę.
+- `null_unless` ma dokładnie jeden warunek: `min_items` wskazuje zadeklarowaną listę, `equals` istniejące pole.
 
 ## 7. Kontrakty między modułami
 
@@ -606,13 +610,15 @@ ingest.load(path: Path, input_root: Path, cfg: AppConfig,
 ingest.unreadable_message(doc: Document) -> str | None                     # NOWE (WP1): komunikat statusu error dla pliku bez tekstu (5.2)
 llm.ocr_client.make_ocr_client(cfg: AppConfig) -> OCRClient | None         # NOWE (WP1): None, gdy ocr.enabled = false
 classify.classify(doc: Document, registry: Registry, cfg: AppConfig, decision: DecisionClient) -> Classification  # NOWE: decision (propozycja, decyduje WP2)
-extract.extract(doc: Document, doctype: DocType, cfg: AppConfig, clients: Clients) -> dict[str, list[Candidate]]  # NOWE: clients
+extract.extract(doc: Document, doctype: DocType, cfg: AppConfig, clients: Clients,
+                registry: Registry) -> dict[str, list[Candidate]]  # NOWE: clients, registry (słowniki, makra)
 normalize.resolve(candidates: dict[str, list[Candidate]], doctype: DocType, doc: Document) -> list[FieldResult]
 assemble.build(doctype: DocType, fields: list[FieldResult]) -> dict
 writer.write(result: DocumentResult, output_root: Path, trace_root: Path | None, cfg: AppConfig) -> Path | None  # NOWE: None, gdy nic nie zapisano
-llm.decision.make_clients(cfg: AppConfig) -> Clients                       # NOWE (WP3)
-pipeline.run(input_root: Path, output_root: Path, cfg: AppConfig, *,
-             type_override: Mapping[Path, str | None] | None = None) -> RunSummary  # NOWE: tryb oracle; → stdout + traces/run_summary.json (4.3)
+llm.decision.make_clients(cfg: AppConfig, *, use_api: bool = True) -> Clients  # NOWE (WP3); use_api=False: tryb bez API
+pipeline.run(input_root: Path, output_root: Path, cfg: AppConfig, registry: Registry, clients: Clients, *,
+             trace_root: Path | None = None, type_override: Mapping[str, str | None] | None = None,
+             strict: bool = False, on_file: Callable[[FileSummary], None] | None = None) -> RunSummary  # tryb oracle: klucz = rel_path
 ```
 
 **Kontrakt `DecisionClient.choose`** (używają go klasyfikacja WP2 i pola `choice`):
@@ -745,7 +751,7 @@ Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP
 | Q7 | Czy model może działać lokalnie u organizatora? | ADR-3 | **Odpowiedź (2026-11-21):** nie. Nic nie instalujemy lokalnie, wszystko przez API. Laptop ma internet, **endpoint musi być publicznie dostępny**, limitu czasu nie ma |
 | Q8 | Czy jeden PDF może zawierać kilka dokumentów (np. odwołanie z doklejonym pełnomocnictwem)? | wynik to jeden JSON na plik | nie, jeden typ na plik |
 | Q9 | Jakie są dane testowe: prawdziwe czy syntetyczne, skany, rodzaje negatywów? | WP10, ADR-2 | **Częściowo (2026-11-21):** syntetyczne, wygenerowane na podstawie prawdziwych spraw. Nieznane: rodzaje negatywów. **Aktualizacja (2026-11-21, UZP):** mogą się pojawić **skany prawdziwych dokumentów**, co zastępuje wcześniejsze „bez skanów bez warstwy tekstowej”. OCR jest więc ścieżką równorzędną (ADR-2, 5.2) |
-| Q10 | Czy „pierwszy zarzut” w opisie `czynnosc_powod_id` to zaskarżona czynność (zdanie „Zamawiający w dniu …”), czy treść nagłówka „Zarzut nr 1”? | w `dane/` etykieta zgadza się z czynnością, a nie z nagłówkiem (3.4) | robocze: zaskarżona czynność, jak w `dane/` |
+| Q10 | Czy „pierwszy zarzut” w opisie `czynnosc_powod_id` to zaskarżona czynność (zdanie „Zamawiający w dniu …”), czy treść nagłówka „Zarzut nr 1”? | w `dane/` etykieta zwykle zgadza się z czynnością, a nie z nagłówkiem (3.4) | **otwarte ponownie (2026-11-21):** w `przyklad_49` zdanie mówi o wyborze oferty, a etykieta to 10 („Zaniechanie unieważnienia postępowania”), czyli treść „Zarzut nr 1”. Trzeba policzyć oba warianty na całym `dane/` i zapytać UZP |
 
 **Dla ludzi z zespołu:** FAQ mówi, że wgląd w dane testowe jest możliwy na stoisku UZP. Zostały do wyjaśnienia Q4, Q5, Q8, Q10 i rodzaje negatywów na teście (Q9). Do Q9 warto dopytać, czy skany na teście mają warstwę OCR ze skanera i jakiej są jakości (zdjęcia telefonem, kopie kserograficzne).
 
@@ -753,7 +759,7 @@ Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP
 
 | # | Temat | Stan | Rekomendacja / kryteria |
 |---|---|---|---|
-| ADR-1 | Generatywny LLM i dostawca | **otwarte** | open-weight, API z serwerem w UE/EOG, możliwie mały. Wpis musi zawierać: model, liczbę parametrów, dostawcę, region serwera, licencję, koszt na dokument i F1. Kandydatów (np. modele open-weight u Mistral AI, Scaleway, OVHcloud; polskie Bielik i PLLuM) trzeba **zweryfikować**: aktualna oferta, lokalizacja serwerów, licencja |
+| ADR-1 | Generatywny LLM i dostawca | **przyjęte (2026-11-21)** | **Bielik 4.5B v3.0 instruct Q8** (SpeakLeash, Apache-2.0) na naszym endpoincie (vast.ai, RTX 3060, Ollama; zespół akceptuje hosting). Natywne API Ollamy (`llm.api: ollama`) z `num_ctx: 8192`: przez `/v1` Ollama po cichu obcinała prompt 26 tys. znaków do 2 tys. tokenów. Odpowiedź wymuszona schematem JSON generowanym z configu. Jedno zapytanie na dokument, 2–20 s. Klasyfikacja też przez Bielika (`decision.backend: llm`), dopóki Basal (WP2) nie jest wpięty |
 | ADR-2 | Silnik OCR | **przyjęte (2026-11-21): lokalny Tesseract; LightOnOCR jako kandydat** | Na teście mogą być skany (Q9), a OCR może działać lokalnie (ustalenie zespołu 2026-11-21). Wybór: **Tesseract 5 z modelem `pol`** przez `tesserocr`. Wheel zawiera biblioteki na Windows, macOS i Linux, więc wystarcza `pip install`. Pomiar na 24 stronach `scan-sim` z holdoutu (Apple M3, 4 wątki): 4.4% CER, 0.35% błędów polskich znaków, 2.8% błędów cyfr, 2.3 s na stronę. Nasze skany powstały z czystych fontów, więc na prawdziwych dokumentach wynik będzie gorszy. **Kandydat: LightOnOCR-2-1B** (LightOn, Paryż, Apache-2.0, 1B) lokalnie na CPU przez `transformers` albo przez `ocr.backend: endpoint`. Ma lepsze wyniki po polsku w benchmarkach: PUMA (OCR, WAcc „soft”) 70.9 pkt wobec 35.1 dla Tesseracta; najlepszy otwarty model w zbiorach `Lukaszl/polish-ocr-benchmarks-results` na prawie UE. Wchodzi, jeśli na CPU okaże się dość szybki, a na `scan-sim` dokładniejszy. Karta modelu nie wymienia polskiego. Odrzucone: Mistral OCR 4.1 (zamknięte wagi), otwarte modele wizyjne Mistrala (PUMA OCR ≈ 1 pkt), docTR (gotowe modele mają francuski alfabet, bez ą, ę, ł, ś, ż). PaddleOCR: pomiar w toku |
 | ADR-3 | Basal: czy i gdzie | **otwarte (hosting rozstrzygnięty)** | pasuje do pól decyzyjnych i klasyfikacji, mały model daje punkty. Hosting **tylko** jako nasz publiczny endpoint w UE (`docker/basal/`, WP11), nie lokalnie (Q7). Zostaje do zmierzenia F1 decyzji w porównaniu z tym samym zadaniem w LLM z ADR-1 i koszt utrzymania endpointu |
 | ADR-4 | Wynik dla negatywu | **zastąpione przez ADR-6** | było: brak JSON-a (`negative_output: none`) |
@@ -819,7 +825,7 @@ python -m odwolania2json.registry                      # wszystkie błędy confi
 
 # przetworzenie: wszystko z input/ → output/
 python -m odwolania2json --input input --output output [--trace traces] [--config config]
-./start.sh                                             # Windows: start.bat
+./start.sh                                             # Windows: start.bat; tworzy .venv przy pierwszym uruchomieniu
 
 # OCR (ADR-2): lokalny Tesseract; pierwsze uruchomienie pobiera .cache/tessdata/pol.traineddata (19 MB)
 python scripts/ocr_smoke.py "data/hacknation-2026/szablon-aplikacja/input/case1/przyklad odwolanie.pdf" --pages 1,2
@@ -831,8 +837,9 @@ python scripts/ocr_smoke.py "data/hacknation-2026/szablon-aplikacja/input/case1/
 
 # dane organizatora i ewaluacja
 scripts/fetch_data.sh
-python -m eval.run --split dev --randomize-names
-python -m eval.run --split holdout --randomize-names
+python -m eval.run --split dev --oracle                # sama ekstrakcja (typ z nazwy), losowe nazwy plików
+python -m eval.run --split holdout                     # pełny przebieg z klasyfikacją
+python -m eval.run --split skany --oracle              # 30 prawdziwych skanów z dane/skany/ (3.3)
 
 # OCR (ADR-2): skany symulowane z holdoutu i jakość tekstu względem warstwy tekstowej oryginału
 python -m eval.simulate_scans --src data/hacknation-2026/dane --out data/scan-sim/holdout --cases holdout
