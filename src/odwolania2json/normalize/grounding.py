@@ -21,6 +21,13 @@ _NUMBER_SPAN = re.compile(r"(?:PL)?\d[\d  \-./\n]*\d|\d")  # numer bywa złaman
 
 DIGIT_TYPES = frozenset({"nip", "regon", "krs", "pesel", "account_number"})
 UNGROUNDED_TYPES = frozenset({"int", "enum"})  # decyzje, nie cytaty
+# numer identyfikacyjny stoi przy swojej etykiecie („KRS: …”, „NIP …”). Bez tego LLM wpisuje NIP
+# w pole KRS, gdy podmiot nie ma KRS. Na referencjach dane/, skany i web etykieta jest w 60
+# znakach przed wartością w 553/553 przypadkach.
+ID_LABELS = {
+    t: re.compile(rf"\b{t.upper()}\b", re.IGNORECASE) for t in ("nip", "regon", "krs", "pesel")
+}
+LABEL_WINDOW = 60
 
 
 def _fold(text: str) -> str:
@@ -42,6 +49,7 @@ class TextIndex:
     """
 
     def __init__(self, text: str, fuzzy: float | None = None):
+        self.raw = text
         self.flat = _fold(text)
         self.words = set(_WORD.findall(self.flat))
         self.numbers = {digits(m.group(0)) for m in _NUMBER_SPAN.finditer(text)}
@@ -83,6 +91,36 @@ class TextIndex:
         if not words:
             return False
         return all(any(t.startswith(_stem(w)) for t in self.words) for w in words)
+
+
+def labelled(index: TextIndex, value_type: str, value: Any) -> bool:
+    """Czy numer identyfikacyjny występuje w tekście z etykietą swojego typu tuż przed sobą.
+
+    Typy bez etykiety (``ID_LABELS``) zawsze przechodzą. Cyfry mogą być rozdzielone spacją,
+    myślnikiem, kropką albo końcem linii („999-295-65-50”).
+    """
+    label = ID_LABELS.get(value_type)
+    d = digits(str(value)) if value is not None else ""
+    if label is None or not d:
+        return True
+    number = re.compile(r"(?<!\d)" + r"[\s\-./]{0,2}".join(d) + r"(?!\d)")
+    return any(
+        label.search(index.raw, max(0, m.start() - LABEL_WINDOW), m.start())
+        for m in number.finditer(index.raw)
+    )
+
+
+def account_as_written(index: TextIndex, value: str) -> str:
+    """Rachunek w zapisie z dokumentu: z prefiksem „PL”, gdy dokument go podaje przy tym numerze.
+
+    Ustalenie z organizatorami (2026-11-21): numer rachunku ma być taki jak w dokumencie;
+    brak „PL” w części wzorcowych JSON-ów to błąd, którego nie ma w zbiorze oceny (README 3.4).
+    """
+    d = digits(value)
+    if not d:
+        return value
+    number = re.compile(r"(?<![A-Za-z\d])PL\s{0,2}" + r"\s{0,2}".join(d) + r"(?!\d)")
+    return f"PL{d}" if number.search(index.raw) else d
 
 
 def grounded(index: TextIndex, value_type: str, value: Any, *, long_string: bool = False) -> bool:

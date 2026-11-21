@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from odwolania2json.normalize.grounding import TextIndex, grounded
+from odwolania2json.normalize.grounding import TextIndex, account_as_written, grounded, labelled
 from odwolania2json.normalize.values import checksum_ok, normalize
 
 
@@ -96,3 +96,22 @@ def test_fuzzy_grounding_only_for_ocr_text_and_never_for_digits():
     assert grounded(fuzzy, "string", "Zarząd Dróg w Brzozowcu")
     assert not grounded(fuzzy, "string", "Urząd Miasta Gdańsk")
     assert not grounded(fuzzy, "nip", "9999284066")  # cyfry zawsze ściśle
+
+
+def test_identifier_needs_its_own_label_nearby():
+    index = TextIndex("Firma C\nNIP: 999-284-40-65, REGON: 999642785\n")
+    assert labelled(index, "nip", "9992844065")
+    assert labelled(index, "regon", "999642785")
+    assert not labelled(index, "krs", "9992844065")  # NIP w polu KRS
+    assert labelled(index, "string", "cokolwiek")  # typy bez etykiety przechodzą
+
+
+def test_account_keeps_country_prefix_only_when_document_has_it():
+    with_pl = TextIndex("Z rachunku\nPL 68 4382 2304 9992 2952 6283 4736\n")
+    without = TextIndex("Na rachunek: 60 1010 1010 0081 3622 3100 0000\n")
+    assert account_as_written(with_pl, "68438223049992295262834736") == (
+        "PL68438223049992295262834736"
+    )
+    assert account_as_written(without, "60101010100081362231000000") == (
+        "60101010100081362231000000"
+    )

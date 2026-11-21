@@ -4,7 +4,7 @@ Metody z configu: ``regex`` (w całym tekście albo w segmencie pola; pola list 
 w elementach segmentu listy, ``segments.py``), ``llm`` (jedno zapytanie na dokument, schemat
 JSON z pól; pole bez metod też idzie do LLM) i ``derived`` (słownik, stała, obecność innego
 pola). Każdy kandydat jest od razu znormalizowany i sprawdzony: format, to, czy wartość
-występuje w tekście (Z2).
+występuje w tekście (Z2), a przy numerach identyfikacyjnych także etykieta przy wartości.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from ..models import (
     LLMUnavailable,
     Option,
 )
-from ..normalize.grounding import TextIndex, grounded
+from ..normalize.grounding import TextIndex, account_as_written, grounded, labelled
 from ..normalize.values import checksum_ok, normalize
 from ..registry import (
     AppConfig,
@@ -65,6 +65,8 @@ def _candidate(
     f: FieldSpec, raw: Any, method: str, index: TextIndex, instance: str | None = None
 ) -> Candidate:
     value = normalize(f.type, raw)
+    if f.type == "account_number" and value is not None:
+        value = account_as_written(index, value)
     notes: list[str] = []
     valid = value is not None
     if raw is not None and value is None:
@@ -82,6 +84,9 @@ def _candidate(
     ):
         valid = False
         notes.append("brak w tekście dokumentu")
+    if valid and method != "derived" and not labelled(index, f.type, value):
+        valid = False
+        notes.append(f"brak etykiety {f.type.upper()} przy wartości w tekście")
     if valid and (ok := checksum_ok(f.type, str(value))) is not None and not ok:
         notes.append("suma kontrolna niezgodna (tylko sygnał)")
     return Candidate(

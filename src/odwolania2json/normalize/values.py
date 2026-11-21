@@ -228,6 +228,8 @@ def checksum_ok(value_type: str, value: str) -> bool | None:
     if value_type == "pesel" and len(value) == 11:
         s = sum(int(c) * w for c, w in zip(value, (1, 3, 7, 9, 1, 3, 7, 9, 1, 3), strict=False))
         return (10 - s % 10) % 10 == int(value[10])
-    if value_type == "account_number" and len(value) == 26:
-        return int(value[2:] + "2521" + value[:2]) % 97 == 1  # PL = 25 21
+    if value_type == "account_number":
+        value = value.removeprefix("PL")  # zapis jak w dokumencie (account_as_written)
+        if len(value) == 26:
+            return int(value[2:] + "2521" + value[:2]) % 97 == 1  # PL = 25 21
     return None
