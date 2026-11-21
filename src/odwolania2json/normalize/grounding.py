@@ -1,0 +1,118 @@
+"""Czy wartość da się powiązać z tekstem dokumentu (zasada Z2, README 10). Własność: WP6.
+
+LLM potrafi „poprawić” nazwę albo zmyślić numer. Wartość, której nie ma w tekście,
+odrzucamy. Porównanie jest tolerancyjne tam, gdzie tekst i wyjście różnią się zapisem:
+cyfry bez separatorów, scalone białe znaki, cudzysłowy, odmiana imion i nazwisk.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from difflib import SequenceMatcher
+from typing import Any
+
+from .values import MONTHS, clean_text, digits
+
+_QUOTES = str.maketrans({"„": '"', "”": '"', "“": '"', "«": '"', "»": '"', "‘": "'", "’": "'"})
+_DASHES = str.maketrans({"–": "-", "—": "-", "­": ""})
+_WORD = re.compile(r"[^\W_]+", re.UNICODE)
+_NUMBER_SPAN = re.compile(r"(?:PL)?\d[\d  \-./\n]*\d|\d")  # numer bywa złamany między liniami
+
+DIGIT_TYPES = frozenset({"nip", "regon", "krs", "pesel", "account_number"})
+UNGROUNDED_TYPES = frozenset({"int", "enum"})  # decyzje, nie cytaty
+
+
+def _fold(text: str) -> str:
+    text = unicodedata.normalize("NFC", text).translate(_QUOTES).translate(_DASHES)
+    text = re.sub(r"-\n(?=\w)", "", text)  # dzielenie wyrazów na końcu linii
+    return re.sub(r"\s+", " ", text).lower()
+
+
+def _stem(word: str) -> str:
+    return word[: max(3, len(word) - 3)]
+
+
+class TextIndex:
+    """Indeks tekstu dokumentu do szybkich sprawdzeń zakotwiczenia.
+
+    ``fuzzy`` (podobieństwo 0–1) włączamy dla tekstu z OCR: LLM często poprawia błędy OCR
+    („kancglaria” → „kancelaria”), a wartość poprawiona nie występuje w tekście dosłownie.
+    Cyfr nie poprawiamy nigdy: tam LLM nie zna prawdziwej wartości.
+    """
+
+    def __init__(self, text: str, fuzzy: float | None = None):
+        self.flat = _fold(text)
+        self.words = set(_WORD.findall(self.flat))
+        self.numbers = {digits(m.group(0)) for m in _NUMBER_SPAN.finditer(text)}
+        self.fuzzy = fuzzy
+        self._tokens = self.flat.split()
+
+    def similar(self, value: str) -> bool:
+        """Czy w tekście jest fragment o podobieństwie co najmniej ``fuzzy`` (okno słów)."""
+        if self.fuzzy is None:
+            return False
+        target = _fold(value)
+        n = max(1, len(target.split()))
+        stems = {w[:3] for w in _WORD.findall(target) if len(w) >= 3}
+        for size in {max(1, n - 1), n, n + 1}:
+            for i in range(len(self._tokens) - size + 1):
+                cand = " ".join(self._tokens[i : i + size])
+                if stems and not any(st in cand for st in stems):
+                    continue
+                if SequenceMatcher(None, target, cand).ratio() >= self.fuzzy:
+                    return True
+        return False
+
+    def has_text(self, value: str) -> bool:
+        return _fold(value) in self.flat
+
+    def has_digits(self, value: str) -> bool:
+        d = digits(value)
+        return bool(d) and any(d in n for n in self.numbers)
+
+    def word_coverage(self, value: str) -> float:
+        words = _WORD.findall(_fold(value))
+        if not words:
+            return 0.0
+        return sum(1 for w in words if w in self.words) / len(words)
+
+    def has_name(self, value: str) -> bool:
+        """Każde słowo imienia i nazwiska (rdzeń) występuje w tekście: dopuszcza odmianę."""
+        words = _WORD.findall(_fold(value))
+        if not words:
+            return False
+        return all(any(t.startswith(_stem(w)) for t in self.words) for w in words)
+
+
+def grounded(index: TextIndex, value_type: str, value: Any, *, long_string: bool = False) -> bool:
+    """Czy znormalizowana wartość ma pokrycie w tekście dokumentu."""
+    if value is None or value_type in UNGROUNDED_TYPES:
+        return True
+    text = str(value)
+    if value_type in DIGIT_TYPES:
+        return index.has_digits(text)
+    if value_type == "amount":
+        whole = str(int(float(value)))
+        return any(n.startswith(whole) or n == whole for n in index.numbers)
+    if value_type == "date":
+        year, month, day = text.split("-")
+        if year not in index.numbers and not any(year in n for n in index.numbers):
+            return False
+        month_names = {k for k, v in MONTHS.items() if v == int(month)}
+        has_month = bool(month_names & index.words) or any(month in n for n in index.numbers)
+        return has_month and any(str(int(day)) in n for n in index.numbers)
+    if value_type == "bzp_number":
+        return index.has_digits(text.split("BZP")[1][:8])
+    if value_type == "ted_number":
+        return index.has_digits(text.split("-")[0])
+    if value_type == "email":
+        return index.has_text(text) or index.similar(text)
+    if value_type == "person_name":
+        return index.has_name(text) or index.similar(text)
+    cleaned = clean_text(text) or ""
+    if index.has_text(cleaned):
+        return True
+    if long_string and index.word_coverage(cleaned) >= 0.9:
+        return True
+    return index.similar(cleaned)

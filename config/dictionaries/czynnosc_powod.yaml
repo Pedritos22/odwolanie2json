@@ -8,7 +8,7 @@ key_type: int
 entries:
   - key: 1
     value: "Decyzja o odrzuceniu oferty"
-    description: "Zamawiający odrzucił ofertę (poinformował o odrzuceniu oferty)."
+    description: "Zamawiający odrzucił ofertę (zwykle ofertę odwołującego); zarzut bezpodstawnego odrzucenia oferty."
   - key: 2
     value: "Ogłoszenie wyboru oferty"
     description: "Zamawiający wybrał ofertę najkorzystniejszą lub ogłosił wynik postępowania."
@@ -17,17 +17,17 @@ entries:
     description: "Zamawiający wykluczył wykonawcę z postępowania."
   - key: 4
     value: "Publikacja specyfikacji warunków zamówienia (SWZ)"
-    description: "Zamawiający opublikował ogłoszenie o zamówieniu lub Specyfikację Warunków Zamówienia."
+    description: "Zamawiający opublikował lub udostępnił ogłoszenie o zamówieniu albo Specyfikację Warunków Zamówienia (SWZ)."
   - key: 5
     value: "Modyfikacja treści SWZ"
-    description: "Zamawiający zmienił (zmodyfikował) treść SWZ."
+    description: "Zamawiający zmienił (zmodyfikował) wcześniej opublikowaną treść SWZ."
   - key: 6
     value: "Odpowiedzi/wyjaśnienia do SWZ"
     description: "Zamawiający udzielił odpowiedzi na pytania wykonawców lub wyjaśnień treści SWZ."
     aliases: ["Odpowiedzi i wyjaśnienia do SWZ"]   # błędny zapis w części dane/ (README 3.5)
   - key: 7
     value: "Zaniechanie odrzucenia oferty"
-    description: "Zamawiający nie odrzucił oferty, choć powinien (zaniechanie odrzucenia)."
+    description: "Zamawiający NIE odrzucił oferty innego wykonawcy, choć powinien (zaniechanie odrzucenia cudzej oferty)."
   - key: 8
     value: "Zaniechanie wykluczenia wykonawcy"
     description: "Zamawiający nie wykluczył wykonawcy, choć powinien (zaniechanie wykluczenia)."

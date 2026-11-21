@@ -352,3 +352,15 @@ def test_endpoint_failure_on_halves_keeps_trimmed_page(app):
     out = ocr_image(page_image(), FakeOCR(respond), cfg)
     assert out.text == "Naglowek strony\nten sam wiersz w kolko i w kolko"
     assert out.flags == {"OCR_PETLA"}
+
+
+def test_ocr_corrections_from_config(app):
+    assert ingest.correct_ocr("Nordenix Sp. Z 0.0. i Olszewski £ Partnerzy", app.ocr) == (
+        "Nordenix Sp. z o.o. i Olszewski & Partnerzy"
+    )
+
+
+def test_letter_spaced_headings_are_joined():
+    assert pdf.join_spaced_capitals("P E Ł N O M O C N I C T W O\nK R S 123") == (
+        "PEŁNOMOCNICTWO\nK R S 123"
+    )

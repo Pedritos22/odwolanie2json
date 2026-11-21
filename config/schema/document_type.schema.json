@@ -45,10 +45,30 @@
               "$ref": "#/$defs/ChoiceContext"
             },
             {
+              "items": {
+                "$ref": "#/$defs/ChoiceContext"
+              },
+              "type": "array"
+            },
+            {
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "wycinek tekstu dla modelu decyzyjnego; lista: pierwszy, który jest w tekście",
+          "title": "Context"
+        },
+        "override": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChoiceOverride"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "drugi wycinek; jego decyzja wygrywa tylko, gdy wskaże jedną z override.options"
         },
         "allow_none": {
           "default": true,
@@ -67,6 +87,44 @@
         "question"
       ],
       "title": "ChoiceMethod",
+      "type": "object"
+    },
+    "ChoiceOverride": {
+      "additionalProperties": false,
+      "properties": {
+        "context": {
+          "$ref": "#/$defs/ChoiceContext"
+        },
+        "options": {
+          "description": "opcje, przy których decyzja z tego wycinka zastępuje główną",
+          "items": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Options",
+          "type": "array"
+        },
+        "min_confidence": {
+          "default": 0.8,
+          "description": "niższa pewność wycinka override → decyzja główna",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Min Confidence",
+          "type": "number"
+        }
+      },
+      "required": [
+        "context",
+        "options"
+      ],
+      "title": "ChoiceOverride",
       "type": "object"
     },
     "ClassificationModel": {
@@ -150,6 +208,25 @@
         }
       },
       "title": "DerivedMethod",
+      "type": "object"
+    },
+    "FieldEquals": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "description": "ścieżka innego pola (ta sama instancja listy)",
+          "title": "Field",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value"
+        }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "title": "FieldEquals",
       "type": "object"
     },
     "FieldSpec": {
@@ -415,14 +492,31 @@
     },
     "NullUnless": {
       "additionalProperties": false,
+      "description": "Pole jest ``null``, dopóki warunek nie jest spełniony (dokładnie jeden warunek).",
       "properties": {
         "min_items": {
-          "$ref": "#/$defs/MinItems"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MinItems"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "equals": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FieldEquals"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
-      "required": [
-        "min_items"
-      ],
       "title": "NullUnless",
       "type": "object"
     },

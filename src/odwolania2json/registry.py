@@ -134,11 +134,40 @@ class ChoiceContext(_Strict):
         return self
 
 
+class ChoiceOverride(_Strict):
+    context: ChoiceContext
+    options: tuple[int | str, ...] = Field(
+        min_length=1, description="opcje, przy których decyzja z tego wycinka zastępuje główną"
+    )
+    min_confidence: float = Field(
+        default=0.8, ge=0, le=1, description="niższa pewność wycinka override → decyzja główna"
+    )
+
+
 class ChoiceMethod(_Strict):
     question: str = Field(min_length=1)
-    context: ChoiceContext | None = None
+    context: ChoiceContext | tuple[ChoiceContext, ...] | None = Field(
+        default=None,
+        description="wycinek tekstu dla modelu decyzyjnego; lista: pierwszy, który jest w tekście",
+    )
+    override: ChoiceOverride | None = Field(
+        default=None,
+        description="drugi wycinek; jego decyzja wygrywa tylko, gdy wskaże jedną z override.options",
+    )
     allow_none: bool = True
     min_confidence: float = Field(default=0.5, ge=0, le=1)
+
+    @model_validator(mode="after")
+    def _non_empty_context(self) -> ChoiceMethod:
+        if isinstance(self.context, tuple) and not self.context:
+            raise ValueError("choice.context: pusta lista")
+        return self
+
+    @property
+    def contexts(self) -> tuple[ChoiceContext, ...]:
+        if self.context is None:
+            return ()
+        return self.context if isinstance(self.context, tuple) else (self.context,)
 
 
 class Presence(_Strict):
@@ -217,8 +246,22 @@ class MinItems(_Strict):
     n: int = Field(ge=1)
 
 
+class FieldEquals(_Strict):
+    field: str = Field(description="ścieżka innego pola (ta sama instancja listy)")
+    value: Any
+
+
 class NullUnless(_Strict):
-    min_items: MinItems
+    """Pole jest ``null``, dopóki warunek nie jest spełniony (dokładnie jeden warunek)."""
+
+    min_items: MinItems | None = None
+    equals: FieldEquals | None = None
+
+    @model_validator(mode="after")
+    def _exactly_one(self) -> NullUnless:
+        if (self.min_items is None) == (self.equals is None):
+            raise ValueError("null_unless wymaga dokładnie jednego z: min_items, equals")
+        return self
 
 
 class FieldSpec(_Strict):
@@ -265,20 +308,69 @@ class PatternsModel(_Strict):
     macros: dict[str, str] = {}
 
 
+class UncertainConfig(_Strict):
+    """Kiedy typ dokumentu jest „niepewny” (README 4.3, 6): plik trafia na listę do sprawdzenia."""
+
+    enabled: bool = Field(default=True, description="false: bez oznaczania niepewności")
+    none_margin_from: float = Field(
+        default=-0.2,
+        ge=-1,
+        le=1,
+        description="typ niepewny, gdy p(żaden) − p(typ) przekracza tę wartość (strefa przy granicy)",
+    )
+    second_view_chars: int | None = Field(
+        default=1500,
+        ge=200,
+        description="drugi widok: początek tekstu; inna decyzja → niepewny (null: bez drugiego widoku)",
+    )
+    output: Literal["best_guess", "empty_object"] = Field(
+        default="best_guess",
+        description="best_guess: JSON najlepszego typu z flagą; empty_object: {} jak dla negatywu",
+    )
+
+
 class DecisionConfig(_Strict):
     backend: Literal["keywords", "llm", "basal"] = "keywords"
     basal: dict[str, Any] = Field(default={}, description="format definiuje WP2")
+    none_description: str = Field(
+        default="Dokument innego rodzaju niż wszystkie powyższe.",
+        description="opis opcji „żaden z powyższych” w klasyfikacji",
+    )
+    none_margin: float = Field(
+        default=0.35,
+        ge=0,
+        le=1,
+        description="negatyw tylko wtedy, gdy p(żaden) przewyższa najlepszy typ o więcej niż margines",
+    )
+    max_text_chars: int = Field(default=4000, ge=200, description="tekst do klasyfikacji")
+    uncertain: UncertainConfig = UncertainConfig()
 
 
 class LlmConfig(_Strict):
     enabled: bool = False
-    base_url: str | None = None
+    api: Literal["openai", "ollama"] = Field(
+        default="openai",
+        description="openai: /v1/chat/completions; ollama: /api/chat (pozwala ustawić num_ctx)",
+    )
+    base_url: str | None = Field(
+        default=None, description="adres API; ${ZMIENNA} jest rozwijana ze środowiska (.env)"
+    )
     api_key_env: str = "LLM_API_KEY"
     model: str | None = None
     params_billion: float | None = None
     license: str | None = None
+    provider: str | None = None
     region: str | None = None
     json_mode: Literal["schema", "object", "none"] = "object"
+    temperature: float = Field(default=0.0, ge=0)
+    num_ctx: int | None = Field(
+        default=None,
+        ge=512,
+        description="okno kontekstu (tylko api: ollama); bez tego Ollama obcina prompt",
+    )
+    max_text_chars: int = Field(
+        default=16000, ge=500, description="limit znaków tekstu dokumentu w jednym zapytaniu"
+    )
     timeout_s: float = Field(default=60, gt=0)
     max_retries: int = Field(default=3, ge=0)
     cache_dir: str | None = ".cache/llm"
@@ -295,6 +387,11 @@ class OcrQualityConfig(_Strict):
         default=[],
         description="częste słowa języka dokumentów; ich udział podnosi ocenę jakości tekstu (README 5.2)",
     )
+
+
+class OcrCorrection(_Strict):
+    pattern: str = Field(description="regex błędu OCR")
+    replacement: str = Field(description="poprawny zapis (może używać grup \\1)")
 
 
 class OcrTesseractConfig(_Strict):
@@ -358,6 +455,15 @@ class OcrConfig(_Strict):
         default=0.8, ge=0, le=1, description="pewność OCR strony poniżej progu → flaga"
     )
     quality: OcrQualityConfig = OcrQualityConfig()
+    grounding_similarity: float = Field(
+        default=0.8,
+        gt=0,
+        le=1,
+        description="dla tekstu z OCR: minimalne podobieństwo wartości do fragmentu tekstu (cyfry ściśle)",
+    )
+    corrections: list[OcrCorrection] = Field(
+        default=[], description="poprawki typowych błędów OCR stosowane do tekstu stron z OCR"
+    )
     tesseract: OcrTesseractConfig = OcrTesseractConfig()
     endpoint: OcrEndpointConfig = OcrEndpointConfig()
 
@@ -773,10 +879,13 @@ def _check_doctype(
                 yield f"{where}: klucze słownika {d.id!r} ({d.spec.key_type}) nie pasują do typu {f.type}"
         if f.segment is not None and f.segment not in spec.segments:
             yield f"{where}: nieznany segment {f.segment!r}"
-        if f.null_unless is not None:
+        if f.null_unless is not None and f.null_unless.min_items is not None:
             lp = f.null_unless.min_items.list_
             if lp not in spec.lists:
                 yield f"{where}: null_unless: nieznana lista {lp!r}"
+        eq = f.null_unless.equals if f.null_unless is not None else None
+        if eq is not None and eq.field not in {x.path for x in spec.fields}:
+            yield f"{where}: null_unless.equals: nieznane pole {eq.field!r}"
 
         kinds = [m.kind for m in f.methods]
         for m in f.methods:
@@ -795,13 +904,24 @@ def _check_doctype(
             if m.choice is not None:
                 if f.options is None and f.dictionary is None:
                     yield f"{where}: choice wymaga options albo dictionary w polu"
-                ctx = m.choice.context
-                if ctx is not None and ctx.segment is not None and ctx.segment not in spec.segments:
-                    yield f"{where}: choice.context: nieznany segment {ctx.segment!r}"
-                if ctx is not None and ctx.regex is not None:
-                    _, err = _compile(ctx.regex, macros, f"{where}: choice.context.regex")
-                    if err:
-                        yield err
+                ov = m.choice.override
+                named = [("choice.context", c) for c in m.choice.contexts]
+                if ov is not None:
+                    named.append(("choice.override.context", ov.context))
+                for label, ctx in named:
+                    if ctx.segment is not None and ctx.segment not in spec.segments:
+                        yield f"{where}: {label}: nieznany segment {ctx.segment!r}"
+                    if ctx.regex is not None:
+                        _, err = _compile(ctx.regex, macros, f"{where}: {label}.regex")
+                        if err:
+                            yield err
+                if ov is not None:
+                    allowed: set[int | str] = set(f.options or ())
+                    if f.dictionary in dictionaries:
+                        allowed |= set(dictionaries[f.dictionary].keys())
+                    for o in ov.options:
+                        if o not in allowed:
+                            yield f"{where}: choice.override.options: {o!r} spoza opcji pola"
             if m.derived is not None:
                 der = m.derived
                 if der.kind == "lookup":

@@ -15,6 +15,8 @@ fi
 
 : "${MODELS_BASE_URL:?ustaw MODELS_BASE_URL w .env, np. http://<host>:<port>}"
 MODELS_BASE_URL="${MODELS_BASE_URL%/}"
+BASAL_URL="${BASAL_BASE_URL:-$MODELS_BASE_URL/basal}"
+BASAL_URL="${BASAL_URL%/}"
 BIELIK_MODEL="${BIELIK_MODEL:-SpeakLeash/bielik-4.5b-v3.0-instruct:Q8_0}"
 TIMEOUT_S="${TIMEOUT_S:-300}"
 

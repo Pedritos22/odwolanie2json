@@ -4,7 +4,7 @@ Aplikacja, która bierze pliki PDF ze sprawy odwoławczej KIO, **rozpoznaje rodz
 
 Zadanie: [Urzad-Zamowien-Publicznych/hacknation-2026](https://github.com/Urzad-Zamowien-Publicznych/hacknation-2026) (hackathon HackNation 2026, wyzwanie UZP).
 
-> **Status (2026-11-21):** trwa WP0. Gotowe są kontrakty (`models.py`) i rejestr konfiguracji (`registry.py`, `config/`). Pipeline jeszcze nie działa. Uwzględnia FAQ v1.0, ustalenia z organizatorami z 2026-11-21 (sekcja 11.1) i dane z commita `e8b7a67`.
+> **Status (2026-11-21):** pipeline działa end-to-end: ingest z lokalnym OCR, typ dokumentu i decyzje przez Basala, ekstrakcja przez Bielika, regexy z configu, normalizacja z kontrolą zakotwiczenia w tekście, CLI, `start.sh`/`start.bat` i ewaluacja F1 (`eval/run.py`). Uwzględnia FAQ v1.0, ustalenia z organizatorami z 2026-11-21 (sekcja 11.1) i dane z commita `84cc976`.
 > Ten plik jest **jedynym źródłem prawdy** dla ludzi i agentów. Kto zmienia kontrakt, zmienia też ten plik (sekcja 10).
 
 **Spis treści**
@@ -117,9 +117,13 @@ Organizator dodał negatywy 2026-11-21 („nie powinny zostać sklasyfikowane”
 - `szablon-aplikacja/input/case1/negatywny przyklad.pdf` to ten sam plik co `2025-OJS107-00364525-pl-ts.pdf`.
 - Dalsze negatywy (WP10) zbieramy z rodzajów spoza tej listy, żeby klasyfikator nie nauczył się 11 konkretnych plików.
 
-### 3.3 Skan w szablonie
+### 3.3 Skany
 
-`szablon-aplikacja/input/case1/przyklad odwolanie.pdf` to **7-stronicowy skan bez warstwy tekstowej** (0 znaków). To nasz jedyny prawdziwy skan dokumentu z dziedziny, więc służy jako główny test ścieżki OCR (na teście mogą być podobne, Q9). Plik wynikowy `przyklad odwolanie.json` w szablonie ma 0 bajtów (zaślepka, nie wzorzec).
+**`dane/skany/`** (commit `eb1ab44`): 30 prawdziwych skanów bez warstwy tekstowej z referencjami JSON, po 10 w `odwolania/` (4–7 stron), `pelnomocnictwa/` i `potwierdzenia/` (po 1 stronie). Układ `NNNN/NNNN.pdf` + `NNNN.json`. To nasz zbiór ewaluacyjny dla OCR i dla dokumentów spoza generatora: `python -m eval.run --split skany`. Uwaga: w `potwierdzenia/0001` pole `z_rachunku` ma prefiks `PL`, a `na_rachunek` nie, więc zapis rachunków w referencjach nie jest jednolity.
+
+Od commita `84cc976` w części spraw potwierdzenie przelewu nazywa się `przelew.pdf` zamiast `potwierdzenie_przelewu.pdf`. Organizator poprawił też zapis id 6 w sprawach 23, 25, 44 i 55, więc `eval/reference_fixes.yaml` jest już tylko zabezpieczeniem.
+
+`szablon-aplikacja/input/case1/przyklad odwolanie.pdf` to **7-stronicowy skan bez warstwy tekstowej** (0 znaków), bez referencji. Plik wynikowy `przyklad odwolanie.json` w szablonie ma 0 bajtów (zaślepka, nie wzorzec).
 
 ### 3.4 Pola: skąd bierze się wartość
 
@@ -230,9 +234,14 @@ Organizatorzy oczekują, że już na etapie określania typu dostaną odpowiedź
   case1/x7f2a9k   → odwolanie (p=0.98)                                 → output/case1/x7f2a9k.json
   case1/a81c.pdf  → NIE UDAŁO SIĘ DOPASOWAĆ TYPU (najbliżej: przelew, p=0.21) → output/case1/a81c.json ({})
   case1/zly.pdf   → BŁĄD: <opis> (szczegóły: traces/case1/zly.pdf.trace.json) → output/case1/zly.json
+  case1/pismo    → NIEPEWNY odwolanie (p=0.55)                         → output/case1/pismo.json
+                   powód: początek dokumentu wskazuje: żaden z powyższych
   ```
-- **`traces/run_summary.json`**: lista plików z polami `input`, `status` (`matched` | `no_type_match` | `error`), `type`, `confidence`, `output`,
+- **`traces/run_summary.json`**: lista plików z polami `input`, `status` (`matched` | `no_type_match` | `error`), `type`, `confidence`, `output`, `uncertain` (powody niepewności, pusta lista = pewny),
+- **`traces/niepewne.json`**: same pliki niepewne, do ręcznego sprawdzenia (lista jest też na końcu wyjścia CLI),
 - **GUI**: wyraźny komunikat przy pliku.
+
+**Niepewność typu** (`decision.uncertain`). Typ jest **niepewny**, gdy: „żaden z powyższych” jest blisko wygranej (`p(żaden) − p(typ) > none_margin_from`, domyślnie −0.2), sam początek dokumentu (`second_view_chars`, 1500 znaków) daje inną decyzję albo zamiast modelu decyzyjnego decydowały słowa kluczowe (awaria API, `--no-api`). `output: best_guess` zapisuje JSON najlepszego typu i flagę, `empty_object` zapisuje `{}` jak dla negatywu. Pomiar (2026-11-21) na 226 oznaczonych plikach i 196 symulowanych skanach: bez oznaczania 10 plików dostaje zły typ bez ostrzeżenia, z oznaczaniem 0 (wszystkie 10 ma flagę), a flagę dostaje też 10 poprawnych plików (2.6%). Dwa tryby uruchomienia: `start.*` (z oznaczaniem) i `start_bez_niepewnosci.*` (`--no-uncertainty`).
 
 ## 5. Architektura
 
@@ -266,8 +275,8 @@ Kryteria: open-weight (z możliwością instalacji lokalnej, choć u organizator
 
 | Rola | Model | Parametry | Gdzie działa | Status |
 |---|---|---|---|---|
-| decyzje: klasyfikacja dokumentu, `czynnosc_powod_id`, `typ`, `prowadzacy_postepowanie`, `przez-pelnomocnika` | [Basal](https://github.com/rkinas/basal) (model decyzyjny PL/EN: wybór z podanych opcji z prawdopodobieństwami, nie generuje tekstu) | do ustalenia (rodzina mini / 4.5B / …) | **nasz** publiczny endpoint na serwerze w UE (`docker/basal/`, WP11, ADR-3) | kandydat |
-| ekstrakcja fragmentów: nazwy, osoby w mianowniku, tytuły, miejscowość | mały generatywny LLM open-weight | do ustalenia | API dostawcy w UE albo nasz endpoint (ADR-1) | do wyboru |
+| decyzje: klasyfikacja dokumentu, `czynnosc_powod_id`, `typ`, `prowadzacy_postepowanie`, `przez-pelnomocnika` | [Basal](https://github.com/rkinas/basal) 2.0 mini (model decyzyjny PL/EN: wybór z podanych opcji z prawdopodobieństwami, nie generuje tekstu) | 1.5B | **nasz** endpoint (vast.ai, osobny port, `POST /v1/systemone`, WP11, ADR-3) | wybrany (ADR-3): typ dokumentu 225/226, `czynnosc_powod_id` 39/41 |
+| ekstrakcja pól bez regexu: nazwy, osoby w mianowniku, identyfikatory w nowych układach, listy | Bielik 4.5B v3.0 instruct Q8 (SpeakLeash, Apache-2.0) | 4.5B | **nasz** endpoint (vast.ai, Ollama, `llm.api: ollama`) | wybrany (ADR-1) |
 | OCR stron będących skanem | [Tesseract 5](https://github.com/tesseract-ocr/tesseract) z modelem `pol` (pakiet `tesserocr`, MIT; Tesseract i `pol.traineddata`: Apache-2.0). Kandydat na później: [LightOnOCR-2-1B](https://huggingface.co/lightonai/LightOnOCR-2-1B) lokalnie na CPU | model LSTM `pol` (19 MB) | **lokalnie na CPU**, bez instalacji systemowej (wheel zawiera biblioteki, plik języka pobierany przy pierwszym użyciu i sprawdzany SHA-256) | wybrany (ADR-2) |
 
 Kod zna modele tylko przez moduły w `llm/`: `basal_client.py`, `llm_client.py` (interfejs zgodny z OpenAI), `ocr_client.py` i `ocr_tesseract.py`. Nazwa i wersja modelu są **przypięte w `config/app.yaml`**. Zmiana modelu oznacza ponowną ewaluację.
@@ -376,9 +385,9 @@ Wzorce i makra (`SEP`, `DATE`) powyżej są **przykładem formatu**, a nie spraw
 | `segment` | — | zawęża metody do segmentu (w liście: do elementu listy) |
 | `options` | — | dozwolone wartości z opisami (`wartość: opis`) dla `enum` i `choice`. Przy typie `int` klucze są liczbami |
 | `dictionary` | — | id słownika zamiast `options`. Klucze słownika muszą pasować do typu pola |
-| `null_unless` | — | `{min_items: {list: "Zamawiajacy[]", n: 2}}`: pole jest `null`, gdy lista ma mniej niż `n` elementów |
+| `null_unless` | — | `{min_items: {list: "Zamawiajacy[]", n: 2}}`: pole jest `null`, gdy lista ma mniej niż `n` elementów. Albo `{equals: {field: "mocodawca[].data.typ", value: osoba_fizyczna}}`: pole jest `null`, dopóki inne pole tej samej instancji listy nie ma tej wartości |
 | `compare` | `exact` | sposób porównania w ewaluacji: `exact` albo `long_string` (Q2, 8.3). Runtime go nie używa |
-| `methods` | `[]` | metody w kolejności priorytetu. Pole bez metod daje `null` |
+| `methods` | `[]` | metody w kolejności priorytetu (`regex` przed `llm`). **Pole bez metod wyciąga LLM** według `description`: schemat odpowiedzi i opis pól powstają z YAML-a, więc nowe pole to jeden wpis bez zmian w kodzie. Pole tylko z `regex` nie trafia do LLM |
 
 **Typy wartości** (`type`). Wbudowane normalizatory i walidatory to kod generyczny, niezależny od dokumentów:
 - `string`, `int`, `date`, `amount`,
@@ -402,13 +411,24 @@ Nowy typ wartości to zmiana w kodzie (WP6): wpis w `VALUE_TYPES` (`registry.py`
 - llm: {when: fallback, hint: "…"}               # fallback: tylko gdy brak poprawnego kandydata; always: zawsze
 - choice:                                         # model decyzyjny; opcje z options/dictionary pola
     question: "…"
-    context: {segment: <id>}                      # albo {regex: '…'}; domyślnie segment pola lub okno tekstu
+    context: {regex: '…'}                         # wycinek tekstu: wszystkie trafienia regexu; bez trafień cały tekst
+    context:                                      # albo lista: wygrywa pierwszy wycinek, który jest w tekście
+      - {regex: '…'}                              #   np. zdanie o czynności, a bez niego szerszy kontekst
+      - {regex: '…'}
+    override:                                     # opcjonalny drugi wycinek, pytany osobno
+      context: {regex: '…'}
+      options: [7, 8, 10]                         # jego decyzja wygrywa tylko przy tych opcjach
+      min_confidence: 0.8                         # i tylko z co najmniej taką pewnością
     allow_none: true                              # dodaje opcję „żadna z powyższych” → null
     min_confidence: 0.5
 - derived: {lookup: <id słownika>, from: <ścieżka>}   # wartość ze słownika; pole nie może mieć innych metod
 - derived: {const: <wartość>}
 - derived: {presence: {from: <ścieżka>, present: 1, absent: 0}}
 ```
+
+`choice` działa najlepiej na **krótkim wycinku**, który zawiera odpowiedź. Model decyzyjny (Basal mini, kontekst 8192 tokenów) myli się, gdy obok zdania z odpowiedzią widzi tekst o czymś innym: na `czynnosc_powod_id` całe strony 1–3 dają 50/60, a samo zdanie o zaskarżonej czynności 57/60. Pocięcie dokumentu na fragmenty z głosowaniem wypadło gorzej (24–46/60), bo model jest pewny siebie także na fragmentach bez związku z pytaniem. Stąd lista `context` (najpierw wąski wycinek, potem szerszy) i `override` dla przypadków, których wąski wycinek nie opisuje. Pomiar: `python -m eval.choice_eval`.
+
+`segment` w `choice.context` czeka na segmenty (WP4). Do tego czasu wycinek z segmentem jest pomijany i decyduje następny z listy.
 
 `derived` korzysta tylko z wbudowanych funkcji i nie wykonuje kodu z YAML-a. Pole źródłowe musi leżeć w tej samej liście albo wyżej, a zależności nie mogą tworzyć cyklu.
 
@@ -452,7 +472,7 @@ entries:
 
 **Makra** (`patterns.yaml`): `macros: {NAZWA: regex}`. Nazwa jest WIELKIMI_LITERAMI, makro może używać innych makr.
 
-**Aplikacja** (`app.yaml`): `negative_output` (`empty_object` | `empty_file` | `none`, ADR-6), `decision` (`backend: keywords | llm | basal`, pod `basal` pola WP2), `llm` (`enabled`, `base_url`, `api_key_env`, `model`, `params_billion`, `license`, `region`, `json_mode`, `timeout_s`, `max_retries`, `cache_dir`; dostawca: ADR-1), `ocr` (ADR-2, 5.2): wspólne (`enabled`, `backend: tesseract | endpoint`, `cache_dir`, `concurrency`, `dpi`, `max_side_px`), routing stron (`min_chars_per_page`, `min_quality`, `scan_image_coverage`, `scanned_page_policy: reocr | keep_text_layer`), odporność (`try_rotations`, `split_on_loop`, `low_confidence`, `quality.common_words`), `ocr.tesseract` (`lang`, `data_dir`, `data_url`, `data_sha256`, `psm`; `data_url` wymaga sumy) i `ocr.endpoint` (`base_url`, `api_key_env`, `model`, `revision`, `params_billion`, `license`, `provider`, `region`, `timeout_s`, `max_retries`, `max_tokens`, `temperature`, `top_p`, `seed`; backend `endpoint` wymaga `base_url` i `model`), `scoring.checksum_weight` (domyślnie 0, bo sumy kontrolne w danych bywają losowe, 3.1).
+**Aplikacja** (`app.yaml`): `negative_output` (`empty_object` | `empty_file` | `none`, ADR-6), `decision` (`backend: keywords | llm | basal`; `basal`: `base_url`, `api_key_env`, `model`, `timeout_s`, `max_retries`; `none_description`, `none_margin`, `max_text_chars`; `uncertain`: `enabled`, `none_margin_from`, `second_view_chars`, `output`, 4.3), `llm` (`enabled`, `base_url`, `api_key_env`, `model`, `params_billion`, `license`, `region`, `json_mode`, `timeout_s`, `max_retries`, `cache_dir`; dostawca: ADR-1), `ocr` (ADR-2, 5.2): wspólne (`enabled`, `backend: tesseract | endpoint`, `cache_dir`, `concurrency`, `dpi`, `max_side_px`), routing stron (`min_chars_per_page`, `min_quality`, `scan_image_coverage`, `scanned_page_policy: reocr | keep_text_layer`), odporność (`try_rotations`, `split_on_loop`, `low_confidence`, `quality.common_words`), `ocr.tesseract` (`lang`, `data_dir`, `data_url`, `data_sha256`, `psm`; `data_url` wymaga sumy) i `ocr.endpoint` (`base_url`, `api_key_env`, `model`, `revision`, `params_billion`, `license`, `provider`, `region`, `timeout_s`, `max_retries`, `max_tokens`, `temperature`, `top_p`, `seed`; backend `endpoint` wymaga `base_url` i `model`), `scoring.checksum_weight` (domyślnie 0, bo sumy kontrolne w danych bywają losowe, 3.1).
 
 Pliki `oczekiwane-json/*.json` zawierają komentarze `//`, więc **nie są poprawnym JSON-em** i nie parsujemy ich w runtime. Każda zmiana wartości w `config/` zmienia `config_hash` raportowany w ewaluacji. Hash liczymy z kanonicznej postaci YAML-i, więc komentarze i formatowanie go nie zmieniają.
 
@@ -466,12 +486,12 @@ Każda reguła ma przypadek negatywny w `tests/test_registry.py`.
 - Pola o wspólnym prefiksie stoją obok siebie, więc kolejność kluczy w JSON jest jednoznaczna.
 - Każdy prefiks `[]` ma wpis w `lists`, każdy wpis w `lists` jest używany, a `min_items ≤ max_items`.
 - Znany `type`. `enum` wymaga `options` albo `dictionary`, oba naraz są błędem, a klucze muszą pasować do typu pola.
-- Regex (po wstawieniu makr) się kompiluje i ma grupę `group`. Makra istnieją. To samo dotyczy `reject_line`, `choice.context.regex` i wzorców segmentów.
-- `choice` wymaga `options` albo `dictionary`. `llm` wymaga `description`.
+- Regex (po wstawieniu makr) się kompiluje i ma grupę `group`. Makra istnieją. To samo dotyczy `reject_line`, `choice.context.regex` (także w liście i w `override`) i wzorców segmentów.
+- `choice` wymaga `options` albo `dictionary`. `llm` wymaga `description`. Lista `choice.context` nie jest pusta, a `choice.override.options` należą do opcji pola.
 - `derived.lookup` wskazuje istniejący słownik, pole jest typu tekstowego i nie ma innych metod (dlatego `czynnosc_opis` pochodzi wyłącznie ze słownika).
 - `derived.from` wskazuje istniejące pole z tej samej listy albo wyżej, bez cykli.
 - Segmenty, do których odwołują się pola, listy i `choice`, istnieją. `within` nie tworzy cyklu. Zakresy stron są poprawne.
-- `null_unless` wskazuje zadeklarowaną listę.
+- `null_unless` ma dokładnie jeden warunek: `min_items` wskazuje zadeklarowaną listę, `equals` istniejące pole.
 
 ## 7. Kontrakty między modułami
 
@@ -606,13 +626,15 @@ ingest.load(path: Path, input_root: Path, cfg: AppConfig,
 ingest.unreadable_message(doc: Document) -> str | None                     # NOWE (WP1): komunikat statusu error dla pliku bez tekstu (5.2)
 llm.ocr_client.make_ocr_client(cfg: AppConfig) -> OCRClient | None         # NOWE (WP1): None, gdy ocr.enabled = false
 classify.classify(doc: Document, registry: Registry, cfg: AppConfig, decision: DecisionClient) -> Classification  # NOWE: decision (propozycja, decyduje WP2)
-extract.extract(doc: Document, doctype: DocType, cfg: AppConfig, clients: Clients) -> dict[str, list[Candidate]]  # NOWE: clients
+extract.extract(doc: Document, doctype: DocType, cfg: AppConfig, clients: Clients,
+                registry: Registry) -> dict[str, list[Candidate]]  # NOWE: clients, registry (słowniki, makra)
 normalize.resolve(candidates: dict[str, list[Candidate]], doctype: DocType, doc: Document) -> list[FieldResult]
 assemble.build(doctype: DocType, fields: list[FieldResult]) -> dict
 writer.write(result: DocumentResult, output_root: Path, trace_root: Path | None, cfg: AppConfig) -> Path | None  # NOWE: None, gdy nic nie zapisano
-llm.decision.make_clients(cfg: AppConfig) -> Clients                       # NOWE (WP3)
-pipeline.run(input_root: Path, output_root: Path, cfg: AppConfig, *,
-             type_override: Mapping[Path, str | None] | None = None) -> RunSummary  # NOWE: tryb oracle; → stdout + traces/run_summary.json (4.3)
+llm.decision.make_clients(cfg: AppConfig, *, use_api: bool = True) -> Clients  # NOWE (WP3); use_api=False: tryb bez API
+pipeline.run(input_root: Path, output_root: Path, cfg: AppConfig, registry: Registry, clients: Clients, *,
+             trace_root: Path | None = None, type_override: Mapping[str, str | None] | None = None,
+             strict: bool = False, on_file: Callable[[FileSummary], None] | None = None) -> RunSummary  # tryb oracle: klucz = rel_path
 ```
 
 **Kontrakt `DecisionClient.choose`** (używają go klasyfikacja WP2 i pola `choice`):
@@ -679,7 +701,10 @@ Aktualizuj po każdym merge do `main`, który zmienia wynik.
 
 | Data | Commit | Konfiguracja / modele | F1 dev | F1 holdout | F1 holdout (losowe nazwy) | Fałszywe rozpoznania `neg` | s/dok. |
 |---|---|---|---|---|---|---|---|
-| — | — | — | — | — | — | — | — |
+| 2026-11-21 | `e717531` | Bielik 4.5B (ekstrakcja) + Basal 2.0 mini (typ, `choice`), Tesseract `pol` | 0.9761 (oracle, 123 pliki) | — | **0.9740** (z klasyfikacją, 61 plików, typy 61/61) | 0 (4 negatywy w sprawach holdoutu) | ok. 10–20 |
+| 2026-11-21 | `e8a035b` + `choice` na wycinkach (2 commity) | jak wyżej; `czynnosc_powod_id`: zdanie o czynności, a nagłówek pierwszego zarzutu tylko dla zaniechań | — | — | **0.9829** (z klasyfikacją, 61 plików, typy 61/61) | 0 | — |
+
+Skany od UZP (`--split skany --oracle`, 30 plików, 3.3): F1 ścisłe **0.9085**, UZP-like 0.9246. Raporty: `reports/2026-11-21_*.json`. Najsłabsze pola: `czynnosc_powod_id` (0.80–0.85), rachunki w przelewach (gubione, 0.86–0.90), na skanach e-mail i tytuł przelewu (błędy OCR). Po zmianie wycinków `czynnosc_powod_id` ma na holdoucie 20/20 (`eval.choice_eval`: 60/60 na `dane/`, 10/10 na skanach).
 
 ## 9. Pakiety pracy dla agentów
 
@@ -745,7 +770,7 @@ Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP
 | Q7 | Czy model może działać lokalnie u organizatora? | ADR-3 | **Odpowiedź (2026-11-21):** nie. Nic nie instalujemy lokalnie, wszystko przez API. Laptop ma internet, **endpoint musi być publicznie dostępny**, limitu czasu nie ma |
 | Q8 | Czy jeden PDF może zawierać kilka dokumentów (np. odwołanie z doklejonym pełnomocnictwem)? | wynik to jeden JSON na plik | nie, jeden typ na plik |
 | Q9 | Jakie są dane testowe: prawdziwe czy syntetyczne, skany, rodzaje negatywów? | WP10, ADR-2 | **Częściowo (2026-11-21):** syntetyczne, wygenerowane na podstawie prawdziwych spraw. Nieznane: rodzaje negatywów. **Aktualizacja (2026-11-21, UZP):** mogą się pojawić **skany prawdziwych dokumentów**, co zastępuje wcześniejsze „bez skanów bez warstwy tekstowej”. OCR jest więc ścieżką równorzędną (ADR-2, 5.2) |
-| Q10 | Czy „pierwszy zarzut” w opisie `czynnosc_powod_id` to zaskarżona czynność (zdanie „Zamawiający w dniu …”), czy treść nagłówka „Zarzut nr 1”? | w `dane/` etykieta zgadza się z czynnością, a nie z nagłówkiem (3.4) | robocze: zaskarżona czynność, jak w `dane/` |
+| Q10 | Czy „pierwszy zarzut” w opisie `czynnosc_powod_id` to zaskarżona czynność (zdanie „Zamawiający w dniu …”), czy treść nagłówka „Zarzut nr 1”? | w `dane/` etykieta zwykle zgadza się z czynnością, a nie z nagłówkiem (3.4) | **Częściowo (2026-11-21, pomiar regułą słów kluczowych na `dane/`):** w partii 40–60 etykieta zgadza się z „Zarzut nr 1” w 20/21 sprawach, a ze zdaniem „Zamawiający w dniu …” w 17/21. Gdy zdanie mówi o wyborze oferty, etykieta to zaniechanie z zarzutu (np. `przyklad_49`: 10). W partii 01–39 nagłówek „Zarzut nr 1” jest w 9/39 sprawach i pasuje tylko raz, a zdanie pasuje w 28/39. **Roboczo:** pierwszy ponumerowany zarzut, a bez numeracji zaskarżona czynność (opis pola w `odwolanie.yaml`). **Pomiar Basalem (2026-11-21, `eval.choice_eval`):** główny wycinek to zdanie „Zamawiający w dniu …” (bez niego szerszy kontekst), a nagłówek „Zarzut nr 1” wygrywa tylko przy zaniechaniu (7, 8, 10) z pewnością ≥ 0.8: zaniechanie nie ma daty ani własnego zdania o czynności. 60/60 na `dane/` i 10/10 na skanach, wcześniej 49/60 i 10/10. Reguły ustalone na tych samych 60 sprawach, więc wynik na teście może być niższy. Do potwierdzenia u UZP |
 
 **Dla ludzi z zespołu:** FAQ mówi, że wgląd w dane testowe jest możliwy na stoisku UZP. Zostały do wyjaśnienia Q4, Q5, Q8, Q10 i rodzaje negatywów na teście (Q9). Do Q9 warto dopytać, czy skany na teście mają warstwę OCR ze skanera i jakiej są jakości (zdjęcia telefonem, kopie kserograficzne).
 
@@ -753,9 +778,9 @@ Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP
 
 | # | Temat | Stan | Rekomendacja / kryteria |
 |---|---|---|---|
-| ADR-1 | Generatywny LLM i dostawca | **otwarte** | open-weight, API z serwerem w UE/EOG, możliwie mały. Wpis musi zawierać: model, liczbę parametrów, dostawcę, region serwera, licencję, koszt na dokument i F1. Kandydatów (np. modele open-weight u Mistral AI, Scaleway, OVHcloud; polskie Bielik i PLLuM) trzeba **zweryfikować**: aktualna oferta, lokalizacja serwerów, licencja |
+| ADR-1 | Generatywny LLM i dostawca | **przyjęte (2026-11-21)** | **Bielik 4.5B v3.0 instruct Q8** (SpeakLeash, Apache-2.0) na naszym endpoincie (vast.ai, RTX 3060, Ollama; zespół akceptuje hosting). Natywne API Ollamy (`llm.api: ollama`) z `num_ctx: 8192`: przez `/v1` Ollama po cichu obcinała prompt 26 tys. znaków do 2 tys. tokenów. Odpowiedź wymuszona schematem JSON generowanym z configu. Jedno zapytanie na dokument, 2–20 s. Decyzje (typ dokumentu, pola `choice`) podejmuje Basal (ADR-3), bo Bielik w tej roli wypadł słabo |
 | ADR-2 | Silnik OCR | **przyjęte (2026-11-21): lokalny Tesseract; LightOnOCR jako kandydat** | Na teście mogą być skany (Q9), a OCR może działać lokalnie (ustalenie zespołu 2026-11-21). Wybór: **Tesseract 5 z modelem `pol`** przez `tesserocr`. Wheel zawiera biblioteki na Windows, macOS i Linux, więc wystarcza `pip install`. Pomiar na 24 stronach `scan-sim` z holdoutu (Apple M3, 4 wątki): 4.4% CER, 0.35% błędów polskich znaków, 2.8% błędów cyfr, 2.3 s na stronę. Nasze skany powstały z czystych fontów, więc na prawdziwych dokumentach wynik będzie gorszy. **Kandydat: LightOnOCR-2-1B** (LightOn, Paryż, Apache-2.0, 1B) lokalnie na CPU przez `transformers` albo przez `ocr.backend: endpoint`. Ma lepsze wyniki po polsku w benchmarkach: PUMA (OCR, WAcc „soft”) 70.9 pkt wobec 35.1 dla Tesseracta; najlepszy otwarty model w zbiorach `Lukaszl/polish-ocr-benchmarks-results` na prawie UE. Wchodzi, jeśli na CPU okaże się dość szybki, a na `scan-sim` dokładniejszy. Karta modelu nie wymienia polskiego. Odrzucone: Mistral OCR 4.1 (zamknięte wagi), otwarte modele wizyjne Mistrala (PUMA OCR ≈ 1 pkt), docTR (gotowe modele mają francuski alfabet, bez ą, ę, ł, ś, ż). PaddleOCR: pomiar w toku |
-| ADR-3 | Basal: czy i gdzie | **otwarte (hosting rozstrzygnięty)** | pasuje do pól decyzyjnych i klasyfikacji, mały model daje punkty. Hosting **tylko** jako nasz publiczny endpoint w UE (`docker/basal/`, WP11), nie lokalnie (Q7). Zostaje do zmierzenia F1 decyzji w porównaniu z tym samym zadaniem w LLM z ADR-1 i koszt utrzymania endpointu |
+| ADR-3 | Basal: czy i gdzie | **przyjęte (2026-11-21)** | Basal 2.0 mini (1.5B) na naszym endpoincie (vast.ai, osobny port, `POST /v1/systemone`) podejmuje **wszystkie decyzje**: typ dokumentu i pola `choice`. Pomiar `eval/classify_eval.py` na 226 oznaczonych dokumentach: Basal 222/226, słowa kluczowe 208/226, Bielik mylił pełnomocnictwa z przelewem. Z regułą `decision.none_margin` (negatyw tylko przy wyraźnej przewadze „żaden”) jest 225/226. `czynnosc_powod_id` przez `choice`: Basal 39/41, Bielik 23/41. Klient `llm/basal_client.py` jest wersją roboczą w obszarze WP2, do uzgodnienia z Krisem |
 | ADR-4 | Wynik dla negatywu | **zastąpione przez ADR-6** | było: brak JSON-a (`negative_output: none`) |
 | ADR-5 | Rezygnacja z selekcji „po wzmiankach” | **przyjęte (2026-11-21)** | sekcja 14 |
 | ADR-6 | Wynik dla negatywu (zastępuje ADR-4) | **przyjęte (2026-11-21)** | JSON `{}` o nazwie pliku wejściowego i komunikat z 4.3 (`negative_output: empty_object`). Powód: korekta organizatora (Q1). Odrzucone: brak pliku (wcześniejsze ustalenie), plik 0 B (nie da się go sparsować) |
@@ -794,6 +819,7 @@ reports/                     # raporty ewaluacji
 tests/
 scripts/fetch_data.sh
 scripts/ocr_smoke.py         # test dymny OCR na jednym pliku          WP1
+pomiar.sh                    # pomiary i szybkie sprawdzenie (podkomendy po polsku) WP7
 scripts/bielik.sh basal.sh models.sh  # test endpointu modeli przez curl (adres i klucz z .env) WP11
 docker/app/Dockerfile        # opcjonalny obraz aplikacji             WP8
 docker/basal/Dockerfile      # endpoint modelu decyzyjnego (serwer UE) WP11
@@ -819,7 +845,9 @@ python -m odwolania2json.registry                      # wszystkie błędy confi
 
 # przetworzenie: wszystko z input/ → output/
 python -m odwolania2json --input input --output output [--trace traces] [--config config]
-./start.sh                                             # Windows: start.bat
+./start.sh                                             # Windows: start.bat; tworzy .venv przy pierwszym uruchomieniu
+./start_bez_niepewnosci.sh                             # to samo bez oznaczania niepewności typu (Windows: start_bez_niepewnosci.bat)
+python -m odwolania2json ... --uncertain-output empty_object   # niepewny typ → {} zamiast JSON-a z flagą
 
 # OCR (ADR-2): lokalny Tesseract; pierwsze uruchomienie pobiera .cache/tessdata/pol.traineddata (19 MB)
 python scripts/ocr_smoke.py "data/hacknation-2026/szablon-aplikacja/input/case1/przyklad odwolanie.pdf" --pages 1,2
@@ -829,10 +857,15 @@ python scripts/ocr_smoke.py "data/hacknation-2026/szablon-aplikacja/input/case1/
 ./scripts/bielik.sh "tekst"                          # JSON wymuszony schematem (-s schemat.json, -f plik.txt)
 ./scripts/basal.sh "tekst"                           # decyzje z prawdopodobieństwami (-q pytania.json)
 
+# pomiary po ludzku (wyniki z datą w reports/, szczegóły w reports/runs/)
+./pomiar.sh testy | modele | plik X.pdf | szybki | skany | dev | holdout | wszystko | dane | wyniki
+
 # dane organizatora i ewaluacja
 scripts/fetch_data.sh
-python -m eval.run --split dev --randomize-names
-python -m eval.run --split holdout --randomize-names
+python -m eval.run --split dev --oracle                # sama ekstrakcja (typ z nazwy), losowe nazwy plików
+python -m eval.run --split holdout                     # pełny przebieg z klasyfikacją
+python -m eval.run --split skany --oracle              # 30 prawdziwych skanów z dane/skany/ (3.3)
+python -m eval.choice_eval                             # same pola choice (np. czynnosc_powod_id) na dane/ i skanach, kilka minut
 
 # OCR (ADR-2): skany symulowane z holdoutu i jakość tekstu względem warstwy tekstowej oryginału
 python -m eval.simulate_scans --src data/hacknation-2026/dane --out data/scan-sim/holdout --cases holdout

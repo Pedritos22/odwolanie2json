@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../schema/document_type.schema.json
 # Typ dokumentu: pełnomocnictwo (README 3.4). Kolejność pól = kolejność kluczy w JSON.
-# Metody ekstrakcji dochodzą w M2–M4 (WP5). Pole bez metod daje null.
+# Pole bez metod wyciąga LLM według opisu (README 6). Metody z YAML mają pierwszeństwo.
 
 id: pelnomocnictwo
 version: 1
@@ -31,7 +31,8 @@ lists:
 fields:
   - path: mocodawca[].data.imie_nazwisko
     type: person_name
-    description: "Imię i nazwisko mocodawcy, gdy jest osobą fizyczną. Przy osobie prawnej null."
+    null_unless: {equals: {field: "mocodawca[].data.typ", value: osoba_fizyczna}}
+    description: "Imię i nazwisko mocodawcy w mianowniku, gdy jest osobą fizyczną. Przy spółce, firmie lub instytucji null."
   - path: mocodawca[].data.krs
     type: krs
     description: "KRS mocodawcy będącego osobą prawną."

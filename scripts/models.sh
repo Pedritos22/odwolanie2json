@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Stan endpointu modeli: lista modeli Bielika (/v1/models) i Basala (/basal/v1/models).
+# Stan endpointów modeli: lista modeli Bielika (/v1/models) i Basala (/v1/models).
 #
 #   ./scripts/models.sh
 #
-# Ustawienia z .env: MODELS_BASE_URL, LLM_API_KEY, BASAL_API_KEY.
+# Ustawienia z .env: MODELS_BASE_URL, BASAL_BASE_URL, LLM_API_KEY, BASAL_API_KEY.
 set -euo pipefail
 source "$(dirname "$0")/_models_env.sh"
 
@@ -31,4 +31,4 @@ PY
 }
 
 show "Bielik (OpenAI)" "$MODELS_BASE_URL/v1/models" "${LLM_API_KEY:-}"
-show "Basal" "$MODELS_BASE_URL/basal/v1/models" "${BASAL_API_KEY:-}"
+show "Basal" "$BASAL_URL/v1/models" "${BASAL_API_KEY:-}"

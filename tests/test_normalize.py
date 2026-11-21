@@ -1,0 +1,98 @@
+"""Normalizatory i zakotwiczenie wartości w tekście (README 3.4, 6.2, Z2)."""
+
+from __future__ import annotations
+
+import pytest
+
+from odwolania2json.normalize.grounding import TextIndex, grounded
+from odwolania2json.normalize.values import checksum_ok, normalize
+
+
+@pytest.mark.parametrize(
+    ("value_type", "raw", "expected"),
+    [
+        ("date", "Gdańsk, dnia 3 września 2026 roku", "2026-09-03"),
+        ("date", "12.05.2026 r.", "2026-05-12"),
+        ("date", "2026-03-20", "2026-03-20"),
+        ("date", "31.02.2026", None),
+        ("amount", "7 500,00 zł", 7500.0),
+        ("amount", "50,00 PLN", 50.0),
+        ("amount", "1.234,56", 1234.56),
+        ("amount", 200, 200.0),
+        ("nip", "PL 999-928-40-65", "9999284065"),
+        ("nip", "123", None),
+        ("krs", "123456", "0000123456"),
+        ("regon", "999642785", "999642785"),
+        ("account_number", "PL 68 4382 2304 9992 2952 6283 4736", "68438223049992295262834736"),
+        ("person_name", "adw. Aleksandra Marciniak", "Aleksandra Marciniak"),
+        ("person_name", "radca prawny Jan Kowalski,", "Jan Kowalski"),
+        ("bzp_number", "2026/BZP 00999412", "2026/BZP00999412"),
+        ("bzp_number", "2026/BZP 00999497/03", "2026/BZP00999497/03"),
+        ("ted_number", "2026/S 086-999073", "999073-2026"),
+        ("ted_number", "999137-2026", "999137-2026"),
+        ("email", "e-mail: biuro@poczta.example.", "biuro@poczta.example"),
+        ("string", "  „Dostawa   sprzętu”  ", "Dostawa sprzętu"),
+        ("int", "9", 9),
+        ("int", "dziewięć", None),
+    ],
+)
+def test_normalizers(value_type, raw, expected):
+    assert normalize(value_type, raw) == expected
+
+
+def test_checksums_are_signals():
+    assert checksum_ok("nip", "5260250274") is True
+    assert checksum_ok("nip", "5260250275") is False
+    assert checksum_ok("string", "x") is None
+
+
+TEXT = """Warszawa, dnia 3 września 2026 r.
+Odwołujący: Belmoria Rozwiązania S.A., NIP: 999-928-40-65
+reprezentowana przez: adw. Aleksandrę Marciniak
+Kwota: 7 500,00 zł
+tytuł: „Zakup i dostawa sprzętu kompu-
+terowego”"""
+
+
+@pytest.mark.parametrize(
+    ("value_type", "value", "ok"),
+    [
+        ("nip", "9999284065", True),
+        ("nip", "9999284066", False),
+        ("person_name", "Aleksandra Marciniak", True),  # odmiana w tekście
+        ("person_name", "Jan Kowalski", False),
+        ("amount", 7500.0, True),
+        ("amount", 9100.0, False),
+        ("date", "2026-09-03", True),
+        ("date", "2025-09-03", False),
+        ("string", "Belmoria Rozwiązania S.A.", True),
+        ("string", "Belmoria Sp. z o.o.", False),
+        ("string", "Zakup i dostawa sprzętu komputerowego", True),  # dzielenie wyrazu
+        ("int", 9, True),
+    ],
+)
+def test_grounding(value_type, value, ok):
+    assert grounded(TextIndex(TEXT), value_type, value) is ok
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("s.sikora(olszewski-kancelaria.example", "s.sikora@olszewski-kancelaria.example"),
+        ("r.malinowski(a cieslak-kancelaria.example", "r.malinowski@cieslak-kancelaria.example"),
+        ("biuroG asterion.example", "biuro@asterion.example"),
+        ("jan@firma.pl", "jan@firma.pl"),
+    ],
+)
+def test_email_repairs_ocr_at_sign(raw, expected):
+    assert normalize("email", raw) == expected
+
+
+def test_fuzzy_grounding_only_for_ocr_text_and_never_for_digits():
+    ocr = "e-mail: m.wierzbigki@wierzbicki-kancglaria.ęxgmplę\nZamawiający: Zarząd Dróg w Brzozewcu\nNIP 9999284065"
+    fuzzy, strict = TextIndex(ocr, fuzzy=0.8), TextIndex(ocr)
+    mail = "m.wierzbicki@wierzbicki-kancelaria.example"
+    assert grounded(fuzzy, "email", mail) and not grounded(strict, "email", mail)
+    assert grounded(fuzzy, "string", "Zarząd Dróg w Brzozowcu")
+    assert not grounded(fuzzy, "string", "Urząd Miasta Gdańsk")
+    assert not grounded(fuzzy, "nip", "9999284066")  # cyfry zawsze ściśle

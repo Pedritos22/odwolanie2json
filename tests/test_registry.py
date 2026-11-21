@@ -274,6 +274,32 @@ NEGATIVE: list[tuple[str, Callable[[dict[str, Any]], None], str]] = [
         lambda t: field(t, "dokument.numer").update(methods=[{"llm": {}, "regex": "(?P<v>x)"}]),
         "dokładnie jednego klucza",
     ),
+    (
+        "choice_override_unknown_option",
+        lambda t: field(t, "dokument.rodzaj_id")["methods"][0]["choice"].update(
+            override={"context": {"regex": "Osoby:.*"}, "options": [3]}
+        ),
+        "spoza opcji pola",
+    ),
+    (
+        "choice_empty_context_list",
+        lambda t: field(t, "dokument.rodzaj_id")["methods"][0]["choice"].update(context=[]),
+        "pusta lista",
+    ),
+    (
+        "choice_context_list_unknown_segment",
+        lambda t: field(t, "dokument.rodzaj_id")["methods"][0]["choice"].update(
+            context=[{"regex": "Osoby:.*"}, {"segment": "brak"}]
+        ),
+        "nieznany segment",
+    ),
+    (
+        "choice_override_bad_regex",
+        lambda t: field(t, "dokument.rodzaj_id")["methods"][0]["choice"].update(
+            override={"context": {"regex": "(["}, "options": [1]}
+        ),
+        "choice.override.context.regex",
+    ),
     ("bad_id", lambda t: t.update(id="Zaswiadczenie"), "id"),
     ("bad_pages", lambda t: t.update(text={"pages": [3, 1]}), "niepoprawny zakres stron"),
 ]
@@ -345,3 +371,25 @@ def test_ocr_thresholds_are_validated(tmp_path):
         load(cfg)
     msgs = " | ".join(exc.value.errors)
     assert "scan_image_coverage" in msgs and "scanned_page_policy" in msgs and "backend" in msgs
+
+
+def test_null_unless_needs_exactly_one_rule_and_known_field(tmp_path):
+    both = mutate(
+        lambda t: field(t, "osoby[].czy_glowna").update(
+            null_unless={
+                "min_items": {"list": "osoby[]", "n": 2},
+                "equals": {"field": "osoby[].imie_nazwisko", "value": "x"},
+            }
+        )
+    )
+    with pytest.raises(ConfigError) as exc:
+        load(make_config(tmp_path, doctype=both))
+    assert any("dokładnie jednego z: min_items, equals" in e for e in exc.value.errors)
+    unknown = mutate(
+        lambda t: field(t, "osoby[].czy_glowna").update(
+            null_unless={"equals": {"field": "osoby[].brak", "value": 1}}
+        )
+    )
+    with pytest.raises(ConfigError) as exc:
+        load(make_config(tmp_path / "b", doctype=unknown))
+    assert any("nieznane pole 'osoby[].brak'" in e for e in exc.value.errors)

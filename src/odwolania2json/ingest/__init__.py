@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -31,6 +32,13 @@ FLAG_OCR_DISABLED = "OCR_WYLACZONY"
 FLAG_OCR_UNAVAILABLE = "OCR_NIEDOSTEPNY"
 
 __all__ = ["load", "needs_ocr", "unreadable_message"]
+
+
+def correct_ocr(text: str, cfg: OcrConfig) -> str:
+    """Poprawki typowych błędów OCR z configu (np. „Sp. Z 0.0.” → „Sp. z o.o.”)."""
+    for c in cfg.corrections:
+        text = re.sub(c.pattern, c.replacement, text)
+    return pdf.join_spaced_capitals(text)
 
 
 def needs_ocr(info: pdf.PageInfo, cfg: OcrConfig) -> bool:
@@ -79,7 +87,8 @@ def load(path: Path, input_root: Path, cfg: AppConfig, ocr: OCRClient | None = N
         layer_text = info.text if info else ""
         result = results.get(index)
         if result is not None:
-            page = Page(index, result.text, "ocr", result.confidence, result.flags)
+            text = correct_ocr(result.text, cfg.ocr)
+            page = Page(index, text, "ocr", result.confidence, result.flags)
         elif index in to_ocr:
             # OCR był potrzebny, ale go nie ma: zostaje to, co daje warstwa tekstowa
             page = Page(index, layer_text, "text_layer", None, frozenset({failure_flag}))

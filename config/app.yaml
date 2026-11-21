@@ -5,11 +5,39 @@ negative_output: empty_object   # negatyw i błąd przed klasyfikacją dostają 
 locale: pl
 
 decision:                       # model decyzyjny: klasyfikacja (WP2) i pola `choice`
-  backend: keywords             # keywords | llm | basal
-  basal: {}                     # format definiuje WP2
+  backend: basal                # keywords | llm | basal; Basal: typ 225/226, czynnosc_powod_id 39/41 (Bielik 23/41)
+  basal:                        # klient roboczy: llm/basal_client.py (do uzgodnienia z WP2)
+    base_url: ${BASAL_BASE_URL}  # z .env; POST /v1/systemone
+    api_key_env: BASAL_API_KEY
+    model: basal-2.0-mini (1.5B)
+    timeout_s: 60
+    max_retries: 4
+  none_description: >
+    Dokument innego rodzaju niż wszystkie powyższe, np. wyrok lub postanowienie KIO, ogłoszenie
+    o zamówieniu (BZP, TED), SWZ, faktura, materiał szkoleniowy, pismo urzędowe w innej sprawie.
+  none_margin: 0.35             # negatyw, gdy p(żaden) − p(najlepszy typ) > 0.35 (pozytywy ≤ 0.16, negatywy ≥ 0.56)
+  max_text_chars: 4000
+  uncertain:                    # typ „niepewny” → lista do sprawdzenia (README 4.3); CLI: --no-uncertainty
+    enabled: true
+    none_margin_from: -0.2      # strefa przy granicy: p(żaden) − p(typ) > -0.2; błędy na danych od -0.10
+    second_view_chars: 1500     # drugi widok (sam początek); inna decyzja → niepewny
+    output: best_guess          # best_guess: JSON z flagą | empty_object: {} jak dla negatywu
 
-llm:                            # generatywny LLM: dostawca do wyboru (ADR-1)
-  enabled: false
+llm:                            # generatywny LLM (ADR-1): Bielik na naszym endpoincie
+  enabled: true
+  api: ollama                   # natywne API: num_ctx; przez /v1 Ollama obcina długi prompt
+  base_url: ${MODELS_BASE_URL}  # z .env (adres poza repo, Q6)
+  api_key_env: LLM_API_KEY
+  model: SpeakLeash/bielik-4.5b-v3.0-instruct:Q8_0
+  params_billion: 4.5
+  license: Apache-2.0
+  json_mode: schema
+  temperature: 0.0
+  num_ctx: 8192                 # pełne okno modelu
+  max_text_chars: 16000         # ok. 5 tys. tokenów tekstu + prompt + odpowiedź
+  timeout_s: 300
+  max_retries: 4
+  cache_dir: .cache/llm
 
 ocr:                            # OCR stron-skanów (README 5.2, ADR-2)
   enabled: true
@@ -29,6 +57,11 @@ ocr:                            # OCR stron-skanów (README 5.2, ADR-2)
     common_words: [i, w, z, na, do, nie, się, że, o, od, oraz, jest, lub, przez, dla, po, to, a,
                    jak, za, co, który, która, które, tym, ten, jego, ich, być, przy, we, ze, także,
                    albo, art, ust, pkt, dnia, r, nr, zł]
+  grounding_similarity: 0.8     # tekst z OCR: wartość z LLM może poprawiać błędy OCR (cyfry ściśle)
+  corrections:                  # typowe błędy Tesseracta w polskich pismach (dane/skany/)
+    - {pattern: '\b([Ss])p\.\s*[zZ2]\s*[oO0]\.\s*[oO0]\.', replacement: '\1p. z o.o.'}
+    - {pattern: '\b([Ss])p\.\s*[zZ2]\s*[oO0][oO0]\b', replacement: '\1p. z o.o.'}
+    - {pattern: ' £ ', replacement: ' & '}
   tesseract:                    # pakiet tesserocr (MIT) z Tesseractem 5 (Apache-2.0)
     lang: pol
     data_dir: .cache/tessdata   # plik pobierany przy pierwszym użyciu

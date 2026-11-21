@@ -2,4 +2,8 @@
 # Makra regex wstawiane do wzorców jako {{NAZWA}} (README 6.2). Nazwa: WIELKIE_LITERY.
 # Makra opisują wzorce zapisu (daty, etykiety, separatory), nigdy konkretne wartości z danych (Z3).
 
-macros: {}
+macros:
+  # nazwa miejscowości: jedno lub dwa słowa z wielkiej litery (np. „Gdańsk”, „Nowy Sącz”, „Bielsko-Biała”)
+  MIEJSCOWOSC: '[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+(?:[ -][A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+)?'
+  # data słowna albo cyfrowa: „3 września 2026”, „03.09.2026”, „2026-09-03”
+  DATA: '(?:\d{1,2}\s+[a-ząćęłńóśźż]+\s+\d{4}|\d{1,2}[./-]\d{1,2}[./-]\d{4}|\d{4}-\d{2}-\d{2})'
