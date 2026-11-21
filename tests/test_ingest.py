@@ -323,3 +323,32 @@ def test_every_page_of_real_scans_goes_to_ocr(organizer_data, app):
     ]
     for rel in scans:
         assert all(_routed(organizer_data / rel, app.ocr)), rel
+
+
+def test_endpoint_failure_during_rotations_keeps_first_result(app):
+    answers = iter([result(GARBAGE)])
+
+    def respond(img):
+        try:
+            return next(answers)
+        except StopIteration:
+            raise OCRUnavailable("timeout") from None
+
+    out = ocr_image(page_image(), FakeOCR(respond), app.ocr)
+    assert out.text == GARBAGE and out.flags == frozenset()
+
+
+def test_endpoint_failure_on_halves_keeps_trimmed_page(app):
+    loop_text = "Naglowek strony\n" + "ten sam wiersz w kolko i w kolko\n" * 30
+    answers = iter([result(loop_text, finish="length")])
+
+    def respond(img):
+        try:
+            return next(answers)
+        except StopIteration:
+            raise OCRUnavailable("timeout") from None
+
+    cfg = app.ocr.model_copy(update={"try_rotations": False})
+    out = ocr_image(page_image(), FakeOCR(respond), cfg)
+    assert out.text == "Naglowek strony\nten sam wiersz w kolko i w kolko"
+    assert out.flags == {"OCR_PETLA"}

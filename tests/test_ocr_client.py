@@ -190,3 +190,8 @@ def test_make_ocr_client(monkeypatch, tmp_path):
 )
 def test_markdown_to_text(markdown, text):
     assert markdown_to_text(markdown) == text
+
+
+def test_logprobs_fallback_does_not_use_up_retries(tmp_path):
+    server = Server((400, "logprobs are not supported"), (200, completion("ok", logprobs=None)))
+    assert server.client(cfg(tmp_path, max_retries=0)).recognize(PNG).text == "ok"

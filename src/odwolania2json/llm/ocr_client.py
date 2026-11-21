@@ -96,9 +96,11 @@ class VlmOcrClient:
     def _call(self, image_png: bytes) -> dict[str, Any]:
         attempts = self.cfg.max_retries + 1
         last_error = "brak odpowiedzi"
-        for attempt in range(attempts):
+        attempt = 0
+        while attempt < attempts:
             if attempt:
                 self._sleep(min(_MAX_BACKOFF_S, 2.0 ** (attempt - 1)))
+            attempt += 1
             try:
                 resp = self._http.post("chat/completions", json=self._payload(image_png))
             except httpx.HTTPError as exc:
@@ -109,6 +111,7 @@ class VlmOcrClient:
             if resp.status_code == 400 and self._logprobs and "logprob" in resp.text.lower():
                 log.warning("endpoint OCR nie obsługuje logprobs: pewność stron będzie pusta")
                 self._logprobs = False
+                attempt -= 1  # to nie była awaria endpointu, ponawiamy bez logprobs i bez czekania
                 continue
             last_error = f"HTTP {resp.status_code}: {resp.text[:200]}"
             if resp.status_code in (401, 403):

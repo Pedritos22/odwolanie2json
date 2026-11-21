@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from PIL import Image
 
-from ..models import OCRClient, OCRResult
+from ..models import OCRClient, OCRResult, OCRUnavailable
 from ..registry import OcrConfig
 from . import images
 from .quality import LOOP_REPETITION, repeated_tail, repetition_ratio, text_quality
@@ -81,20 +81,29 @@ def _attempt(img: Image.Image, client: OCRClient, cfg: OcrConfig) -> _Attempt:
     res, calls = _recognize(img, client)
     if not _is_loop(res):
         return _Attempt(res.text, res.confidence, False, False, calls)
+    fallback = _Attempt(_trim(res.text), res.confidence, True, False, calls)
     if not cfg.split_on_loop:
-        return _Attempt(_trim(res.text), res.confidence, True, False, calls)
+        return fallback
     parts = []
-    for half in images.split_halves(img):
-        r, c = _recognize(half, client)
-        calls += c
-        parts.append(r)
+    try:
+        for half in images.split_halves(img):
+            r, c = _recognize(half, client)
+            calls += c
+            parts.append(r)
+    except OCRUnavailable:
+        fallback.calls = calls
+        return fallback  # endpoint padł w trakcie: zostaje obcięty tekst całej strony
     looped = any(_is_loop(r) for r in parts)
     text = _merge_halves(*(_trim(r.text) for r in parts))
     return _Attempt(text, _mean([r.confidence for r in parts]), looped, True, calls)
 
 
 def ocr_image(img: Image.Image, client: OCRClient, cfg: OcrConfig) -> PageOCR:
-    """OCR strony. ``OCRUnavailable`` z klienta przechodzi dalej (decyduje ``ingest.load``)."""
+    """OCR strony.
+
+    ``OCRUnavailable`` przy pierwszym wywołaniu przechodzi dalej (decyduje ``ingest.load``).
+    Awaria przy dodatkowych próbach (połówki, obroty) zostawia najlepszy wynik do tej pory.
+    """
     words = cfg.quality.common_words
     flags: set[str] = set()
     first = _attempt(img, client, cfg)
@@ -103,7 +112,10 @@ def ocr_image(img: Image.Image, client: OCRClient, cfg: OcrConfig) -> PageOCR:
 
     if cfg.try_rotations and best[0] < cfg.min_quality:
         for degrees in ROTATIONS:
-            attempt = _attempt(images.rotate(img, degrees), client, cfg)
+            try:
+                attempt = _attempt(images.rotate(img, degrees), client, cfg)
+            except OCRUnavailable:
+                break
             calls += attempt.calls
             quality = text_quality(attempt.text, words)
             if quality > best[0]:
