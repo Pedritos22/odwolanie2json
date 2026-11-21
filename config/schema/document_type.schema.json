@@ -154,6 +154,24 @@
           },
           "title": "Keywords",
           "type": "array"
+        },
+        "require_any": {
+          "default": [],
+          "description": "typ możliwy tylko, gdy tekst klasyfikacji pasuje do któregoś wzorca (dowód typu)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Require Any",
+          "type": "array"
+        },
+        "reject_if": {
+          "default": [],
+          "description": "typ wykluczony, gdy tekst klasyfikacji pasuje do któregoś wzorca",
+          "items": {
+            "type": "string"
+          },
+          "title": "Reject If",
+          "type": "array"
         }
       },
       "required": [

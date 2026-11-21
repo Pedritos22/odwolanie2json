@@ -80,6 +80,13 @@ class ClassificationModel(_Strict):
     description: str = Field(min_length=1)
     not_this: str | None = None
     keywords: tuple[str, ...] = ()
+    require_any: tuple[str, ...] = Field(
+        default=(),
+        description="typ możliwy tylko, gdy tekst klasyfikacji pasuje do któregoś wzorca (dowód typu)",
+    )
+    reject_if: tuple[str, ...] = Field(
+        default=(), description="typ wykluczony, gdy tekst klasyfikacji pasuje do któregoś wzorca"
+    )
 
 
 class SegmentSpec(_Strict):
@@ -644,7 +651,9 @@ class DocType:
     @property
     def classification(self) -> ClassificationSpec:
         c = self.spec.classification
-        return ClassificationSpec(c.description, c.not_this, tuple(c.keywords))
+        return ClassificationSpec(
+            c.description, c.not_this, tuple(c.keywords), c.require_any, c.reject_if
+        )
 
     def field(self, path: str) -> FieldSpec:
         return next(f for f in self.spec.fields if f.path == path)
@@ -798,6 +807,12 @@ def _check_doctype(
     fields = spec.fields
     paths = [f.path for f in fields]
     by_path = {f.path: f for f in fields}
+
+    for key in ("require_any", "reject_if"):
+        for k, pat in enumerate(getattr(spec.classification, key)):
+            _, err = _compile(pat, macros, f"{src}: classification.{key}[{k}]")
+            if err:
+                yield err
 
     # unikalność ścieżek
     seen: set[str] = set()

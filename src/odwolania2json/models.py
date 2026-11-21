@@ -85,6 +85,8 @@ class ClassificationSpec:
     description: str
     not_this: str | None = None
     keywords: tuple[str, ...] = ()
+    require_any: tuple[str, ...] = ()  # typ możliwy tylko z dowodem w tekście (regex)
+    reject_if: tuple[str, ...] = ()  # typ wykluczony, gdy regex trafia
 
 
 @dataclass(frozen=True)

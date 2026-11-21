@@ -18,7 +18,14 @@ from pathlib import Path
 
 from eval.run import DATA, NEGATIVES, SCAN_TYPES, reference_for
 from odwolania2json.__main__ import load_dotenv
-from odwolania2json.classify import QUESTION, classification_text, options
+from odwolania2json.classify import (
+    QUESTION,
+    _decide,
+    apply_exclusions,
+    classification_text,
+    excluded_types,
+    options,
+)
 from odwolania2json.ingest import load as ingest_load
 from odwolania2json.llm.basal_client import BasalDecisionClient
 from odwolania2json.llm.decision import KeywordDecisionClient, LLMDecisionClient
@@ -66,6 +73,7 @@ def main(argv: list[str] | None = None) -> int:
         doc = ingest_load(pdf, root, app, ocr)
         text = classification_text(doc, app.decision.max_text_chars)
         row = {"file": str(pdf.relative_to(root)), "truth": truth or NONE_OPTION_ID, "scores": {}}
+        row["excluded"] = excluded_types(text, reg)  # reguły typu z configu, jak w classify()
         for name in names:
             row["scores"][name] = clients[name].choose(text, QUESTION, opts)
         rows.append(row)
@@ -83,18 +91,18 @@ def main(argv: list[str] | None = None) -> int:
             if max(r["scores"][name], key=lambda k: r["scores"][name][k]) != r["truth"]
         )
         print(f"{name:<9} {ok}/{len(rows)}  błędy (prawda → wybór): {dict(errors)}")
-        # decyzja jak w pipeline'ie: „żaden” wygrywa tylko z przewagą none_margin (classify())
+        # decyzja jak w pipeline'ie: reguły typu z configu, potem próg none_margin (classify())
         margin = app.decision.none_margin
-        wrong = [r for r in rows if decide(r["scores"][name], margin) != r["truth"]]
-        print(f"{'':<9} z progiem none_margin {margin}: {len(rows) - len(wrong)}/{len(rows)}")
+        wrong = [r for r in rows if decide(r, name, margin) != r["truth"]]
+        print(f"{'':<9} z regułami i progiem {margin}: {len(rows) - len(wrong)}/{len(rows)}")
         for r in wrong:
-            print(f"{'':<11}{r['file']}: {decide(r['scores'][name], margin)} zamiast {r['truth']}")
+            print(f"{'':<11}{r['file']}: {decide(r, name, margin)} zamiast {r['truth']}")
     return 0
 
 
-def decide(scores: dict[str, float], margin: float) -> str:
-    best = max((k for k in scores if k != NONE_OPTION_ID), key=lambda k: scores[k])
-    return NONE_OPTION_ID if scores.get(NONE_OPTION_ID, 0.0) - scores[best] > margin else best
+def decide(row: dict, backend: str, margin: float) -> str:
+    type_id, _, _ = _decide(apply_exclusions(row["scores"][backend], row["excluded"]), margin)
+    return type_id or NONE_OPTION_ID
 
 
 if __name__ == "__main__":

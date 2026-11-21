@@ -15,6 +15,18 @@ classification:                 # konsumuje WP2
     Wyrok lub postanowienie KIO, ogłoszenie o zamówieniu (BZP, TED), SWZ, pełnomocnictwo,
     potwierdzenie przelewu, materiały szkoleniowe o postępowaniu odwoławczym.
   keywords: ["odwołanie", "Krajowej Izby Odwoławczej", "Odwołujący", "Zamawiający", "zarzut"]
+  # dowód, że to samo odwołanie, a nie pismo o nim: pierwsza osoba („wnoszę odwołanie”) albo tytuł
+  # „Odwołanie” w osobnej linii razem z etykietą strony „Odwołujący:”. Bez tego Basal brał za odwołanie
+  # orzeczenia KIO, informatory UZP, wzór odpowiedzi na odwołanie i informacje o wniesieniu odwołania
+  # (README 3.6). Na danych: 73/73 odwołań ma dowód; negatywy, wyroki KIO spoza strojenia: 0.
+  require_any:
+    - '\b(?:wnosz[ęe]|wnosimy|wnosi|składam[y]?|składa)\s+(?:niniejszym\s+|niniejsze\s+)?odwołani'
+    - '(?s)\A(?=.*?^[ \t„"*•.-]*(?:ODWOŁANIE\b|Odwołanie[ \t]*$))(?=.*?^[ \t„"*•.-]*Odwołując\w*[^\n:]{0,120}(?:\n[^\n:]{0,80})?:)'
+  # orzeczenie (wyrok, postanowienie KIO albo sądu) zaczyna się od sygnatury albo rozstrzygnięcia;
+  # inne pisma postępowania odwoławczego mają własny tytuł na początku
+  reject_if:
+    - '\A[\s\S]{0,400}?(?:\bSygn(?:\.|atura)?\s*akt\b|\bWYROK\b|\bPOSTANOWIENIE\b)'
+    - '(?i)\A[\s\S]{0,400}?\b(?:odpowied[źz]\s+na\s+odwołanie|(?:zgłoszenie\s+)?przystąpieni[ae]\s+do\s+postępowania\s+odwoławczego|pismo\s+procesowe|skarga\s+na\s+(?:orzeczenie|wyrok|postanowienie))\b'
 
 text:
   pages: [1, 3]                 # dane kluczowe są na stronach 1–3 (README 3.1)

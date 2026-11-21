@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
+import pytest
+
 from odwolania2json import pipeline
 from odwolania2json.extract.schema import llm_schema
 from odwolania2json.llm.decision import KeywordDecisionClient
@@ -215,6 +217,40 @@ def test_none_wins_only_with_a_clear_margin(tmp_path):
 
     assert classify(doc, reg, app, Scores(0.41, 0.48)).type_id == "zaswiadczenie"  # remis
     assert classify(doc, reg, app, Scores(0.05, 0.90)).type_id is None
+
+
+def test_type_rules_exclude_a_type_and_rescale_the_rest(tmp_path):
+    from odwolania2json.classify import apply_exclusions, classify
+    from odwolania2json.models import Document, Page
+
+    def rules(t):
+        _doctype(t)
+        t["classification"]["require_any"] = ["(?m)^Zaswiadczenie"]
+        t["classification"]["reject_if"] = [r"\ASygn\. akt"]
+
+    app, reg = load(make_config(tmp_path, doctype=mutate(rules)))
+
+    def doc(text):
+        return Document(
+            tmp_path, tmp_path, "", "application/pdf", [Page(0, text, "text_layer", None)],
+            frozenset(),
+        )  # fmt: skip
+
+    class Prefers:  # model mocno za typem, „żaden” daleko w tyle
+        name = "stałe"
+
+        def choose(self, text, question, options):
+            return {"zaswiadczenie": 0.7, "__none__": 0.3}
+
+    assert classify(doc("Zaswiadczenie testowe Nr 17"), reg, app, Prefers()).type_id == (
+        "zaswiadczenie"
+    )
+    for text in ["Sygn. akt KIO 1/26\nZaswiadczenie testowe", "Pismo bez cech typu"]:
+        c = classify(doc(text), reg, app, Prefers())
+        assert c.type_id is None and "wykluczone" in c.rationale
+    # masa wykluczonego typu nie przechodzi na inny typ
+    scores = apply_exclusions({"a": 0.6, "b": 0.1, "__none__": 0.3}, {"a": "reguła"})
+    assert scores == pytest.approx({"a": 0.0, "b": 0.25, "__none__": 0.75})
 
 
 class ByText:
