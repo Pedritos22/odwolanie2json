@@ -139,6 +139,9 @@ def _regex_candidates(
         elif m.regex.occurrence == "last":
             hits = hits[-1:]
         for h in hits:
+            if m.regex.value is not None:  # flaga: trafienie wzorca daje stałą wartość
+                out.append(_with_span(_candidate(f, m.regex.value, "regex", index), h.span()))
+                continue
             c = _candidate(f, h.group(m.regex.group), "regex", index)
             out.append(_with_span(c, h.span(m.regex.group)))
     return out

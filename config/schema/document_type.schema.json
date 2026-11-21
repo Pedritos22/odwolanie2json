@@ -601,6 +601,22 @@
               "default": null,
               "description": "odrzuć trafienie, jeśli jego linia pasuje do wzorca",
               "title": "Reject Line"
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "stała wartość przy trafieniu (np. 1 dla „Lider”); wtedy wzorzec nie potrzebuje grupy",
+              "title": "Value"
             }
           },
           "required": [

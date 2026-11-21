@@ -117,6 +117,10 @@ class RegexMethod(_Strict):
     reject_line: str | None = Field(
         default=None, description="odrzuć trafienie, jeśli jego linia pasuje do wzorca"
     )
+    value: int | str | None = Field(
+        default=None,
+        description="stała wartość przy trafieniu (np. 1 dla „Lider”); wtedy wzorzec nie potrzebuje grupy",
+    )
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: Any, handler: Any) -> dict[str, Any]:
@@ -908,7 +912,9 @@ def _check_doctype(
                 rx, err = _compile(m.regex.pattern, macros, f"{where}: regex")
                 if err:
                     yield err
-                elif rx is not None and m.regex.group not in rx.groupindex:
+                elif (
+                    rx is not None and m.regex.value is None and m.regex.group not in rx.groupindex
+                ):
                     yield f"{where}: regex nie ma grupy nazwanej {m.regex.group!r}"
                 if m.regex.reject_line is not None:
                     _, err = _compile(m.regex.reject_line, macros, f"{where}: reject_line")

@@ -190,6 +190,12 @@ fields:
       1: "Zamawiający oznaczony jako prowadzący postępowanie lub lider."
       0: "Zamawiający, który nie prowadzi postępowania (partner)."
     null_unless: {min_items: {list: "Zamawiajacy[]", n: 2}}
+    methods:
+      # nagłówek elementu przy kilku zamawiających: „1) Zamawiający – Lider, prowadzący postępowanie:”,
+      # „2) Zamawiający – Partner:”; LLM tylko jako zapas (przypisywał flagę nie temu zamawiającemu)
+      - regex: {pattern: '^[ \t„"*•-]*\d+[).][^\n]{0,200}?\b(?i:lider\w*|prowadząc\w*[ \t]+postępowani\w*)', value: 1}
+      - regex: {pattern: '^[ \t„"*•-]*\d+[).][^\n]{0,200}?\b(?i:partner\w*)', value: 0}
+      - llm
     description: >
       Przy kilku zamawiających: 1 dla prowadzącego postępowanie (lidera), 0 dla pozostałych.
       Przy jednym zamawiającym null.

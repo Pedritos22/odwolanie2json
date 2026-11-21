@@ -430,3 +430,29 @@ def test_cli_flag_turns_uncertainty_off(tmp_path):
     assert _uncertainty_overrides(app, "empty_object", False).decision.uncertain.output == (
         "empty_object"
     )
+
+
+def test_regex_value_gives_a_constant_on_match(tmp_path):
+    from odwolania2json.extract import extract
+    from odwolania2json.ingest import load as ingest_load
+
+    def flag(t):
+        _doctype(t)
+        t["fields"].insert(
+            1,
+            {
+                "path": "dokument.czy_naglowek",
+                "type": "int",
+                "options": {1: "jest nagłówek", 0: "brak"},
+                "methods": [{"regex": {"pattern": "(?m)^Naglowek$", "value": 1}}],
+            },
+        )
+
+    cfg_dir = make_config(tmp_path, doctype=mutate(flag))
+    app, reg = load(cfg_dir)
+    pdf = tmp_path / "x.pdf"
+    pdf.write_bytes(text_pdf(["\n".join(TEXT)]))
+    doc = ingest_load(pdf, tmp_path, app, None)
+    cands = extract(doc, reg.types["zaswiadczenie"], app, Clients(KeywordDecisionClient()), reg)
+    [c] = cands["dokument.czy_naglowek"]
+    assert (c.method, c.value, c.valid) == ("regex", 1, True)
