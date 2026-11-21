@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=schema/app.schema.json
+# Ustawienia aplikacji (README 6). Zmiana modelu lub endpointu oznacza ponowną ewaluację (README 5.1).
+
+negative_output: empty_object   # negatyw i błąd przed klasyfikacją dostają {} (ADR-6)
+locale: pl
+
+decision:                       # model decyzyjny: klasyfikacja (WP2) i pola `choice`
+  backend: keywords             # keywords | llm | basal
+  basal: {}                     # format definiuje WP2
+
+llm:                            # generatywny LLM: dostawca do wyboru (ADR-1)
+  enabled: false
+
+ocr:                            # OCR stron-skanów (README 5.2, ADR-2)
+  enabled: true
+  backend: tesseract            # tesseract: lokalnie na CPU | endpoint: model VLM za API zgodnym z OpenAI
+  cache_dir: .cache/ocr
+  concurrency: 4                # strony OCR-owane równolegle
+  dpi: 300                      # render strony PDF dla OCR
+  max_side_px: 3508             # A4 w 300 DPI; zdjęcia i duże skany są skalowane do tego boku
+  min_chars_per_page: 100
+  min_quality: 0.3              # tekst z dane/ ma ≥ 0.52, śmieci ok. 0.06
+  scan_image_coverage: 0.6      # skany w dane/ i szablonie: 0.7-1.0, strony z tekstem: 0
+  scanned_page_policy: reocr
+  try_rotations: true
+  split_on_loop: true
+  low_confidence: 0.8
+  quality:
+    common_words: [i, w, z, na, do, nie, się, że, o, od, oraz, jest, lub, przez, dla, po, to, a,
+                   jak, za, co, który, która, które, tym, ten, jego, ich, być, przy, we, ze, także,
+                   albo, art, ust, pkt, dnia, r, nr, zł]
+  tesseract:                    # pakiet tesserocr (MIT) z Tesseractem 5 (Apache-2.0)
+    lang: pol
+    data_dir: .cache/tessdata   # plik pobierany przy pierwszym użyciu
+    data_url: https://raw.githubusercontent.com/tesseract-ocr/tessdata/ced78752cc61322fb554c280d13360b35b8684e4/pol.traineddata
+    data_sha256: 179e91afb3232949288a4e186de44eb0beffb6a295283bebf4af35a36b380b3c
+    psm: 3                      # automatyczna segmentacja strony
+  endpoint:                     # nieużywany przy backend: tesseract
+    base_url: null
+    api_key_env: OCR_API_KEY
+    model: lightonai/LightOnOCR-2-1B
+    revision: be7c41313c30e940fe5571de59e5fabc779e00c8
+    params_billion: 1.0
+    license: Apache-2.0
+    max_tokens: 4096
+    temperature: 0.2
+    top_p: 0.9
+    seed: 0
+
+scoring:
+  checksum_weight: 0.0          # sumy kontrolne tylko w śladzie (README 3.1, 3.4)

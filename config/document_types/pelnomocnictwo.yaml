@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=../schema/document_type.schema.json
+# Typ dokumentu: pełnomocnictwo (README 3.4). Kolejność pól = kolejność kluczy w JSON.
+# Metody ekstrakcji dochodzą w M2–M4 (WP5). Pole bez metod daje null.
+
+id: pelnomocnictwo
+version: 1
+label: "Pełnomocnictwo"
+
+classification:                 # konsumuje WP2
+  description: >
+    Pełnomocnictwo udzielone przez wykonawcę (mocodawcę) adwokatowi lub radcy prawnemu do
+    reprezentowania go w postępowaniu odwoławczym przed KIO: dane mocodawcy, osoby podpisujące,
+    pełnomocnicy i zakres umocowania.
+  not_this: "Odwołanie, odpis z KRS, umowa konsorcjum, potwierdzenie przelewu opłaty skarbowej."
+  keywords: ["pełnomocnictwo", "mocodawca", "pełnomocnik", "umocowany", "udzielam pełnomocnictwa"]
+
+text:
+  pages: [1, 2]
+
+lists:
+  "mocodawca[]":
+    min_items: 1
+    description: "Mocodawcy. Przy konsorcjum każdy członek jest osobnym elementem."
+  "mocodawca[].podpisujacy[]":
+    min_items: 1
+    description: "Osoby podpisujące pełnomocnictwo w imieniu danego mocodawcy."
+  "pelnomocnicy[]":
+    min_items: 1
+    description: "Osoby, którym udzielono pełnomocnictwa."
+
+fields:
+  - path: mocodawca[].data.imie_nazwisko
+    type: person_name
+    description: "Imię i nazwisko mocodawcy, gdy jest osobą fizyczną. Przy osobie prawnej null."
+  - path: mocodawca[].data.krs
+    type: krs
+    description: "KRS mocodawcy będącego osobą prawną."
+  - path: mocodawca[].data.nazwa
+    type: string
+    nullable: false
+    description: "Pełna nazwa mocodawcy (przy działalności gospodarczej: firma)."
+  - path: mocodawca[].data.nip
+    type: nip
+    description: "NIP mocodawcy."
+  - path: mocodawca[].data.typ
+    type: enum
+    nullable: false
+    options:
+      osoba_prawna: "Mocodawca jest spółką, gminą, instytucją lub innym podmiotem, nie osobą fizyczną."
+      osoba_fizyczna: "Mocodawca jest osobą fizyczną (np. prowadzi jednoosobową działalność gospodarczą)."
+    description: "Rodzaj mocodawcy: osoba prawna albo osoba fizyczna."
+  - path: mocodawca[].podpisujacy[].imie_nazwisko
+    type: person_name
+    nullable: false
+    description: "Imię i nazwisko osoby podpisującej w imieniu mocodawcy, w mianowniku, bez funkcji."
+
+  - path: pelnomocnicy[].imie_nazwisko
+    type: person_name
+    nullable: false
+    description: "Imię i nazwisko pełnomocnika w mianowniku, bez tytułów (adw., r. pr.)."
+  - path: pelnomocnicy[].pesel
+    type: pesel
+    description: "PESEL pełnomocnika, jeśli podany (11 cyfr, zapisywany jako tekst)."

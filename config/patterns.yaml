@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=schema/patterns.schema.json
+# Makra regex wstawiane do wzorców jako {{NAZWA}} (README 6.2). Nazwa: WIELKIE_LITERY.
+# Makra opisują wzorce zapisu (daty, etykiety, separatory), nigdy konkretne wartości z danych (Z3).
+
+macros: {}

@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "odwolania2json"
+version = "0.1.0"
+description = "Klasyfikacja dokumentów sprawy odwoławczej KIO i ekstrakcja danych do JSON"
+readme = "README.md"
+requires-python = ">=3.13"
+# Zależności są w requirements.txt (wymóg organizatora). Ten plik opisuje pakiet,
+# który requirements.txt instaluje przez `-e .`.
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+extend-exclude = ["*.md"]  # README ma wyrównane komentarze w blokach kodu
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = [
+    "E501",    # długość linii pilnuje `ruff format`; długie napisy z komunikatami zostają w jednej linii
+    "RUF001",  # polskie znaki i typograficzne cudzysłowy w napisach są zamierzone
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["eval"]  # narzędzia ewaluacji w katalogu głównym (README 12)

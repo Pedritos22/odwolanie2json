@@ -2,7 +2,8 @@
 
 Zmiana pól albo sygnatur wymaga aktualizacji README 7 w tym samym PR.
 Granica z WP2/WP11: ``Option``, ``DecisionClient``, ``DecisionUnavailable``,
-``ClassificationSpec`` i ``Classification``.
+``ClassificationSpec`` i ``Classification``. Granica z endpointem OCR (WP1/WP11):
+``OCRClient``, ``OCRResult`` i ``OCRUnavailable``.
 
 Moduł nie zawiera logiki ani wiedzy domenowej (Z4): nazwy typów dokumentów
 i pól istnieją wyłącznie w ``config/``.
@@ -31,6 +32,7 @@ class Page:
     text: str
     source: PageSource
     ocr_confidence: float | None
+    flags: frozenset[str] = frozenset()  # flagi strony, np. OCR_PETLA, OCR_OBROT_180 (README 5.2)
 
 
 @dataclass(frozen=True)
@@ -41,6 +43,36 @@ class Document:
     mime: str  # z magic bytes
     pages: list[Page]
     flags: frozenset[str]  # OCR, PUSTY_TEKST, NIEZNANY_FORMAT, ...
+
+
+# --- OCR (WP1, ADR-2) -------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class OCRResult:
+    text: str  # zwykły tekst po konwersji z Markdownu (README 5.2)
+    confidence: float | None  # exp(średni logprob); None, gdy endpoint nie zwraca logprobs
+    finish_reason: str | None  # np. "stop", "length" (obcięte, zwykle pętla modelu)
+    cached: bool
+
+
+class OCRUnavailable(Exception):
+    """Endpoint OCR nieosiągalny (sieć, timeout, brak klucza, błąd serwera po ponowieniach).
+
+    Strona dostaje wtedy pusty tekst i flagę ``OCR_NIEDOSTEPNY`` (README 5.2).
+    """
+
+
+@runtime_checkable
+class OCRClient(Protocol):
+    name: str  # model i rewizja przypięte w config/app.yaml, do śladu i run.json
+
+    def recognize(self, image_png: bytes) -> OCRResult:
+        """Rozpoznaje tekst jednej strony (obraz PNG przygotowany przez ingest).
+
+        Błąd transportu: ``OCRUnavailable``.
+        """
+        ...
 
 
 # --- klasyfikacja (WP2) -----------------------------------------------------
@@ -86,9 +118,7 @@ class DecisionUnavailable(Exception):
 class DecisionClient(Protocol):
     name: str  # do śladu i run.json, np. "basal-4.5B@<wersja>"
 
-    def choose(
-        self, text: str, question: str, options: Sequence[Option]
-    ) -> dict[str, float]:
+    def choose(self, text: str, question: str, options: Sequence[Option]) -> dict[str, float]:
         """Wybiera jedną z opcji.
 
         ``text``: fragment dokumentu przygotowany przez wywołującego, bez nazwy

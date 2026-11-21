@@ -1,0 +1,125 @@
+# yaml-language-server: $schema=../schema/document_type.schema.json
+# Typ dokumentu: odwołanie do Prezesa KIO (README 3.4). Kolejność pól = kolejność kluczy w JSON.
+# Metody ekstrakcji dochodzą w M2–M4 (WP4). Pole bez metod daje null.
+
+id: odwolanie
+version: 1
+label: "Odwołanie do Prezesa Krajowej Izby Odwoławczej"
+
+classification:                 # konsumuje WP2
+  description: >
+    Odwołanie wykonawcy do Prezesa Krajowej Izby Odwoławczej od czynności lub zaniechania
+    zamawiającego w postępowaniu o udzielenie zamówienia publicznego. Zawiera dane Odwołującego
+    i Zamawiającego, pełnomocnika, oznaczenie postępowania, zarzuty i żądania.
+  not_this: >
+    Wyrok lub postanowienie KIO, ogłoszenie o zamówieniu (BZP, TED), SWZ, pełnomocnictwo,
+    potwierdzenie przelewu, materiały szkoleniowe o postępowaniu odwoławczym.
+  keywords: ["odwołanie", "Krajowej Izby Odwoławczej", "Odwołujący", "Zamawiający", "zarzut"]
+
+text:
+  pages: [1, 3]                 # dane kluczowe są na stronach 1–3 (README 3.1)
+
+lists:
+  "Odwolujacy[]":
+    min_items: 1
+    max_items: 1
+    description: "Odwołujący. Przy konsorcjum wyłącznie lider."
+  "Zamawiajacy[]":
+    min_items: 1
+    description: "Zamawiający. Przy kilku zamawiających każdy jest osobnym elementem."
+
+fields:
+  - path: OdwolanieKIO.data
+    type: date
+    description: >
+      Data z linii nagłówka pierwszej strony w postaci 'Miejscowość, dnia …' albo 'Miejscowość DD.MM.RRRR'.
+      Null, gdy takiej linii nie ma. Nie inne daty z treści.
+  - path: OdwolanieKIO.czynnosc_dzien
+    type: date
+    description: >
+      Data czynności zamawiającego zaskarżonej pierwszym zarzutem (data uruchamiająca bieg terminu).
+      Zwykle w zdaniu opisującym zaskarżoną czynność. Null, gdy brak wiarygodnej daty.
+  - path: OdwolanieKIO.czynnosc_powod_id
+    type: int
+    nullable: false
+    dictionary: czynnosc_powod
+    description: >
+      Rodzaj czynności zamawiającego zaskarżonej pierwszym zarzutem. W danych treningowych wynika
+      ze zdania o zaskarżonej czynności, a nie z nagłówka 'Zarzut nr 1' (README 3.4, Q10).
+  - path: OdwolanieKIO.czynnosc_opis
+    type: string
+    nullable: false
+    description: "Kanoniczny opis czynności ze słownika czynnosc_powod, zgodny 1:1 z czynnosc_powod_id."
+  - path: OdwolanieKIO.miejscowosc
+    type: string
+    description: "Miejscowość z tej samej linii nagłówka co OdwolanieKIO.data. Null, gdy takiej linii nie ma."
+
+  - path: Odwolujacy[].krs
+    type: krs
+    description: "KRS Odwołującego (lidera konsorcjum), 10 cyfr."
+  - path: Odwolujacy[].nazwa
+    type: string
+    nullable: false
+    compare: long_string
+    description: "Pełna nazwa Odwołującego (przy konsorcjum: lidera)."
+  - path: Odwolujacy[].nip
+    type: nip
+    description: "NIP Odwołującego (lidera konsorcjum), 10 cyfr."
+  - path: Odwolujacy[].regon
+    type: regon
+    description: "REGON Odwołującego (lidera konsorcjum)."
+  - path: Odwolujacy[].przez-pelnomocnika
+    type: int
+    nullable: false
+    options:
+      1: "Odwołujący działa przez pełnomocnika."
+      0: "Odwołujący działa bez pełnomocnika."
+    description: "1, gdy Odwołujący jest reprezentowany przez pełnomocnika, w przeciwnym razie 0."
+  - path: Odwolujacy[].pelnomocnik.imie_nazwisko
+    type: person_name
+    description: "Imię i nazwisko pierwszej osoby wymienionej jako reprezentant Odwołującego, w mianowniku, bez tytułów."
+  - path: Odwolujacy[].pelnomocnik.nazwa
+    type: string
+    compare: long_string
+    description: "Nazwa kancelarii lub podmiotu zatrudniającego pełnomocnika (adres do korespondencji)."
+  - path: Odwolujacy[].pelnomocnik.mail
+    type: email
+    description: "Adres e-mail kontaktowy pełnomocnika."
+
+  - path: Zamawiajacy[].krs
+    type: krs
+    description: "KRS Zamawiającego, jeśli jawnie podany przy Zamawiającym."
+  - path: Zamawiajacy[].nazwa
+    type: string
+    nullable: false
+    compare: long_string
+    description: "Pełna nazwa Zamawiającego."
+  - path: Zamawiajacy[].nip
+    type: nip
+    description: "NIP Zamawiającego, jeśli jawnie podany przy Zamawiającym."
+  - path: Zamawiajacy[].regon
+    type: regon
+    description: "REGON Zamawiającego, jeśli jawnie podany przy Zamawiającym."
+  - path: Zamawiajacy[].prowadzacy_postepowanie
+    type: int
+    options:
+      1: "Zamawiający oznaczony jako prowadzący postępowanie lub lider."
+      0: "Zamawiający, który nie prowadzi postępowania (partner)."
+    null_unless: {min_items: {list: "Zamawiajacy[]", n: 2}}
+    description: >
+      Przy kilku zamawiających: 1 dla prowadzącego postępowanie (lidera), 0 dla pozostałych.
+      Przy jednym zamawiającym null.
+
+  - path: ZamowieniePubliczne.numer_bzp
+    type: bzp_number
+    description: "Numer ogłoszenia w Biuletynie Zamówień Publicznych (RRRR/BZP ########). Nigdy numer TED."
+  - path: ZamowieniePubliczne.numer_postepowania
+    type: string
+    description: "Numer referencyjny lub znak postępowania nadany przez zamawiającego."
+  - path: ZamowieniePubliczne.numer_ted
+    type: ted_number
+    description: "Numer ogłoszenia w Dzienniku Urzędowym UE (TED), zapisywany jako NNNNNN-RRRR."
+  - path: ZamowieniePubliczne.tytul
+    type: string
+    compare: long_string
+    description: "Tytuł (nazwa) zamówienia lub postępowania."

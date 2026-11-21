@@ -4,7 +4,7 @@ Aplikacja, która bierze pliki PDF ze sprawy odwoławczej KIO, **rozpoznaje rodz
 
 Zadanie: [Urzad-Zamowien-Publicznych/hacknation-2026](https://github.com/Urzad-Zamowien-Publicznych/hacknation-2026) (hackathon HackNation 2026, wyzwanie UZP).
 
-> **Status (2026-11-21):** specyfikacja gotowa, kodu jeszcze nie ma (puste szkielety `docker/`, `scripts/`). Uwzględnia FAQ v1.0 i ustalenia z organizatorami z 2026-11-21 (sekcja 11.1).
+> **Status (2026-11-21):** trwa WP0. Gotowe są kontrakty (`models.py`) i rejestr konfiguracji (`registry.py`, `config/`). Pipeline jeszcze nie działa. Uwzględnia FAQ v1.0, ustalenia z organizatorami z 2026-11-21 (sekcja 11.1) i dane z commita `e8b7a67`.
 > Ten plik jest **jedynym źródłem prawdy** dla ludzi i agentów. Kto zmienia kontrakt, zmienia też ten plik (sekcja 10).
 
 **Spis treści**
@@ -34,7 +34,7 @@ Wyjście: folder `output/` o **tej samej strukturze**, w którym **każdy rozpoz
 Dla każdego pliku:
 1. rozpoznaj typ: `odwolanie` | `pelnomocnictwo` | `przelew` | **brak dopasowania** (dokument spoza tych klas, „negatyw”),
 2. dla trzech klas wyciągnij dane zgodnie ze schematem z `oczekiwane-json/` i zapisz JSON **ściśle zgodny z formatem**,
-3. dla negatywu zgłoś na etapie klasyfikacji **„nie udało się dopasować typu”** i **nie zapisuj JSON-a** (ustalenie z organizatorami, sekcja 11.1, Q1).
+3. dla negatywu zgłoś na etapie klasyfikacji **„nie udało się dopasować typu”** i zapisz **pusty JSON `{}`** o nazwie pliku (ustalenie z organizatorami, sekcja 11.1, Q1).
 
 **Ocena:**
 
@@ -55,26 +55,26 @@ Każdy merge do `main` musi zachowywać wszystkie poniższe punkty.
 - [ ] **Python 3.13+**, zależności w `requirements.txt` (instalacja przez `pip install -r requirements.txt`).
 - [ ] **Tylko open source**, w tym modele językowe **open-weight**, które da się też zainstalować lokalnie, bez opłat licencyjnych.
 - [ ] Maszyna testowa: **zwykły laptop (16 GB RAM, Intel i7, bez GPU), z internetem, bez limitu czasu.**
-- [ ] **Żadnego modelu nie instalujemy lokalnie.** Wszystkie modele (LLM, Basal) działają **przez API**: usługodawca i serwer w UE/EOG, endpoint **publicznie dostępny z internetu**. Klucz API dostarczamy razem z rozwiązaniem (jak, nie wyciekając go: Q6).
+- [ ] **Żadnego modelu nie instalujemy lokalnie.** Wszystkie modele (LLM, Basal) działają **przez API**: usługodawca i serwer w UE/EOG, endpoint **publicznie dostępny z internetu**. Wyjątek: OCR działa lokalnie na CPU (ADR-2). Klucz API dostarczamy razem z rozwiązaniem (jak, nie wyciekając go: Q6).
 - [ ] Foldery `input/` i `output/` w katalogu głównym repo. `output/` odwzorowuje drzewo `input/`.
 - [ ] **Nazwa JSON = nazwa pliku wejściowego** ze zmienionym rozszerzeniem (sekcja 4.1).
-- [ ] Negatyw: komunikat „nie udało się dopasować typu”, **bez pliku JSON** (Q1).
+- [ ] Negatyw: komunikat „nie udało się dopasować typu” i **plik JSON z `{}`** (Q1, ADR-6).
 - [ ] JSON **ściśle zgodny z formatem** schematu: klucze, zagnieżdżenie, typy (sekcja 4.2).
 - [ ] **CLI z instrukcją** (wymagane) oraz wrapper `start.bat` (Windows) i `start.sh`.
 - [ ] **Nie wymyślamy danych.** Brak informacji w dokumencie daje `null` tam, gdzie schemat to dopuszcza.
-- [ ] **Skany obsługujemy przez OCR** (wymóg FAQ). W zbiorze testowym nie ma skanów bez warstwy tekstowej, więc to ścieżka awaryjna, a nie priorytet dla F1.
+- [ ] **Skany obsługujemy przez OCR** (wymóg FAQ). Według UZP na teście mogą być skany prawdziwych dokumentów (Q9), więc OCR jest ścieżką równorzędną z warstwą tekstową, a nie awaryjną. OCR działa **lokalnie na CPU** (Tesseract, ADR-2); przez API idą tylko modele językowe.
 - [ ] Nowe typy i pola dodaje się **wyłącznie konfiguracją** (sekcja 6).
 - [ ] GUI jest opcjonalne. Ideał: wgranie PDF, uruchomienie, widok obok siebie (dokument | JSON).
 - [ ] Zgłoszenie: tytuł projektu i link do GitHuba z działającym prototypem. Mile widziane: dokumentacja techniczna z **opisem użytego LLM** i wyniki własnych testów.
 
 ## 3. Co wiemy o danych
 
-Zweryfikowane na repo organizatora, commit `e8e50e7` (2026-11-21). Skrypty analizy powstaną w WP7. Do tego czasu liczby są z jednorazowej analizy.
+Zweryfikowane na repo organizatora, commit `e8b7a67` (2026-11-21, 13:54). Skrypty analizy powstaną w WP7. Do tego czasu liczby są z jednorazowej analizy.
 
 ### 3.1 Zbiór treningowy `dane/`
 
 - **60 spraw** (`przyklad_01` … `przyklad_60`). FAQ i prezentacja podają 39, bo organizatorzy dorobili 2026-11-21 kilkanaście większych przykładów. Wcześniejszy `ground_truth.yaml` usunięto (były to scalone pliki JSON), nie szukamy go.
-- Każda sprawa ma **3 PDF-y i 3 JSON-y referencyjne**:
+- Każda sprawa ma **3 PDF-y i 3 JSON-y referencyjne**. Wyjątek: w sprawach `04`, `10`, `24` i `37` leży czwarty PDF bez JSON-a, czyli negatyw (3.2):
 
   | PDF | JSON referencyjny | Strony | Uwagi |
   |---|---|---|---|
@@ -82,7 +82,7 @@ Zweryfikowane na repo organizatora, commit `e8e50e7` (2026-11-21). Skrypty anali
   | `pelnomocnictwo.pdf` | `pelnomocnictwo.json` | 1 (59×), 2 (1×) | |
   | `potwierdzenie_przelewu.pdf` | **`przelew.json`** | 1 | w zbiorze treningowym nazwa JSON-a ≠ nazwa PDF-a, my i tak zapisujemy `potwierdzenie_przelewu.json` |
 
-- **Wszystkie PDF-y treningowe mają warstwę tekstową** (co najmniej 586 znaków). Według organizatorów w zbiorze testowym też nie ma skanów bez warstwy tekstowej.
+- **Wszystkie odwołania, pełnomocnictwa i przelewy w `dane/` mają warstwę tekstową** (co najmniej 586 znaków). Bez warstwy tekstowej są tylko 3 negatywy (3.2). Pierwsza odpowiedź organizatorów mówiła, że test też nie ma skanów, ale UZP to zmieniło: mogą się pojawić skany prawdziwych dokumentów (Q9).
 - **Nazwy plików są identyczne we wszystkich 60 sprawach.** Na teście mogą być losowe (organizatorzy tego nie wykluczają). Klasyfikator, który patrzy na nazwę, ma 100% na treningu i nic nie wie na teście. Stąd zasada Z1 w sekcji 10.
 - **Dane są syntetyczne**: identyfikatory z prefiksem `999…`, e-maile `@….example`, przewidywalne szablony. Przykłady w `oczekiwane-json/` wyglądają na prawdziwe (STRABAG, Filharmonia Pomorska, FAMBUD, prawdziwe formaty KRS `0000…`).
 - **Zbiór testowy też jest syntetyczny**, wygenerowany na podstawie prawdziwych spraw (organizatorzy). To ten sam rodzaj danych, ale **nowe dokumenty**, więc możliwe są nowe warianty sformułowań i układu. Nie przeuczamy reguł pod konkretny szablon (zasada Z3). FAQ: wgląd w dane testowe jest możliwy na stoisku UZP (zadanie dla ludzi, sekcja 11).
@@ -102,13 +102,24 @@ Zweryfikowane na repo organizatora, commit `e8e50e7` (2026-11-21). Skrypty anali
 
 ### 3.2 Negatywy
 
-- `dane/negatywne/` zawiera **tylko `readme.md`**, bez żadnych dokumentów.
-- Jedyny negatyw: `szablon-aplikacja/input/case1/negatywny przyklad.pdf`, czyli **ogłoszenie o zamówieniu z TED** (9 stron). Jest z tej samej dziedziny i ma te same rodzaje danych (zamawiający, numer TED, `ZP.039.2025`), więc to trudny negatyw.
-- Własny zbiór negatywów trzeba zbudować (WP10).
+Organizator dodał negatywy 2026-11-21 („nie powinny zostać sklasyfikowane”). Unikalnych treści jest **11** (sprawdzone po sha256):
+
+| Rodzaj | Pliki w `dane/negatywne/` | Uwagi |
+|---|---|---|
+| ogłoszenia TED | `2025-OJS107-00364525-pl-ts.pdf` (i identyczny `…-ts-1.pdf`), `2025_S 112-383751.pdf`, `2025_S 188-641009.pdf` | ta sama dziedzina (zamawiający, numer TED, numer postępowania), więc trudne negatywy |
+| ogłoszenie BZP | `2025_BZP 00143067_01.pdf` | jak wyżej |
+| postanowienie KIO | `KIO_KIO 2617-21.pdf` | sygnatura, strony, zamawiający |
+| materiał szkoleniowy o postępowaniu odwoławczym | `2020_03_21-22prowadzenie_postepowania_odwolawczego.pdf` | słownictwo odwołań |
+| dokumenty spoza dziedziny | `Broszura_JPK_FA(2).pdf`, `16_komisja_ds._regulacji_wynagrodzeń.pdf` | |
+| **skany bez warstwy tekstowej** (15–63 znaki) | `1648041143_1647951357decyzja-ministrasportu-pzn.pdf`, `Decyzja-Ministra-Sportu-i-Turystyki1.pdf`, `Minister-Sprawiedliwosci-pismo-RDSSP-z-11.03.2024-r..pdf` | bez OCR nie da się ich rozpoznać, ale wynik i tak ma być `{}` (4.2) |
+
+- **Negatywy wewnątrz spraw**: `przyklad_04` (`2025_S 112-383751.pdf`), `przyklad_10` (`2025-OJS107-00364525-pl-ts.pdf`), `przyklad_24` (`prowadzenie_postepowania_odwolawczego.pdf`) i `przyklad_37` (`2025_BZP 00143067_01.pdf`). To kopie plików z `dane/negatywne/`. Ewaluacja traktuje każdy PDF bez JSON-a referencyjnego jako negatyw.
+- `szablon-aplikacja/input/case1/negatywny przyklad.pdf` to ten sam plik co `2025-OJS107-00364525-pl-ts.pdf`.
+- Dalsze negatywy (WP10) zbieramy z rodzajów spoza tej listy, żeby klasyfikator nie nauczył się 11 konkretnych plików.
 
 ### 3.3 Skan w szablonie
 
-`szablon-aplikacja/input/case1/przyklad odwolanie.pdf` to **7-stronicowy skan bez warstwy tekstowej** (0 znaków). Służy nam jako test ścieżki OCR. Zbiór testowy skanów nie zawiera (3.1). Plik wynikowy `przyklad odwolanie.json` w szablonie ma 0 bajtów (zaślepka, nie wzorzec).
+`szablon-aplikacja/input/case1/przyklad odwolanie.pdf` to **7-stronicowy skan bez warstwy tekstowej** (0 znaków). To nasz jedyny prawdziwy skan dokumentu z dziedziny, więc służy jako główny test ścieżki OCR (na teście mogą być podobne, Q9). Plik wynikowy `przyklad odwolanie.json` w szablonie ma 0 bajtów (zaślepka, nie wzorzec).
 
 ### 3.4 Pola: skąd bierze się wartość
 
@@ -124,8 +135,8 @@ Liczby pochodzą ze zbioru treningowego.
 | Pole | Typ | `null` w treningu | Źródło | Uwagi |
 |---|---|---|---|---|
 | `OdwolanieKIO.data` | data ISO / null | 15/60 | normalizacja | z nagłówka „Gdańsk, dnia 3 września 2026 roku” → `2026-09-03`. `null`, gdy w nagłówku nie ma takiej linii |
-| `OdwolanieKIO.czynnosc_dzien` | data ISO / null | 0/60 | normalizacja | data czynności dla **pierwszego** zarzutu |
-| `OdwolanieKIO.czynnosc_powod_id` | int 1–12 | 0/60 | wyprowadzone | klasyfikacja **pierwszego** zarzutu, słownik w 3.5 |
+| `OdwolanieKIO.czynnosc_dzien` | data ISO / null | 0/60 | normalizacja | data czynności dla **pierwszego** zarzutu. W `dane/` pochodzi z tego samego zdania co `czynnosc_powod_id`. W partii 40–60 przed tym zdaniem bywa inne zdanie z datą (`przyklad_40`) |
+| `OdwolanieKIO.czynnosc_powod_id` | int 1–12 | 0/60 | wyprowadzone | klasyfikacja **pierwszego** zarzutu, słownik w 3.5. **Uwaga:** w `dane/` etykieta wynika ze zdania o zaskarżonej czynności („Zamawiający w dniu … unieważnił postępowanie”), a nie z nagłówka „Zarzut nr 1”. W partii 01–39 ten nagłówek zwykle opisuje coś innego (np. `przyklad_01`: zarzut o dokumentacji, id 9). Q10 |
 | `OdwolanieKIO.czynnosc_opis` | str | 0/60 | wyprowadzone | **zawsze** ze słownika według `czynnosc_powod_id` (1:1), nigdy z tekstu |
 | `OdwolanieKIO.miejscowosc` | str / null | 15/60 | dosłownie | z tej samej linii nagłówka co `data` |
 | `Odwolujacy[]` | lista | | | w treningu zawsze 1 element. Przy konsorcjum: **lider** |
@@ -157,7 +168,7 @@ Liczby pochodzą ze zbioru treningowego.
 | `mocodawca[].data.typ` | `osoba_prawna` / `osoba_fizyczna` | 0/66 | wyprowadzone | |
 | `mocodawca[].podpisujacy[].imie_nazwisko` | str | 0/95 | dosłownie | 1–2 osoby na mocodawcę |
 | `pelnomocnicy[].imie_nazwisko` | str | 0/98 | dosłownie | **w mianowniku** (wymóg schematu). 1–2 osoby |
-| `pelnomocnicy[].pesel` | str / null | 97/98 | dosłownie | w `dane/` **string**, w `oczekiwane-json/` **int**: Q4 |
+| `pelnomocnicy[].pesel` | str / null | 97/98 | dosłownie | w `dane/` **string**, w `oczekiwane-json/` **int**: Q4. Cyfry kontrolnej nie sprawdzamy: w `oczekiwane-json/` jest błędna |
 
 **Przelew** (`przelew.json`)
 
@@ -172,7 +183,7 @@ Liczby pochodzą ze zbioru treningowego.
 
 ### 3.5 Słownik `czynnosc_powod_id`
 
-Wartości zaobserwowane w treningu (`czynnosc_opis` ma być identyczny co do znaku):
+Źródło: `oczekiwane-json/czynnosc_powod_id_dict.md` (organizator, 2026-11-21). `czynnosc_opis` ma być identyczny co do znaku. Kolumna „spraw” to liczba wystąpień w treningu.
 
 | id | `czynnosc_opis` | spraw |
 |---|---|---|
@@ -181,13 +192,15 @@ Wartości zaobserwowane w treningu (`czynnosc_opis` ma być identyczny co do zna
 | 3 | Decyzja o wykluczeniu wykonawcy | 5 |
 | 4 | Publikacja specyfikacji warunków zamówienia (SWZ) | 6 |
 | 5 | Modyfikacja treści SWZ | 4 |
-| 6 | Odpowiedzi i wyjaśnienia do SWZ | 5 |
+| 6 | Odpowiedzi/wyjaśnienia do SWZ | 5 |
 | 7 | Zaniechanie odrzucenia oferty | 5 |
 | 8 | Zaniechanie wykluczenia wykonawcy | 7 |
 | 9 | Decyzja o unieważnieniu postępowania | 9 |
 | 10 | Zaniechanie unieważnienia postępowania | 4 |
 | 11 | Opis przedmiotu zamówienia (OPZ) | 5 |
-| 12 | **nieznane**: schemat mówi „1–12”, w danych nie występuje (Q3) | 0 |
+| 12 | Projektowane postanowienia umowy | 0 |
+
+Dla id 6 poprawny jest zapis z „/” (UZP, Discord 2026-11-21 13:43). W `dane/` sprawy `23`, `25`, `44` i `55` mają jeszcze błędne „Odpowiedzi i wyjaśnienia do SWZ” (organizator poprawił na razie tylko `19`, commit `e8b7a67`). Do czasu poprawki ewaluacja koryguje je w `eval/reference_fixes.yaml`.
 
 ## 4. Format wyjścia
 
@@ -197,7 +210,7 @@ Wartości zaobserwowane w treningu (`czynnosc_opis` ma być identyczny co do zna
 - Plik **bez rozszerzenia** (losowa nazwa): `x7f2a9k` → `x7f2a9k.json`.
 - Kolizja (`x.pdf` i `x.PDF`, albo `x` i `x.pdf` w jednym folderze): pierwszy plik w kolejności sortowania dostaje `x.json`, kolejne `<pełna nazwa>.json`, plus ostrzeżenie w logu.
 - Przetwarzamy rekurencyjnie każdą głębokość drzewa. Pomijamy pliki ukryte (`.DS_Store`, `Thumbs.db`).
-- **Format pliku rozpoznajemy po zawartości (magic bytes), nie po rozszerzeniu.** Obsługujemy PDF (z tekstem i skan) oraz obrazy (PNG/JPG/TIFF, przez OCR). Nierozpoznany format traktujemy jak negatyw: brak JSON-a, status `no_type_match` w podsumowaniu (4.3).
+- **Format pliku rozpoznajemy po zawartości (magic bytes), nie po rozszerzeniu.** Obsługujemy PDF (z tekstem i skan) oraz obrazy (PNG/JPG/TIFF, przez OCR). Nierozpoznany format traktujemy jak negatyw: JSON `{}`, status `no_type_match` w podsumowaniu (4.3).
 
 ### 4.2 Treść JSON
 
@@ -205,7 +218,7 @@ Wartości zaobserwowane w treningu (`czynnosc_opis` ma być identyczny co do zna
 - **Klucze i ich kolejność dokładnie jak w schemacie**, łącznie z `przez-pelnomocnika` (myślnik) i zagnieżdżeniem `mocodawca[].data`.
 - Zawsze pełna struktura schematu. Brak wartości to `null`, a nie pominięty klucz.
 - Typy jak w `dane/`: daty jako `"YYYY-MM-DD"`, `kwota` jako float, identyfikatory (KRS/NIP/REGON/PESEL/rachunki) jako **string** z zerami wiodącymi, flagi jako int.
-- Negatyw albo błąd przetwarzania: **brak pliku JSON** (Q1). README organizatora mówi o „pustym pliku .json”, a nowsze ustalenie z organizatorami o braku JSON-a. Dlatego `config/app.yaml` ma przełącznik `negative_output: none | empty_file | empty_object`, domyślnie `none`.
+- **Każdy plik wejściowy dostaje JSON** (Q1, ADR-6). Negatyw (`no_type_match`) i błąd przed klasyfikacją dają **`{}`**. Błąd w trakcie ekstrakcji rozpoznanego typu daje pełną strukturę z `null` (status `error`). `config/app.yaml` ma przełącznik `negative_output: empty_object | empty_file | none`, domyślnie `empty_object`.
 - `output/` zawiera **wyłącznie** pliki JSON wyniku. Ślady, logi i raporty idą gdzie indziej (`traces/`, `reports/`).
 
 ### 4.3 Komunikat o typie (dla każdego pliku)
@@ -215,8 +228,8 @@ Organizatorzy oczekują, że już na etapie określania typu dostaną odpowiedź
 - **stdout CLI**, po jednej linii na plik:
   ```
   case1/x7f2a9k   → odwolanie (p=0.98)                                 → output/case1/x7f2a9k.json
-  case1/a81c.pdf  → NIE UDAŁO SIĘ DOPASOWAĆ TYPU (najbliżej: przelew, p=0.21)
-  case1/zly.pdf   → BŁĄD: <opis> (szczegóły: traces/case1/zly.pdf.trace.json)
+  case1/a81c.pdf  → NIE UDAŁO SIĘ DOPASOWAĆ TYPU (najbliżej: przelew, p=0.21) → output/case1/a81c.json ({})
+  case1/zly.pdf   → BŁĄD: <opis> (szczegóły: traces/case1/zly.pdf.trace.json) → output/case1/zly.json
   ```
 - **`traces/run_summary.json`**: lista plików z polami `input`, `status` (`matched` | `no_type_match` | `error`), `type`, `confidence`, `output`,
 - **GUI**: wyraźny komunikat przy pliku.
@@ -231,7 +244,7 @@ plik ──► [1] ingest ──► [2] classify ──► [3] extract ──►
 
 | Krok | Co robi | Technika (domyślna; zmiana = ADR w sekcji 11) |
 |---|---|---|
-| **1 ingest** | wykrywa format, wyciąga tekst **per strona**, przy braku tekstu robi OCR (ścieżka awaryjna), liczy `sha256`, ustawia flagi (`OCR`, `PUSTY_TEKST`, `NIEZNANY_FORMAT`) | warstwa tekstowa: `pypdfium2`/`pypdf`. OCR: ADR-2 |
+| **1 ingest** | wykrywa format, wyciąga tekst **per strona**, strony będące skanem przepuszcza przez OCR (5.2), liczy `sha256`, ustawia flagi (`OCR`, `PUSTY_TEKST`, `NIEZNANY_FORMAT`, `OCR_*`) | warstwa tekstowa i render: `pypdfium2`. OCR: lokalny Tesseract przez `tesserocr` (ADR-2) |
 | **2 classify** | wybiera typ z rejestru (konfiguracja) albo `null`, czyli „nie udało się dopasować typu” (negatyw). Zwraca pewność i uzasadnienie (4.3) | słowa kluczowe i cechy z konfiguracji, potem model decyzyjny (`choice`). Opcja „żaden z powyższych” zawsze obecna. **Bez nazwy pliku** |
 | **3 extract** | dla każdego pola ze schematu typu tworzy **kandydatów** z różnych metod: `regex`, `llm`, `choice`, `derived` | silnik generyczny sterowany YAML-em. LLM dostaje opisy pól z konfiguracji i zwraca JSON |
 | **4 normalize+validate** | normalizuje typy (daty, kwoty, numery), sprawdza formaty, **wybiera kandydata** | twarde walidatory formatu: długość, same cyfry, wzorce BZP/TED, poprawna data. Sumy kontrolne NIP, REGON, PESEL i IBAN są **tylko sygnałem** (3.1). Przy remisie wygrywa kandydat występujący dosłownie w tekście |
@@ -243,7 +256,7 @@ plik ──► [1] ingest ──► [2] classify ──► [3] extract ──►
 
 To podstawa transparentności (premiowana) i GUI z widokiem obok siebie.
 
-**Odporność:** błąd jednego pliku nie zatrzymuje przebiegu. Plik nie dostaje JSON-a (status `error`), błąd trafia do śladu, logu i `run_summary.json`, a proces kończy się kodem 0. W trybie deweloperskim `--strict` przerywa przy pierwszym błędzie.
+**Odporność:** błąd jednego pliku nie zatrzymuje przebiegu. Plik dostaje JSON według 4.2 (status `error`), błąd trafia do śladu, logu i `run_summary.json`, a proces kończy się kodem 0. W trybie deweloperskim `--strict` przerywa przy pierwszym błędzie.
 
 **Tryb bez API:** gdy endpoint modelu jest niedostępny, pipeline działa dalej na `regex` i `derived` (klasyfikacja na słowach kluczowych). Wynik jest gorszy, ale niepusty. Testowane w CI.
 
@@ -255,108 +268,215 @@ Kryteria: open-weight (z możliwością instalacji lokalnej, choć u organizator
 |---|---|---|---|---|
 | decyzje: klasyfikacja dokumentu, `czynnosc_powod_id`, `typ`, `prowadzacy_postepowanie`, `przez-pelnomocnika` | [Basal](https://github.com/rkinas/basal) (model decyzyjny PL/EN: wybór z podanych opcji z prawdopodobieństwami, nie generuje tekstu) | do ustalenia (rodzina mini / 4.5B / …) | **nasz** publiczny endpoint na serwerze w UE (`docker/basal/`, WP11, ADR-3) | kandydat |
 | ekstrakcja fragmentów: nazwy, osoby w mianowniku, tytuły, miejscowość | mały generatywny LLM open-weight | do ustalenia | API dostawcy w UE albo nasz endpoint (ADR-1) | do wyboru |
+| OCR stron będących skanem | [Tesseract 5](https://github.com/tesseract-ocr/tesseract) z modelem `pol` (pakiet `tesserocr`, MIT; Tesseract i `pol.traineddata`: Apache-2.0). Kandydat na później: [LightOnOCR-2-1B](https://huggingface.co/lightonai/LightOnOCR-2-1B) lokalnie na CPU | model LSTM `pol` (19 MB) | **lokalnie na CPU**, bez instalacji systemowej (wheel zawiera biblioteki, plik języka pobierany przy pierwszym użyciu i sprawdzany SHA-256) | wybrany (ADR-2) |
 
-Kod zna modele tylko przez dwa moduły: `llm/basal_client.py` i `llm/llm_client.py` (interfejs zgodny z OpenAI). Nazwa i wersja modelu są **przypięte w `config/app.yaml`**. Zmiana modelu oznacza ponowną ewaluację.
+Kod zna modele tylko przez moduły w `llm/`: `basal_client.py`, `llm_client.py` (interfejs zgodny z OpenAI), `ocr_client.py` i `ocr_tesseract.py`. Nazwa i wersja modelu są **przypięte w `config/app.yaml`**. Zmiana modelu oznacza ponowną ewaluację.
+
+### 5.2 OCR
+
+Skan wchodzi do F1 tak samo jak PDF z tekstem (Q9). OCR działa lokalnie na CPU, co wymogi dopuszczają (ustalenie zespołu 2026-11-21): przez API idą tylko modele językowe. Backend wybiera `ocr.backend`: `tesseract` (domyślny) albo `endpoint` (model VLM za API zgodnym z OpenAI, np. LightOnOCR, gdyby lokalny CPU nie wystarczył). Oba implementują ten sam `OCRClient`, więc reszta pipeline'u ich nie rozróżnia.
+
+**Która strona idzie do OCR.** Decyzja zapada per strona, więc dokument może mieszać strony z tekstem i skany. Strona jest skanem, gdy obrazy pokrywają co najmniej `ocr.scan_image_coverage` jej powierzchni i spełniony jest jeden z warunków:
+- warstwa tekstowa ma mniej niż `ocr.min_chars_per_page` znaków,
+- jakość tekstu jest poniżej `ocr.min_quality`,
+- `ocr.scanned_page_policy: reocr`, czyli warstwę tekstową ze skanera zastępujemy naszym OCR (domyślnie).
+
+Skanem jest też strona bez żadnego znaku, ale z jakimkolwiek obrazem. Warunek pokrycia obrazem chroni F1 na plikach z tekstem: strona z samym podpisem albo pieczątką nie idzie do OCR. Strażnik regresji: **na `dane/` do OCR trafia 0 stron**. Pliki PNG, JPG i TIFF (każda klatka) idą do OCR w całości.
+
+**Jakość tekstu** liczymy bez modeli (`ingest/quality.py`): udział liter i tokenów „słowopodobnych”, udział częstych słów z listy w configu (`ocr.quality.common_words`), brak `U+FFFD` i `(cid:`, kara za powtórzenia. Ta sama ocena służy routingowi, wyborowi obrotu i wykrywaniu pętli.
+
+**Odporność na prawdziwe skany** (`ingest/ocr_page.py`):
+1. Render strony w `ocr.dpi` (300 dla Tesseracta), dłuższy bok skalowany do `ocr.max_side_px` (3508, czyli A4 w 300 DPI). Dla LightOnOCR karta modelu zaleca 200 DPI i 1540 px.
+2. Pętla modelu generatywnego (`finish_reason == "length"` albo powtarzany fragment): jedno ponowienie na dwóch połówkach strony z zakładką, potem obcięcie powtórzonego ogona i flaga `OCR_PETLA`.
+3. Zła jakość wyniku: próba obrotów 180°, 90° i 270°, wygrywa najlepsza jakość. Flaga `OCR_OBROT_<stopnie>`.
+4. Pewność strony `Page.ocr_confidence`: średnia pewność słów Tesseracta (`MeanTextConf` / 100) albo `exp(średni logprob)` tokenów z endpointu. Poniżej `ocr.low_confidence` ustawiamy flagę `OCR_NISKA_PEWNOSC`.
+5. Silnik niedostępny (brak `tesserocr`, brak pliku języka i brak sieci, endpoint po ponowieniach): strona dostaje pusty tekst i flagę `OCR_NIEDOSTEPNY`. Strona z jakąkolwiek warstwą tekstową ją zachowuje. Plik bez żadnego tekstu dostaje status `error` z jasnym komunikatem i `{}` (4.2), a przebieg trwa dalej.
+
+**Wyjście Tesseracta** to zwykły tekst (normalizujemy końce linii i NFC). **Wyjście modeli VLM** to Markdown. Zamieniamy je na zwykły tekst o układzie zbliżonym do warstwy tekstowej, żeby te same regexy działały na obu źródłach: bez znaczników `#` i `**`, tabele HTML jako wiersze z komórkami rozdzielonymi dwiema spacjami, encje HTML rozwinięte, Unicode w NFC.
+
+**Cache** (`ocr.cache_dir`): klucz to skrót obrazu strony, backend i jego parametry (dla Tesseracta: język, suma pliku języka, `psm`, DPI). Powtórna ewaluacja nie liczy OCR od nowa.
 
 ## 6. Konfiguracja typów dokumentów
 
-**Kod nie zna nazw typów ani pól.** Cała wiedza domenowa siedzi w `config/`. Nowy typ dokumentu to nowy plik YAML, nowe pole to nowy wpis. Bez zmian w `src/`. Test strażnik: w `src/` (poza testami) nie może wystąpić `odwolanie`, `pelnomocnictwo`, `przelew` ani żadna nazwa pola (WP0).
+**Kod nie zna nazw typów ani pól.** Cała wiedza domenowa siedzi w `config/`. Nowy typ dokumentu to nowy plik YAML, nowe pole to nowy wpis. Bez zmian w `src/`. Test strażnik (`tests/test_guard_z4.py`): w `src/` nie może wystąpić `odwolanie`, `pelnomocnictwo`, `przelew` ani żadna nazwa pola, segmentu czy słownika z configu. Wyjątkiem są nazwy wbudowanych typów wartości (6.2).
 
 ```
 config/
-  app.yaml                      # modele, endpointy, budżet tekstu, OCR, negative_output
+  app.yaml                      # negative_output, model decyzyjny, LLM, OCR, wagi punktacji
+  patterns.yaml                 # makra regex {{NAZWA}}: wzorce zapisu, nigdy wartości z danych (Z3)
   document_types/
     odwolanie.yaml
     pelnomocnictwo.yaml
     przelew.yaml
   dictionaries/
     czynnosc_powod.yaml         # słownik z 3.5
+  schema/*.schema.json          # JSON Schema plików configu (generowane, podpowiedzi w edytorze)
 ```
+
+**Walidacja:** `python -m odwolania2json.registry [katalog_config]` wypisuje wszystkie błędy naraz. Ten sam walidator (`registry.load`) działa przy każdym starcie aplikacji, więc błędny config zatrzymuje przebieg, zanim powstanie jakikolwiek JSON. Schematy odświeża `python -m odwolania2json.registry --write-schema`, a test pilnuje, żeby były aktualne. Każdy YAML zaczyna się od `# yaml-language-server: $schema=…`, co daje podpowiedzi i walidację w edytorze.
 
 ### 6.1 Format pliku typu (przykład: przelew)
 
 ```yaml
-id: przelew                      # identyfikator typu (używany w śladach i raportach)
-version: 1                       # zmiana definicji = podbicie wersji + ewaluacja
+id: przelew                      # wymagane; ^[a-z][a-z0-9_]*$; unikalne (ślady, raporty)
+version: 1                       # wymagane; zmiana definicji = podbicie wersji + ewaluacja
 label: "Potwierdzenie przelewu bankowego"
 
-classification:
-  description: >                 # trafia do modelu decyzyjnego jako opis opcji
+classification:                  # wymagane; konsumuje klasyfikator (WP2)
+  description: >                 # opis opcji dla modelu decyzyjnego
     Potwierdzenie wykonania przelewu z bankowości elektronicznej: płatnik, beneficjent,
-    numery rachunków, kwota, data operacji, tytuł przelewu (np. wpis od odwołania,
-    opłata skarbowa od pełnomocnictwa, wadium).
+    numery rachunków, kwota, data operacji, tytuł przelewu.
   not_this: "Faktura, wezwanie do zapłaty, ogłoszenie o zamówieniu, wyciąg z KRS."
-  keywords: ["potwierdzenie przelewu", "tytuł przelewu", "beneficjent", "kwota operacji"]
+  keywords: ["potwierdzenie", "tytuł przelewu", "rachunek odbiorcy"]
 
 text:
-  pages: [1, 3]                  # które strony czytamy (1-indeksowane, włącznie)
+  pages: [1, 2]                  # [od, do], 1-indeksowane, włącznie; null = do końca dokumentu
+
+segments:                        # nazwane bloki tekstu wyznaczane etykietami
+  platnik:
+    start: '(?im)^\s*(płatnik|zleceniodawca|nadawca)\b'
+    end: '(?im)^\s*(odbiorca|beneficjent|adresat)\b'
 
 fields:                          # KOLEJNOŚĆ = kolejność kluczy w JSON
   - path: przelew_bankowy.data_operacji
     type: date                   # wbudowany normalizator: różne zapisy → YYYY-MM-DD
-    nullable: true
-    description: "Data wykonania operacji. NIE data wydruku/wygenerowania potwierdzenia."
+    nullable: false
+    description: "Data wykonania operacji. NIE data wydruku ani wygenerowania potwierdzenia."
     methods:                     # kandydaci w tej kolejności; wybór w kroku 4
-      - regex: '(?i)data\s+(operacji|wykonania|realizacji)\s*:?\s*(?P<v>.{6,30})'
+      - regex:
+          pattern: '(?i)data\s+(operacji|transakcji|realizacji|wykonania){{SEP}}(?P<v>{{DATE}})'
+          reject_line: '(?i)wydruk|wygenerow'
       - llm
   - path: przelew_bankowy.kwota
     type: amount                 # "50,00 zł" → 50.0
+    nullable: false
     description: "Kwota przelewu."
     methods: [{regex: '(?i)kwota[^\d]{0,20}(?P<v>[\d\s.,]+)\s*(zł|pln)'}, llm]
-  - path: przelew_bankowy.na_rachunek
-    type: account_number         # same cyfry; mod-97 tylko jako flaga
-    description: "Numer rachunku beneficjenta (odbiorcy)."
-    methods: [llm]
-  - path: przelew_bankowy.numer_transakcji
-    type: string
-    nullable: true
-    description: "Numer referencyjny / identyfikator transakcji."
-    methods: [llm]
-  - path: przelew_bankowy.tytul
-    type: string
-    description: "Pełny tytuł przelewu, scalony z kilku linii."
-    methods: [llm]
   - path: przelew_bankowy.z_rachunku
-    type: account_number
+    type: account_number         # same cyfry; mod-97 tylko w śladzie
+    segment: platnik             # metody szukają wyłącznie w bloku płatnika
     description: "Numer rachunku płatnika (nadawcy)."
     methods: [llm]
 ```
 
-Wzorce `regex` powyżej są **przykładem formatu**, nie sprawdzoną regułą.
+Wzorce i makra (`SEP`, `DATE`) powyżej są **przykładem formatu**, a nie sprawdzoną regułą. Pełne definicje trzech typów są w `config/document_types/`.
 
 ### 6.2 Elementy formatu
 
-- **`path`**: kropki to zagnieżdżenie, `[]` oznacza listę obiektów (`Zamawiajacy[].nip`). Pola z tym samym prefiksem listy tworzą jeden obiekt. LLM wyciąga je razem jako grupę, żeby NIP nie trafił do złego zamawiającego.
-- **`type`**: wbudowane normalizatory i walidatory, czyli kod generyczny, niezależny od dokumentów:
-  - `string`, `int`, `date`, `amount`,
-  - `nip`, `regon`, `krs`, `pesel`, `account_number`, `email`,
-  - `person_name` (mianownik, bez tytułów `adw.`, `r. pr.`),
-  - `bzp_number`, `ted_number`,
-  - `enum`.
+**Klucze najwyższego poziomu:** `id`, `version`, `label`, `classification` (wymagane), `text`, `segments`, `lists`, `fields` (co najmniej jedno pole). Nieznany klucz jest błędem, więc literówka nie przejdzie po cichu.
 
-  Nowy typ wartości to zmiana w kodzie (WP6). Nowe pole istniejącego typu to tylko YAML.
-- **`methods`**:
-  - `regex`: grupa nazwana `v`,
-  - `llm`: opis pola idzie do promptu,
-  - `choice`: model decyzyjny, opcje z `options` albo `dictionary`,
-  - `derived`: tylko wbudowane funkcje, np. `lookup` w słowniku czy `const`, bez dowolnego kodu w YAML.
+**Klucze pola:**
 
-  Przykłady:
-  ```yaml
-  - path: OdwolanieKIO.czynnosc_powod_id
-    type: int
-    methods: [{choice: {dictionary: czynnosc_powod, question: "Której czynności zamawiającego dotyczy PIERWSZY zarzut?"}}]
-  - path: OdwolanieKIO.czynnosc_opis
-    type: string
-    methods: [{derived: {lookup: czynnosc_powod, from: OdwolanieKIO.czynnosc_powod_id}}]
-  ```
-- **`description`**: punktem wyjścia są komentarze z `oczekiwane-json/*.json`. Te pliki zawierają komentarze `//`, więc **nie są poprawnym JSON-em** i nie parsujemy ich w runtime.
-- Każda zmiana w `config/` zmienia `config_hash` raportowany w ewaluacji.
+| Klucz | Domyślnie | Znaczenie |
+|---|---|---|
+| `path` | wymagany | kropki to zagnieżdżenie, `[]` oznacza listę obiektów (`Zamawiajacy[].nip`). Gramatyka: `klucz([])?(.klucz([])?)*`, gdzie klucz to `[A-Za-z_][A-Za-z0-9_-]*` (myślnik dla `przez-pelnomocnika`). Pola z tym samym prefiksem tworzą jeden obiekt i muszą stać obok siebie |
+| `type` | wymagany | wbudowany typ wartości (lista niżej) |
+| `nullable` | `true` | informacja o schemacie: `false` znaczy, że brak wartości daje ostrzeżenie w śladzie. Nigdy nie wymusza wartości (Z2) |
+| `description` | — | opis pola do promptu. Wymagany przy metodzie `llm`. Punktem wyjścia są komentarze z `oczekiwane-json/` |
+| `segment` | — | zawęża metody do segmentu (w liście: do elementu listy) |
+| `options` | — | dozwolone wartości z opisami (`wartość: opis`) dla `enum` i `choice`. Przy typie `int` klucze są liczbami |
+| `dictionary` | — | id słownika zamiast `options`. Klucze słownika muszą pasować do typu pola |
+| `null_unless` | — | `{min_items: {list: "Zamawiajacy[]", n: 2}}`: pole jest `null`, gdy lista ma mniej niż `n` elementów |
+| `compare` | `exact` | sposób porównania w ewaluacji: `exact` albo `long_string` (Q2, 8.3). Runtime go nie używa |
+| `methods` | `[]` | metody w kolejności priorytetu. Pole bez metod daje `null` |
+
+**Typy wartości** (`type`). Wbudowane normalizatory i walidatory to kod generyczny, niezależny od dokumentów:
+- `string`, `int`, `date`, `amount`,
+- `nip`, `regon`, `krs`, `pesel`, `account_number`, `email`,
+- `person_name` (mianownik, bez tytułów `adw.`, `r. pr.`),
+- `bzp_number`, `ted_number`,
+- `enum`.
+
+Nowy typ wartości to zmiana w kodzie (WP6): wpis w `VALUE_TYPES` (`registry.py`) i implementacja w `normalize/`. Nowe pole istniejącego typu to tylko YAML.
+
+**Metody** (`methods`, kolejność = priorytet):
+
+```yaml
+- regex: '<wzorzec z (?P<v>…)>'                   # skrót
+- regex:
+    pattern: '…(?P<v>…)…'                         # makra {{NAZWA}} z patterns.yaml
+    group: v                                      # grupa z wartością, domyślnie v
+    occurrence: first                             # first | last | all
+    reject_line: '<wzorzec>'                      # odrzuć trafienie, gdy jego linia pasuje (np. data wydruku)
+- llm                                             # skrót = {when: fallback}
+- llm: {when: fallback, hint: "…"}               # fallback: tylko gdy brak poprawnego kandydata; always: zawsze
+- choice:                                         # model decyzyjny; opcje z options/dictionary pola
+    question: "…"
+    context: {segment: <id>}                      # albo {regex: '…'}; domyślnie segment pola lub okno tekstu
+    allow_none: true                              # dodaje opcję „żadna z powyższych” → null
+    min_confidence: 0.5
+- derived: {lookup: <id słownika>, from: <ścieżka>}   # wartość ze słownika; pole nie może mieć innych metod
+- derived: {const: <wartość>}
+- derived: {presence: {from: <ścieżka>, present: 1, absent: 0}}
+```
+
+`derived` korzysta tylko z wbudowanych funkcji i nie wykonuje kodu z YAML-a. Pole źródłowe musi leżeć w tej samej liście albo wyżej, a zależności nie mogą tworzyć cyklu.
+
+**Segmenty** (`segments`): nazwane bloki tekstu wyznaczane etykietami, a nie pozycją w szablonie (Z3). Dzięki nim NIP Zamawiającego nie trafi do Odwołującego, a kolejność sekcji w dokumencie przestaje mieć znaczenie.
+
+```yaml
+segments:
+  <id>:
+    start: '<regex>'             # wymagane: etykieta otwierająca
+    end: '<regex>'               # albo lista; pierwsze trafienie po start kończy segment; brak = koniec okna tekstu
+    within: <id>                 # szukaj wewnątrz innego segmentu (bez cykli)
+    pages: [od, do]
+    multiple: false              # true: każde wystąpienie to instancja, a pola jednej instancji rozstrzygamy razem
+    split: '<regex>'             # podział segmentu na elementy listy
+    fallback: none               # none | parent: przy braku trafienia bierzemy cały segment nadrzędny
+```
+
+**Listy** (`lists`): wpis dla każdego prefiksu z `[]` użytego w `fields`, także zagnieżdżonego (`mocodawca[].podpisujacy[]`). LLM wyciąga pola jednej listy razem jako grupę, żeby NIP nie trafił do złego zamawiającego.
+
+```yaml
+lists:
+  "Zamawiajacy[]":
+    segment: <id>                # elementy = części segmentu po split
+    min_items: 1                 # tyle elementów (z null) ma struktura bez danych (4.2)
+    max_items: null              # np. 1 dla Odwołującego (lider konsorcjum)
+    description: "…"             # opis grupy do promptu LLM
+```
+
+**Słownik** (`dictionaries/<id>.yaml`):
+
+```yaml
+id: czynnosc_powod
+key_type: int                    # int | str
+entries:
+  - key: 1
+    value: "Decyzja o odrzuceniu oferty"   # dokładny tekst do JSON-a
+    description: "…"             # opis opcji dla modelu decyzyjnego
+    keywords: ["…"]              # dla zastępczego klienta słów kluczowych
+    aliases: ["…"]               # inne zapisy tej samej wartości; nie trafiają do wyjścia
+```
+
+**Makra** (`patterns.yaml`): `macros: {NAZWA: regex}`. Nazwa jest WIELKIMI_LITERAMI, makro może używać innych makr.
+
+**Aplikacja** (`app.yaml`): `negative_output` (`empty_object` | `empty_file` | `none`, ADR-6), `decision` (`backend: keywords | llm | basal`, pod `basal` pola WP2), `llm` (`enabled`, `base_url`, `api_key_env`, `model`, `params_billion`, `license`, `region`, `json_mode`, `timeout_s`, `max_retries`, `cache_dir`; dostawca: ADR-1), `ocr` (ADR-2, 5.2): wspólne (`enabled`, `backend: tesseract | endpoint`, `cache_dir`, `concurrency`, `dpi`, `max_side_px`), routing stron (`min_chars_per_page`, `min_quality`, `scan_image_coverage`, `scanned_page_policy: reocr | keep_text_layer`), odporność (`try_rotations`, `split_on_loop`, `low_confidence`, `quality.common_words`), `ocr.tesseract` (`lang`, `data_dir`, `data_url`, `data_sha256`, `psm`; `data_url` wymaga sumy) i `ocr.endpoint` (`base_url`, `api_key_env`, `model`, `revision`, `params_billion`, `license`, `provider`, `region`, `timeout_s`, `max_retries`, `max_tokens`, `temperature`, `top_p`, `seed`; backend `endpoint` wymaga `base_url` i `model`), `scoring.checksum_weight` (domyślnie 0, bo sumy kontrolne w danych bywają losowe, 3.1).
+
+Pliki `oczekiwane-json/*.json` zawierają komentarze `//`, więc **nie są poprawnym JSON-em** i nie parsujemy ich w runtime. Każda zmiana wartości w `config/` zmienia `config_hash` raportowany w ewaluacji. Hash liczymy z kanonicznej postaci YAML-i, więc komentarze i formatowanie go nie zmieniają.
+
+### 6.3 Reguły walidatora
+
+Każda reguła ma przypadek negatywny w `tests/test_registry.py`.
+
+- Typy pydantic dla wszystkich plików, z zakazem nieznanych kluczy. YAML z powtórzonym kluczem jest błędem.
+- Unikalne `id` typów i słowników oraz unikalne ścieżki pól. Poprawna gramatyka ścieżek, bez list wartości prostych (`a[]` jako liść).
+- Ścieżka nie może być jednocześnie liściem i obiektem, a klucz nie może być raz listą, a raz obiektem.
+- Pola o wspólnym prefiksie stoją obok siebie, więc kolejność kluczy w JSON jest jednoznaczna.
+- Każdy prefiks `[]` ma wpis w `lists`, każdy wpis w `lists` jest używany, a `min_items ≤ max_items`.
+- Znany `type`. `enum` wymaga `options` albo `dictionary`, oba naraz są błędem, a klucze muszą pasować do typu pola.
+- Regex (po wstawieniu makr) się kompiluje i ma grupę `group`. Makra istnieją. To samo dotyczy `reject_line`, `choice.context.regex` i wzorców segmentów.
+- `choice` wymaga `options` albo `dictionary`. `llm` wymaga `description`.
+- `derived.lookup` wskazuje istniejący słownik, pole jest typu tekstowego i nie ma innych metod (dlatego `czynnosc_opis` pochodzi wyłącznie ze słownika).
+- `derived.from` wskazuje istniejące pole z tej samej listy albo wyżej, bez cykli.
+- Segmenty, do których odwołują się pola, listy i `choice`, istnieją. `within` nie tworzy cyklu. Zakresy stron są poprawne.
+- `null_unless` wskazuje zadeklarowaną listę.
 
 ## 7. Kontrakty między modułami
 
 Plik `src/odwolania2json/models.py` jest własnością WP0. Zmiana pól wymaga aktualizacji tej sekcji w tym samym PR.
-Granicę z WP2/WP11 tworzą `Option`, `DecisionClient`, `DecisionUnavailable`, `ClassificationSpec` i `Classification`.
+Granicę z WP2/WP11 tworzą `Option`, `DecisionClient`, `DecisionUnavailable`, `ClassificationSpec` i `Classification`. Granicę między ingestem a silnikiem OCR (WP1) tworzą `OCRClient`, `OCRResult` i `OCRUnavailable`.
 Elementy dodane w PR `wp0-contracts` (do akceptacji przez WP2) są oznaczone `# NOWE`. Wszystkie nowe pola mają wartości domyślne.
 
 ```python
@@ -367,7 +487,8 @@ class Page:
     index: int                          # 0-indeksowane
     text: str
     source: Literal["text_layer", "ocr"]
-    ocr_confidence: float | None
+    ocr_confidence: float | None        # pewność OCR strony w [0, 1] (5.2)
+    flags: frozenset[str] = frozenset() # NOWE (WP1): OCR_PETLA, OCR_OBROT_180, OCR_NIEDOSTEPNY, ...
 
 @dataclass(frozen=True)
 class Document:
@@ -377,6 +498,19 @@ class Document:
     mime: str                           # z magic bytes
     pages: list[Page]
     flags: frozenset[str]               # OCR, PUSTY_TEKST, NIEZNANY_FORMAT, ...
+
+@dataclass(frozen=True)
+class OCRResult:                        # NOWE (WP1, ADR-2)
+    text: str                           # zwykły tekst po konwersji z Markdownu (5.2)
+    confidence: float | None            # None, gdy endpoint nie zwraca logprobs
+    finish_reason: str | None           # "length" zwykle znaczy pętlę modelu
+    cached: bool
+
+class OCRUnavailable(Exception): ...    # NOWE (WP1): strona dostaje pusty tekst i flagę OCR_NIEDOSTEPNY
+
+class OCRClient(Protocol):              # NOWE (WP1)
+    name: str                           # model i rewizja z config/app.yaml
+    def recognize(self, image_png: bytes) -> OCRResult: ...
 
 @dataclass(frozen=True)
 class ClassificationSpec:               # NOWE: blok `classification` z YAML-a typu (6.1)
@@ -467,7 +601,10 @@ class RunSummary:                       # NOWE
 Interfejsy (każdy moduł testowalny osobno):
 
 ```python
-ingest.load(path: Path, input_root: Path, cfg: AppConfig) -> Document
+ingest.load(path: Path, input_root: Path, cfg: AppConfig,
+            ocr: OCRClient | None = None) -> Document                      # NOWE (WP1): ocr; None = bez OCR
+ingest.unreadable_message(doc: Document) -> str | None                     # NOWE (WP1): komunikat statusu error dla pliku bez tekstu (5.2)
+llm.ocr_client.make_ocr_client(cfg: AppConfig) -> OCRClient | None         # NOWE (WP1): None, gdy ocr.enabled = false
 classify.classify(doc: Document, registry: Registry, cfg: AppConfig, decision: DecisionClient) -> Classification  # NOWE: decision (propozycja, decyduje WP2)
 extract.extract(doc: Document, doctype: DocType, cfg: AppConfig, clients: Clients) -> dict[str, list[Candidate]]  # NOWE: clients
 normalize.resolve(candidates: dict[str, list[Candidate]], doctype: DocType, doc: Document) -> list[FieldResult]
@@ -499,11 +636,11 @@ Organizator mierzy F1 ([definicja, do której odsyła FAQ](https://www.flowhunt.
 |---|---|---|
 | `dev` | `dane/`: 40 spraw, których numer **nie** dzieli się przez 3 | rozwój reguł, promptów i opisów pól. Wolno oglądać błędy |
 | `holdout` | `dane/`: 20 spraw, których numer dzieli się przez 3 (`03`, `06`, …, `60`); 13 z partii 01–39 i 7 z partii 40–60 | wynik w PR-ach. **Nie oglądamy pojedynczych błędów** i nie stroimy pod nie |
-| `neg` | `data/negatives/` (WP10) + negatyw z szablonu | odsetek fałszywie rozpoznanych |
-| `scan-sim` | PDF-y z `dev`/`holdout` zrasteryzowane do obrazów (szum, obrót) | ścieżka OCR (WP10). Niski priorytet: test nie zawiera skanów |
+| `neg` | `dane/negatywne/` (11 unikalnych) + `data/negatives/` (WP10). Negatywy wewnątrz spraw `04`, `10`, `24`, `37` liczą się w splicie swojej sprawy | odsetek fałszywie rozpoznanych |
+| `scan-sim` | PDF-y z `dev`/`holdout` zrasteryzowane do obrazów (szum, obrót, rozmycie, JPEG) | ścieżka OCR (WP10) i wybór modelu OCR (ADR-2). **Wysoki priorytet**: test może zawierać skany (Q9). Oryginalna warstwa tekstowa jest darmowym wzorcem do CER |
 | `real` | `szablon-aplikacja` + `oczekiwane-json` (jeśli da się sparować) + to, co zobaczymy na stoisku UZP | odporność na prawdziwe sformułowania (test powstał na bazie prawdziwych spraw) |
 
-Dane organizatora nie są commitowane. `scripts/fetch_data.sh` klonuje je do `data/hacknation-2026/` (w `.gitignore`), przypięte do commita `e8e50e7`.
+Dane organizatora nie są commitowane. `scripts/fetch_data.sh` klonuje je do `data/hacknation-2026/` (w `.gitignore`), przypięte do commita `e8b7a67`.
 
 ### 8.2 Protokół
 
@@ -518,9 +655,9 @@ Spłaszczamy JSON do liści (`Zamawiajacy[1].nip`). Elementy list parujemy optym
 - **TP**: przewidziany liść ≠ `null` i równy referencji.
 - **FP**: przewidziany ≠ `null` i (referencja `null` albo inna wartość).
 - **FN**: referencja ≠ `null` i (przewidziany `null` albo inna wartość).
-- Zła wartość liczy się jako FP i FN jednocześnie. Negatyw, dla którego zapisaliśmy JSON: wszystkie jego liście są FP. Dokument z referencją, dla którego nie zapisaliśmy JSON-a: wszystkie liście referencji są FN.
+- Zła wartość liczy się jako FP i FN jednocześnie. Negatyw: oczekiwany jest `{}`, więc każdy liść w jego JSON-ie to FP. Dokument z referencją, dla którego nie ma JSON-a albo jest `{}`: wszystkie liście referencji są FN.
 - Plik JSON, który się nie parsuje albo ma inny zestaw kluczy niż schemat, liczymy jak brak JSON-a (same FN). To nasz odpowiednik wymogu „ściśle zgodny z formatem”. Osobny test WP7 sprawdza strukturę każdego zapisanego pliku.
-- Wynik główny: **micro-F1** po wszystkich liściach. Dodatkowo, aż do pełnego wyjaśnienia Q2: F1 z `null == null` liczonym jako TP oraz F1 łagodne (scalone białe znaki, bez rozróżniania wielkości liter).
+- Wynik główny: **micro-F1** po wszystkich liściach. Dodatkowo, aż do pełnego wyjaśnienia Q2: F1 z `null == null` liczonym jako TP oraz F1 łagodne (scalone białe znaki, bez rozróżniania wielkości liter). Do tego F1 „UZP-like”: pola „długi string” z Q2 porównywane po podobieństwie tekstu (próg 0.9, w raporcie też 0.8 i 0.95), a pozostałe ściśle.
 
 Raportujemy:
 - F1 ogółem i per typ dokumentu, F1 per pole (najsłabsze na górze),
@@ -546,13 +683,13 @@ Aktualizuj po każdym merge do `main`, który zmienia wynik.
 
 ## 9. Pakiety pracy dla agentów
 
-Jeden agent albo osoba bierze jeden WP. Kolumna „Właściciel”: „Kris” = WP2 i WP11, „my” = zespół ekstrakcji (WP0, WP3–WP7), „do ustalenia” = jeszcze bez właściciela. Ścieżki w kolumnie „Własność” zmienia tylko właściciel WP. Inni zgłaszają potrzebę zmiany (sekcja 10).
+Jeden agent albo osoba bierze jeden WP. Kolumna „Właściciel”: „Kris” = WP2 i WP11, „my” = zespół ekstrakcji (WP0, WP1, WP3–WP7), „do ustalenia” = jeszcze bez właściciela. Ścieżki w kolumnie „Własność” zmienia tylko właściciel WP. Inni zgłaszają potrzebę zmiany (sekcja 10).
 
 | WP | Właściciel | Zakres | Własność (ścieżki) | Zależy od | Definition of Done |
 |---|---|---|---|---|---|
 | **WP0** szkielet i kontrakty | my | pakiet, `models.py`, ładowanie i walidacja configu (`registry.py`), `pipeline.py` na zaślepkach, `.gitignore`, `.env.example`, `requirements.txt`, test strażnik „brak nazw typów w `src/`” | `src/odwolania2json/{models,registry,pipeline,assemble,writer}.py`, `config/app.yaml`, `requirements.txt`, `pyproject.toml` | — | `python -m odwolania2json --input input --output output` przechodzi na zaślepkach. Zapisuje poprawne nazwy plików (4.1) i pełne struktury z `null` |
-| **WP1** ingest i OCR | do ustalenia | magic bytes, tekst per strona, OCR (ADR-2), flagi, `sha256` | `src/odwolania2json/ingest/` | WP0 | 100% PDF-ów z `dane/` ma tekst. Plik bez rozszerzenia i obraz są obsłużone. Brak OCR nie psuje instalacji ani przebiegu. Skan z szablonu daje czytelny tekst PL (niski priorytet) |
-| **WP2** klasyfikacja | Kris | cechy z configu, `basal_client`, opcja „żaden”, progi | `src/odwolania2json/classify/`, `src/odwolania2json/llm/basal_client.py` | WP0, WP1 | 100% na `dev`+`holdout` przy losowych nazwach, negatyw z szablonu daje „nie udało się dopasować typu” bez JSON-a, komunikaty z 4.3, raport `neg` |
+| **WP1** ingest i OCR | my | magic bytes, tekst per strona, routing stron do OCR, lokalny OCR i klient OCR (ADR-2), flagi, `sha256` | `src/odwolania2json/ingest/`, `src/odwolania2json/llm/ocr_client.py`, `src/odwolania2json/llm/ocr_tesseract.py`, `scripts/ocr_smoke.py` | WP0 | 100% PDF-ów z `dane/` ma tekst i **0 stron z `dane/` trafia do OCR**. Plik bez rozszerzenia i obraz są obsłużone. Awaria OCR nie psuje instalacji ani przebiegu. Skan z szablonu daje czytelny tekst PL z diakrytykami. Raport CER na `scan-sim` |
+| **WP2** klasyfikacja | Kris | cechy z configu, `basal_client`, opcja „żaden”, progi | `src/odwolania2json/classify/`, `src/odwolania2json/llm/basal_client.py` | WP0, WP1 | 100% na `dev`+`holdout` przy losowych nazwach, negatyw z szablonu daje „nie udało się dopasować typu” i `{}`, komunikaty z 4.3, raport `neg` |
 | **WP3** silnik ekstrakcji | my | generyczne metody `regex`/`llm`/`choice`/`derived`, grupy list, `llm_client`, prompty | `src/odwolania2json/extract/`, `src/odwolania2json/llm/llm_client.py` | WP0, WP1 | działa dla dowolnego YAML-a z sekcji 6, testy na sztucznym typie spoza domeny |
 | **WP4** konfiguracja: odwołanie | my | `config/document_types/odwolanie.yaml`, `config/dictionaries/czynnosc_powod.yaml` | te pliki | WP3, WP6 | F1 per pole w raporcie. Brak pola z F1 < 0.9 na `dev` bez opisu przyczyny w PR |
 | **WP5** konfiguracja: pełnomocnictwo i przelew | my | `config/document_types/{pelnomocnictwo,przelew}.yaml` | te pliki | WP3, WP6 | jak WP4 |
@@ -560,7 +697,7 @@ Jeden agent albo osoba bierze jeden WP. Kolumna „Właściciel”: „Kris” =
 | **WP7** ewaluacja | my | `fetch_data.sh`, losowanie nazw, metryki z 8.3, raport 8.4 | `eval/`, `scripts/fetch_data.sh` | WP0 | `python -m eval.run --split holdout --randomize-names` daje raport. Metryki pokryte testami |
 | **WP8** CLI i dystrybucja | do ustalenia | CLI z komunikatami z 4.3, `start.bat`, `start.sh`, instrukcja dla Windows, Docker aplikacji (opcjonalnie), obsługa klucza API z `.env` | `src/odwolania2json/__main__.py`, `start.*`, `docker/app/`, `docker-compose.yml` | WP0 | świeży Windows z Python 3.13: instrukcja z sekcji 13 działa krok po kroku, bez instalowania żadnego modelu |
 | **WP9** GUI (opcjonalne) | do ustalenia | wgranie PDF, uruchomienie, widok obok siebie PDF i JSON z podświetleniem źródła ze śladu | `src/odwolania2json/gui/` | WP0, ślady | uruchamia się jednym poleceniem, nie jest wymagane przez CLI |
-| **WP10** dane dodatkowe | do ustalenia | kolekcja negatywów (TED, SWZ, wyroki KIO, odpisy KRS, faktury), `scan-sim` | `data/negatives/` (lista źródeł w `eval/negatives_sources.md`), `eval/simulate_scans.py` | WP7 | ≥ 30 negatywów z ≥ 5 rodzajów. `scan-sim` dla całego `holdout` (niski priorytet) |
+| **WP10** dane dodatkowe | do ustalenia | kolekcja negatywów (TED, SWZ, wyroki KIO, odpisy KRS, faktury), `scan-sim` | `data/negatives/` (lista źródeł w `eval/negatives_sources.md`), `eval/simulate_scans.py` | WP7 | ≥ 30 negatywów z ≥ 5 rodzajów. `scan-sim` dla całego `holdout` (wysoki priorytet, Q9) |
 | **WP11** hosting modeli | Kris | publiczny endpoint w UE dla Basala (i ewentualnie LLM z ADR-1): obraz, wdrożenie, uwierzytelnianie kluczem, limit kosztów i zapytań, monitoring, rotacja klucza po ocenie | `docker/basal/`, `deploy/` | ADR-1, ADR-3 | endpoint odpowiada z internetu, lokalizacja serwera w UE/EOG potwierdzona, klucz z `.env` działa, test dymny w CI |
 
 Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP4, WP5) → WP8 → WP9**. WP10 może iść od razu, WP11 zaraz po decyzji ADR-3.
@@ -599,40 +736,43 @@ Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP
 
 | # | Pytanie | Dlaczego ważne | Odpowiedź / założenie robocze |
 |---|---|---|---|
-| Q1 | Co zwracać dla negatywu? | parser organizatora | **Odpowiedź (2026-11-21):** na etapie typu komunikat „nie udało się dopasować typu”, **JSON-a nie zwracamy**. To sprzeczne z README organizatora („pusty plik .json”), więc zostaje przełącznik `negative_output` (domyślnie `none`). Warto potwierdzić na piśmie |
-| Q2 | Jak liczone jest F1: per pole czy per dokument? Jak porównują wartości, `null == null` i kolejność list? | strategia `null` i normalizacji | **Częściowo (2026-11-21):** FAQ odsyła do ogólnej definicji F1 (FlowHunt), a JSON ma być „ściśle zgodny z formatem”. Sposób porównywania pól, list i `null` nie jest opisany, więc zostaje surowa metryka z 8.3 |
-| Q3 | Co oznacza `czynnosc_powod_id = 12`? | brak w danych, schemat mówi 1–12 | nigdy nie zwracamy 12, dopóki nie znamy znaczenia |
+| Q1 | Co zwracać dla negatywu? | parser organizatora | **Odpowiedź (2026-11-21, Discord UZP 13:27, zastępuje ustalenie ustne z rana):** komunikat „nie udało się dopasować typu” i **pusty JSON z nazwą oryginalnego pliku**. Przyjmujemy `{}` (ADR-6) |
+| Q2 | Jak liczone jest F1: per pole czy per dokument? Jak porównują wartości, `null == null` i kolejność list? | strategia `null` i normalizacji | **Częściowo (2026-11-21):** FAQ odsyła do ogólnej definicji F1 (FlowHunt), a JSON ma być „ściśle zgodny z formatem”. Sposób porównywania pól, list i `null` nie jest opisany, więc zostaje surowa metryka z 8.3. **Discord UZP (13:26):** listy są dopasowywane po treści. Osobną kategorią są pola „długi string”: nazwa kancelarii pełnomocnika, tytuł przelewu, nazwy Odwołującego i Zamawiającego oraz tytuł zamówienia (prawdopodobnie porównywane z tolerancją, 8.3) |
+| Q3 | Co oznacza `czynnosc_powod_id = 12`? | brak w danych, schemat mówi 1–12 | **Odpowiedź (2026-11-21):** 12 = „Projektowane postanowienia umowy” (`oczekiwane-json/czynnosc_powod_id_dict.md`). W treningu nie występuje, ale jest pełnoprawną opcją |
 | Q4 | `pesel`: string (jak w `dane/`) czy int (jak w `oczekiwane-json/`)? | JSON ma być „ściśle zgodny z formatem”, a dwa wzorce formatu różnią się typem | string (tak generuje go generator danych, a test jest z tego samego źródła) |
 | Q5 | Czy na teście nazwy plików są losowe? Czy mogą nie mieć rozszerzenia? Czy struktura to zawsze `input/<sprawa>/<plik>`? | sekcja 4.1 | losowe, możliwy brak rozszerzenia, dowolna głębokość |
 | Q6 | Jak przekazać klucz API, nie publikując go w publicznym repo? | wymóg „rozwiązanie zawiera klucz” kontra bezpieczeństwo | klucz do naszego endpointu (WP11) z limitem kosztów, przekazany poza repo i unieważniony po ocenie |
 | Q7 | Czy model może działać lokalnie u organizatora? | ADR-3 | **Odpowiedź (2026-11-21):** nie. Nic nie instalujemy lokalnie, wszystko przez API. Laptop ma internet, **endpoint musi być publicznie dostępny**, limitu czasu nie ma |
 | Q8 | Czy jeden PDF może zawierać kilka dokumentów (np. odwołanie z doklejonym pełnomocnictwem)? | wynik to jeden JSON na plik | nie, jeden typ na plik |
-| Q9 | Jakie są dane testowe: prawdziwe czy syntetyczne, skany, rodzaje negatywów? | WP10, ADR-2 | **Częściowo (2026-11-21):** syntetyczne, wygenerowane na podstawie prawdziwych spraw, **bez skanów bez warstwy tekstowej**. Nieznane: rodzaje negatywów |
+| Q9 | Jakie są dane testowe: prawdziwe czy syntetyczne, skany, rodzaje negatywów? | WP10, ADR-2 | **Częściowo (2026-11-21):** syntetyczne, wygenerowane na podstawie prawdziwych spraw. Nieznane: rodzaje negatywów. **Aktualizacja (2026-11-21, UZP):** mogą się pojawić **skany prawdziwych dokumentów**, co zastępuje wcześniejsze „bez skanów bez warstwy tekstowej”. OCR jest więc ścieżką równorzędną (ADR-2, 5.2) |
+| Q10 | Czy „pierwszy zarzut” w opisie `czynnosc_powod_id` to zaskarżona czynność (zdanie „Zamawiający w dniu …”), czy treść nagłówka „Zarzut nr 1”? | w `dane/` etykieta zgadza się z czynnością, a nie z nagłówkiem (3.4) | robocze: zaskarżona czynność, jak w `dane/` |
 
-**Dla ludzi z zespołu:** FAQ mówi, że wgląd w dane testowe jest możliwy na stoisku UZP. Zostały do wyjaśnienia Q3, Q4, Q5, Q8 i rodzaje negatywów z Q9. Q1 warto potwierdzić na piśmie, bo stoi w sprzeczności z README organizatora.
+**Dla ludzi z zespołu:** FAQ mówi, że wgląd w dane testowe jest możliwy na stoisku UZP. Zostały do wyjaśnienia Q4, Q5, Q8, Q10 i rodzaje negatywów na teście (Q9). Do Q9 warto dopytać, czy skany na teście mają warstwę OCR ze skanera i jakiej są jakości (zdjęcia telefonem, kopie kserograficzne).
 
 ### 11.2 Decyzje zespołu (ADR)
 
 | # | Temat | Stan | Rekomendacja / kryteria |
 |---|---|---|---|
 | ADR-1 | Generatywny LLM i dostawca | **otwarte** | open-weight, API z serwerem w UE/EOG, możliwie mały. Wpis musi zawierać: model, liczbę parametrów, dostawcę, region serwera, licencję, koszt na dokument i F1. Kandydatów (np. modele open-weight u Mistral AI, Scaleway, OVHcloud; polskie Bielik i PLLuM) trzeba **zweryfikować**: aktualna oferta, lokalizacja serwerów, licencja |
-| ADR-2 | Silnik OCR | **otwarte, niski priorytet** | test nie ma skanów (Q9), a u organizatora nic nie instalujemy (Q7). Rekomendacja: OCR jako zależność opcjonalna, czyli Tesseract (`pol`), jeśli jest w systemie, albo model wizyjny open-weight przez nasz endpoint. Brak OCR nie może psuć instalacji ani przebiegu: plik bez tekstu dostaje wtedy status `error` z jasnym komunikatem |
+| ADR-2 | Silnik OCR | **przyjęte (2026-11-21): lokalny Tesseract; LightOnOCR jako kandydat** | Na teście mogą być skany (Q9), a OCR może działać lokalnie (ustalenie zespołu 2026-11-21). Wybór: **Tesseract 5 z modelem `pol`** przez `tesserocr`. Wheel zawiera biblioteki na Windows, macOS i Linux, więc wystarcza `pip install`. Pomiar na 24 stronach `scan-sim` z holdoutu (Apple M3, 4 wątki): 4.4% CER, 0.35% błędów polskich znaków, 2.8% błędów cyfr, 2.3 s na stronę. Nasze skany powstały z czystych fontów, więc na prawdziwych dokumentach wynik będzie gorszy. **Kandydat: LightOnOCR-2-1B** (LightOn, Paryż, Apache-2.0, 1B) lokalnie na CPU przez `transformers` albo przez `ocr.backend: endpoint`. Ma lepsze wyniki po polsku w benchmarkach: PUMA (OCR, WAcc „soft”) 70.9 pkt wobec 35.1 dla Tesseracta; najlepszy otwarty model w zbiorach `Lukaszl/polish-ocr-benchmarks-results` na prawie UE. Wchodzi, jeśli na CPU okaże się dość szybki, a na `scan-sim` dokładniejszy. Karta modelu nie wymienia polskiego. Odrzucone: Mistral OCR 4.1 (zamknięte wagi), otwarte modele wizyjne Mistrala (PUMA OCR ≈ 1 pkt), docTR (gotowe modele mają francuski alfabet, bez ą, ę, ł, ś, ż). PaddleOCR: pomiar w toku |
 | ADR-3 | Basal: czy i gdzie | **otwarte (hosting rozstrzygnięty)** | pasuje do pól decyzyjnych i klasyfikacji, mały model daje punkty. Hosting **tylko** jako nasz publiczny endpoint w UE (`docker/basal/`, WP11), nie lokalnie (Q7). Zostaje do zmierzenia F1 decyzji w porównaniu z tym samym zadaniem w LLM z ADR-1 i koszt utrzymania endpointu |
-| ADR-4 | Wynik dla negatywu | **przyjęte (2026-11-21)** | brak JSON-a (`negative_output: none`) i komunikat z 4.3. Przełącznik zostaje na wypadek, gdyby organizator jednak oczekiwał pustego pliku (Q1) |
+| ADR-4 | Wynik dla negatywu | **zastąpione przez ADR-6** | było: brak JSON-a (`negative_output: none`) |
 | ADR-5 | Rezygnacja z selekcji „po wzmiankach” | **przyjęte (2026-11-21)** | sekcja 14 |
+| ADR-6 | Wynik dla negatywu (zastępuje ADR-4) | **przyjęte (2026-11-21)** | JSON `{}` o nazwie pliku wejściowego i komunikat z 4.3 (`negative_output: empty_object`). Powód: korekta organizatora (Q1). Odrzucone: brak pliku (wcześniejsze ustalenie), plik 0 B (nie da się go sparsować) |
 
 ## 12. Struktura repozytorium
 
-Stan docelowy. Istnieją dziś tylko README, puste `docker/` i `scripts/`.
+Stan docelowy. Istnieją już `models.py`, `registry.py`, `ingest/`, `llm/ocr_client.py`, `llm/ocr_tesseract.py`, `config/`, `eval/` (OCR) i `tests/`.
 
 ```
 input/                       # pliki do przetworzenia (.gitkeep)
 output/                      # wynikowe JSON-y (.gitkeep), tylko wynik
 traces/                      # ślady per plik (gitignored)
 config/
-  app.yaml
+  app.yaml  patterns.yaml
   document_types/{odwolanie,pelnomocnictwo,przelew}.yaml
   dictionaries/czynnosc_powod.yaml
+  schema/*.schema.json         # generowane z registry.py
 src/odwolania2json/
   __main__.py                # CLI                                   WP8
   models.py registry.py pipeline.py assemble.py writer.py           WP0
@@ -642,19 +782,24 @@ src/odwolania2json/
   normalize/                 # normalizatory, walidatory, wybór     WP6
   llm/basal_client.py                                               WP2
   llm/llm_client.py                                                 WP3
+  llm/ocr_client.py          # wybór backendu OCR, cache, endpoint   WP1
+  llm/ocr_tesseract.py       # lokalny Tesseract (ADR-2)             WP1
   gui/                                                              WP9
 eval/
   run.py metrics.py randomize.py simulate_scans.py                  WP7/WP10
+  ocr_text_metrics.py        # CER, diakrytyki i cyfry OCR na scan-sim  WP1/WP7
   negatives_sources.md                                              WP10
 data/                        # gitignored: hacknation-2026/, negatives/, scan-sim/
 reports/                     # raporty ewaluacji
 tests/
 scripts/fetch_data.sh
+scripts/ocr_smoke.py         # test dymny OCR na jednym pliku          WP1
+scripts/bielik.sh basal.sh models.sh  # test endpointu modeli przez curl (adres i klucz z .env) WP11
 docker/app/Dockerfile        # opcjonalny obraz aplikacji             WP8
 docker/basal/Dockerfile      # endpoint modelu decyzyjnego (serwer UE) WP11
 deploy/                      # wdrożenie publicznego endpointu         WP11
 docker-compose.yml
-start.bat  start.sh  requirements.txt  pyproject.toml  .env.example
+start.bat  start.sh  requirements.txt  requirements-dev.txt  pyproject.toml  .env.example
 ```
 
 ## 13. Uruchomienie
@@ -664,17 +809,35 @@ Docelowe. Szczegóły dopisuje WP8.
 ```bash
 # instalacja (Python 3.13+; np. `uv python install 3.13`)
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements.txt                        # zależności i sam pakiet (-e .)
 cp .env.example .env                                   # uzupełnij klucz API
+
+# rozwój: testy, lint, walidacja configu
+pip install -r requirements-dev.txt
+pytest && ruff check . && ruff format --check .
+python -m odwolania2json.registry                      # wszystkie błędy config/ naraz
 
 # przetworzenie: wszystko z input/ → output/
 python -m odwolania2json --input input --output output [--trace traces] [--config config]
 ./start.sh                                             # Windows: start.bat
 
+# OCR (ADR-2): lokalny Tesseract; pierwsze uruchomienie pobiera .cache/tessdata/pol.traineddata (19 MB)
+python scripts/ocr_smoke.py "data/hacknation-2026/szablon-aplikacja/input/case1/przyklad odwolanie.pdf" --pages 1,2
+
+# endpoint modeli (WP11): MODELS_BASE_URL i LLM_API_KEY w .env
+./scripts/models.sh                                  # lista modeli Bielika i Basala
+./scripts/bielik.sh "tekst"                          # JSON wymuszony schematem (-s schemat.json, -f plik.txt)
+./scripts/basal.sh "tekst"                           # decyzje z prawdopodobieństwami (-q pytania.json)
+
 # dane organizatora i ewaluacja
 scripts/fetch_data.sh
 python -m eval.run --split dev --randomize-names
 python -m eval.run --split holdout --randomize-names
+
+# OCR (ADR-2): skany symulowane z holdoutu i jakość tekstu względem warstwy tekstowej oryginału
+python -m eval.simulate_scans --src data/hacknation-2026/dane --out data/scan-sim/holdout --cases holdout
+python -m eval.ocr_text_metrics --original data/hacknation-2026/dane --scanned data/scan-sim/holdout \
+    --report reports/ocr_scan-sim_holdout.json        # --backend endpoint --base-url ...: porównanie z modelem VLM
 ```
 
 ## 14. Czego NIE robimy (i dlaczego)
@@ -684,8 +847,8 @@ python -m eval.run --split holdout --randomize-names
 - **Nie dzielimy przelewów na podtypy** (wadium, wpis, opłata skarbowa). Schemat jest jeden.
 - **Kontrodwołanie nie jest osobną klasą.** Zadanie go nie definiuje.
 - **Nie budujemy systemu obsługi spraw KIO** (FAQ). Prototyp PDF → JSON.
-- **Nie instalujemy żadnego modelu na maszynie organizatora** (Q7). Wszystko przez publiczne API w UE.
-- **Nie zapisujemy JSON-a dla negatywu** (Q1). Zamiast tego komunikat „nie udało się dopasować typu”.
+- **Nie instalujemy żadnego modelu na maszynie organizatora** (Q7). Modele językowe idą przez API. Wyjątek: OCR działa lokalnie (Tesseract, ADR-2), co wymogi dopuszczają.
+- **Nie wyciągamy danych z negatywu**, nawet jeśli ma pola z tej samej dziedziny (TED, BZP, postanowienie KIO). Negatyw dostaje `{}` (ADR-6).
 - **Ocena merytoryczna i terminy** (np. czy odwołanie wniesiono w terminie) są poza zakresem.
 
 ## 15. Źródła
@@ -694,6 +857,7 @@ python -m eval.run --split holdout --randomize-names
   - opis i wymagania: `README.md`; schematy: `oczekiwane-json/`; dane: `dane/`; szablon: `szablon-aplikacja/`
 - FAQ Odwołania2JSON v1.0 (od organizatora). Najważniejsze punkty są w sekcjach 1, 2 i 11 tego pliku.
 - Definicja F1, do której odsyła FAQ: https://www.flowhunt.io/pl/slownik/f1-score/
-- Ustalenia ustne z organizatorami (2026-11-21): sekcja 11.1 (Q1, Q2, Q7, Q9).
+- Ustalenia z organizatorami (2026-11-21, ustnie i na Discordzie): sekcja 11.1 (Q1, Q2, Q3, Q7, Q9) oraz 3.5.
 - Basal: https://github.com/rkinas/basal, karta modelu: https://huggingface.co/Remek/basal-1.0-4.5B. API i dostępne typy pytań weryfikujemy dla przypiętej wersji.
 - F1: https://en.wikipedia.org/wiki/F-score
+- OCR (ADR-2): LightOnOCR-2-1B https://huggingface.co/lightonai/LightOnOCR-2-1B (blog: https://huggingface.co/blog/lightonai/lightonocr-2), LightOnOCR-3-4B https://huggingface.co/lightonai/LightOnOCR-3-4B, PUMA (polski benchmark multimodalny, tab. 3) https://arxiv.org/abs/2608.21853, polskie zbiory OCR https://huggingface.co/collections/Lukaszl/polish-ocr-benchmarks-results
