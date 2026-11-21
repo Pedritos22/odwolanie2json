@@ -217,6 +217,17 @@ def test_upside_down_scan_is_rotated(app):
     assert len(client.sizes) == 2  # bez zbędnych prób 90° i 270°
 
 
+def test_low_confidence_page_is_rotated_even_when_text_looks_fine(app):
+    # odwrócona strona: tekst przechodzi próg „jakości”, ale pewność OCR jest niska (scan-sim)
+    upside_down = images.rotate(page_image(), 180)
+    client = FakeOCR(
+        lambda img: result(GOOD) if is_upright(img) else result(GOOD + " zzz", confidence=0.25)
+    )
+    out = ocr_image(upside_down, client, app.ocr)
+    assert out.text == GOOD
+    assert out.flags == {"OCR_OBROT_180"}
+
+
 def test_rotations_can_be_disabled(app):
     client = FakeOCR(lambda img: result(GARBAGE))
     out = ocr_image(page_image(), client, app.ocr.model_copy(update={"try_rotations": False}))

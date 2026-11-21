@@ -461,6 +461,12 @@ class OcrConfig(_Strict):
         default="reocr", description="co zrobić z warstwą tekstową skanera na stronie-skanie"
     )
     try_rotations: bool = True
+    rotation_confidence: float = Field(
+        default=0.5,
+        ge=0,
+        le=1,
+        description="pewność OCR strony poniżej progu → próbuj obrotów (odwrócona strona daje śmieci o wysokiej „jakości”)",
+    )
     split_on_loop: bool = True
     low_confidence: float = Field(
         default=0.8, ge=0, le=1, description="pewność OCR strony poniżej progu → flaga"

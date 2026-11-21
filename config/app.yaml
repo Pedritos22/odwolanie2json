@@ -51,6 +51,7 @@ ocr:                            # OCR stron-skanów (README 5.2, ADR-2)
   scan_image_coverage: 0.6      # skany w dane/ i szablonie: 0.7-1.0, strony z tekstem: 0
   scanned_page_policy: reocr
   try_rotations: true
+  rotation_confidence: 0.5      # odwrócona strona: pewność 0.24–0.34, po obrocie 0.37–0.91 (scan-sim)
   split_on_loop: true
   low_confidence: 0.8
   quality:
