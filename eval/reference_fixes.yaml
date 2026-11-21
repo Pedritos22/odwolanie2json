@@ -1,0 +1,7 @@
+# Poprawki referencji z dane/ do czasu poprawki u organizatora (README 3.5).
+# Id 6 ma zapis z „/” (UZP, Discord 2026-11-21 13:43); sprawy 23, 25, 44 i 55 mają jeszcze „i”.
+fixes:
+  - {case: przyklad_23, type: odwolanie, path: OdwolanieKIO.czynnosc_opis, value: "Odpowiedzi/wyjaśnienia do SWZ"}
+  - {case: przyklad_25, type: odwolanie, path: OdwolanieKIO.czynnosc_opis, value: "Odpowiedzi/wyjaśnienia do SWZ"}
+  - {case: przyklad_44, type: odwolanie, path: OdwolanieKIO.czynnosc_opis, value: "Odpowiedzi/wyjaśnienia do SWZ"}
+  - {case: przyklad_55, type: odwolanie, path: OdwolanieKIO.czynnosc_opis, value: "Odpowiedzi/wyjaśnienia do SWZ"}
