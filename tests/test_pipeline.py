@@ -145,3 +145,38 @@ def test_null_unless_equals_uses_same_list_instance(tmp_path):
     doc = Document(tmp_path, tmp_path, "", "application/pdf", [], frozenset())
     values = {r.path: r.value for r in resolve(cands, reg.types["zaswiadczenie"], doc)}
     assert values["osoby[0].czy_glowna"] == 1 and values["osoby[1].czy_glowna"] is None
+
+
+class FixedDecision:
+    name = "fixed"
+
+    def __init__(self, pick: str):
+        self.pick, self.contexts = pick, []
+
+    def choose(self, text, question, options):
+        self.contexts.append(text)
+        return {o.id: 1.0 if o.id == self.pick else 0.0 for o in options}
+
+
+def test_choice_method_uses_dictionary_and_context(tmp_path):
+    from odwolania2json.extract import extract
+    from odwolania2json.ingest import load as ingest_load
+
+    doctype = mutate(
+        lambda t: next(f for f in t["fields"] if f["path"] == "dokument.rodzaj_id").update(
+            methods=[
+                {"choice": {"question": "Jaki rodzaj?", "context": {"regex": "(?m)^Osoby:.*$"}}}
+            ]
+        )
+    )
+    _, reg = load(make_config(tmp_path, doctype=doctype))
+    app, _ = load(make_config(tmp_path / "app"))
+    pdf = tmp_path / "x.pdf"
+    pdf.write_bytes(text_pdf(["\n".join(TEXT)]))
+    doc = ingest_load(pdf, tmp_path, app, None)
+    decision = FixedDecision("2")
+    cands = extract(doc, reg.types["zaswiadczenie"], app, Clients(decision, None), reg)
+    chosen = cands["dokument.rodzaj_id"][0]
+    assert (chosen.method, chosen.value, chosen.confidence) == ("choice", 2, 1.0)
+    assert cands["dokument.rodzaj_opis"][0].value == "Rodzaj B"  # derived ze słownika
+    assert decision.contexts == ["Osoby: Jan Kowalski, Anna Nowak"]

@@ -12,7 +12,15 @@ import logging
 import re
 from typing import Any
 
-from ..models import Candidate, Clients, Document, LLMUnavailable
+from ..models import (
+    NONE_OPTION_ID,
+    Candidate,
+    Clients,
+    DecisionUnavailable,
+    Document,
+    LLMUnavailable,
+    Option,
+)
 from ..normalize.grounding import TextIndex, grounded
 from ..normalize.values import checksum_ok, normalize
 from ..registry import AppConfig, DocType, FieldSpec, Registry, expand_macros
@@ -153,8 +161,55 @@ def extract(
                 instance = path.rsplit(".", 1)[0] if "[" in path else None
                 candidates.setdefault(path, []).append(_candidate(f, raw, "llm", index, instance))
 
+    for f in dt.fields:
+        if "[]" not in f.path:
+            for c in _choice_candidates(f, text, registry, clients, index):
+                candidates.setdefault(f.path, []).append(c)
+
     _derive(dt, registry, candidates, index)
     return candidates
+
+
+CHOICE_CONTEXT_CHARS = 3000
+
+
+def _choice_options(f: FieldSpec, registry: Registry) -> list[Option]:
+    if f.dictionary:
+        entries = registry.dictionaries[f.dictionary].spec.entries
+        return [Option(str(e.key), e.value, e.description or "") for e in entries]
+    return [Option(str(k), str(v)) for k, v in (f.options or {}).items()]
+
+
+def _choice_candidates(
+    f: FieldSpec, text: str, registry: Registry, clients: Clients, index: TextIndex
+) -> list[Candidate]:
+    """Metoda ``choice``: model decyzyjny wybiera opcję (słownik albo ``options``) na kontekście."""
+    out = []
+    for m in f.methods:
+        if m.choice is None:
+            continue
+        ch = m.choice
+        context = text
+        if ch.context is not None and ch.context.regex:
+            pattern = re.compile(expand_macros(ch.context.regex, registry.macros), re.MULTILINE)
+            parts = [h.group(0).strip() for h in pattern.finditer(text)]
+            if parts:
+                context = "\n…\n".join(dict.fromkeys(parts))
+        options = _choice_options(f, registry)
+        if ch.allow_none:
+            options.append(Option(NONE_OPTION_ID, "Żadna z powyższych / brak informacji"))
+        try:
+            scores = clients.decision.choose(context[:CHOICE_CONTEXT_CHARS], ch.question, options)
+        except DecisionUnavailable as exc:
+            log.warning("model decyzyjny niedostępny dla %s: %s", f.path, exc)
+            continue
+        best = max(scores, key=lambda k: scores[k])
+        if best == NONE_OPTION_ID or scores[best] < ch.min_confidence:
+            continue
+        raw: Any = int(best) if f.type == "int" else best
+        c = _candidate(f, raw, "choice", index)
+        out.append(Candidate(**{**c.__dict__, "confidence": scores[best]}))
+    return out
 
 
 def _best(cands: list[Candidate]) -> Candidate | None:
