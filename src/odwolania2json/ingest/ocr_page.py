@@ -1,0 +1,123 @@
+"""OCR jednej strony z obsługą pętli i orientacji (README 5.2). Własność: WP1.
+
+Klient OCR rozpoznaje jeden obraz. Tu decydujemy, co zrobić z wynikiem: pociąć stronę
+na połówki przy pętli modelu, spróbować obrotów przy złej jakości i ustawić flagi.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from PIL import Image
+
+from ..models import OCRClient, OCRResult
+from ..registry import OcrConfig
+from . import images
+from .quality import LOOP_REPETITION, repeated_tail, repetition_ratio, text_quality
+
+FLAG_LOOP = "OCR_PETLA"
+FLAG_HALVES = "OCR_POLOWKI"
+FLAG_LOW_CONFIDENCE = "OCR_NISKA_PEWNOSC"
+FLAG_ROTATION = "OCR_OBROT_{}"
+
+ROTATIONS = (180, 90, 270)  # 180° najczęściej: kartka włożona do skanera odwrotnie
+
+
+@dataclass(frozen=True)
+class PageOCR:
+    text: str
+    confidence: float | None
+    flags: frozenset[str]
+    quality: float
+    calls: int  # wywołania endpointu (bez trafień w cache) do śladu i kosztów
+
+
+@dataclass
+class _Attempt:
+    text: str
+    confidence: float | None
+    looped: bool
+    split: bool
+    calls: int
+
+
+def _is_loop(res: OCRResult) -> bool:
+    return (
+        res.finish_reason == "length"
+        or repeated_tail(res.text) is not None
+        or repetition_ratio(res.text) > LOOP_REPETITION
+    )
+
+
+def _trim(text: str) -> str:
+    cut = repeated_tail(text)
+    return text[:cut].rstrip() if cut is not None else text
+
+
+def _merge_halves(top: str, bottom: str, max_overlap_lines: int = 6) -> str:
+    """Skleja tekst połówek i usuwa wiersze zdublowane przez zakładkę."""
+    top_lines = top.rstrip().splitlines()
+    bottom_lines = bottom.lstrip().splitlines()
+    for n in range(min(max_overlap_lines, len(top_lines), len(bottom_lines)), 0, -1):
+        tail = [x.strip() for x in top_lines[-n:]]
+        head = [x.strip() for x in bottom_lines[:n]]
+        if tail == head:
+            bottom_lines = bottom_lines[n:]
+            break
+    return "\n".join(top_lines + bottom_lines)
+
+
+def _mean(values: list[float | None]) -> float | None:
+    known = [v for v in values if v is not None]
+    return sum(known) / len(known) if known else None
+
+
+def _recognize(img: Image.Image, client: OCRClient) -> tuple[OCRResult, int]:
+    res = client.recognize(images.to_png(img))
+    return res, 0 if res.cached else 1
+
+
+def _attempt(img: Image.Image, client: OCRClient, cfg: OcrConfig) -> _Attempt:
+    res, calls = _recognize(img, client)
+    if not _is_loop(res):
+        return _Attempt(res.text, res.confidence, False, False, calls)
+    if not cfg.split_on_loop:
+        return _Attempt(_trim(res.text), res.confidence, True, False, calls)
+    parts = []
+    for half in images.split_halves(img):
+        r, c = _recognize(half, client)
+        calls += c
+        parts.append(r)
+    looped = any(_is_loop(r) for r in parts)
+    text = _merge_halves(*(_trim(r.text) for r in parts))
+    return _Attempt(text, _mean([r.confidence for r in parts]), looped, True, calls)
+
+
+def ocr_image(img: Image.Image, client: OCRClient, cfg: OcrConfig) -> PageOCR:
+    """OCR strony. ``OCRUnavailable`` z klienta przechodzi dalej (decyduje ``ingest.load``)."""
+    words = cfg.quality.common_words
+    flags: set[str] = set()
+    first = _attempt(img, client, cfg)
+    calls = first.calls
+    best = (text_quality(first.text, words), 0, first)
+
+    if cfg.try_rotations and best[0] < cfg.min_quality:
+        for degrees in ROTATIONS:
+            attempt = _attempt(images.rotate(img, degrees), client, cfg)
+            calls += attempt.calls
+            quality = text_quality(attempt.text, words)
+            if quality > best[0]:
+                best = (quality, degrees, attempt)
+            if best[0] >= cfg.min_quality:
+                break
+
+    quality, degrees, chosen = best
+    if degrees:
+        flags.add(FLAG_ROTATION.format(degrees))
+    if chosen.looped:
+        flags.add(FLAG_LOOP)
+    if chosen.split:
+        flags.add(FLAG_HALVES)
+    if chosen.confidence is not None and chosen.confidence < cfg.low_confidence:
+        flags.add(FLAG_LOW_CONFIDENCE)
+    return PageOCR(chosen.text, chosen.confidence, frozenset(flags), quality, calls)

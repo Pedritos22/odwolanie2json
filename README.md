@@ -603,6 +603,7 @@ Interfejsy (każdy moduł testowalny osobno):
 ```python
 ingest.load(path: Path, input_root: Path, cfg: AppConfig,
             ocr: OCRClient | None = None) -> Document                      # NOWE (WP1): ocr; None = bez OCR
+ingest.unreadable_message(doc: Document) -> str | None                     # NOWE (WP1): komunikat statusu error dla pliku bez tekstu (5.2)
 llm.ocr_client.make_ocr_client(cfg: AppConfig) -> OCRClient | None         # NOWE (WP1): None, gdy ocr.enabled = false
 classify.classify(doc: Document, registry: Registry, cfg: AppConfig, decision: DecisionClient) -> Classification  # NOWE: decision (propozycja, decyduje WP2)
 extract.extract(doc: Document, doctype: DocType, cfg: AppConfig, clients: Clients) -> dict[str, list[Candidate]]  # NOWE: clients
