@@ -180,3 +180,48 @@ def test_choice_method_uses_dictionary_and_context(tmp_path):
     assert (chosen.method, chosen.value, chosen.confidence) == ("choice", 2, 1.0)
     assert cands["dokument.rodzaj_opis"][0].value == "Rodzaj B"  # derived ze słownika
     assert decision.contexts == ["Osoby: Jan Kowalski, Anna Nowak"]
+
+
+def test_none_wins_only_with_a_clear_margin(tmp_path):
+    from odwolania2json.classify import classify
+    from odwolania2json.models import Document, Page
+
+    app, reg = load(make_config(tmp_path, doctype=DOCTYPE))
+    doc = Document(
+        tmp_path,
+        tmp_path,
+        "",
+        "application/pdf",
+        [Page(0, "tekst", "text_layer", None)],
+        frozenset(),
+    )
+
+    class Scores:
+        name = "stałe"
+
+        def __init__(self, p_type, p_none):
+            self.p = {"zaswiadczenie": p_type, "__none__": p_none}
+
+        def choose(self, text, question, options):
+            return self.p
+
+    assert classify(doc, reg, app, Scores(0.41, 0.48)).type_id == "zaswiadczenie"  # remis
+    assert classify(doc, reg, app, Scores(0.05, 0.90)).type_id is None
+
+
+def test_long_string_prefers_fuller_value_and_rejects_single_words(tmp_path):
+    from odwolania2json.models import Candidate, Document
+    from odwolania2json.normalize import resolve
+    from odwolania2json.registry import load as load_real
+
+    from .conftest import CONFIG_DIR
+
+    _, reg = load_real(CONFIG_DIR)
+    dt = reg.types["przelew"]
+    path = "przelew_bankowy.tytul"
+    short = Candidate("opłata skarbowa w przetargu ZP.1", "x", "regex", None, True, ())
+    full = Candidate("opłata skarbowa w przetargu ZP.1 CEN123", "x", "llm", None, True, ())
+    doc = Document(tmp_path, tmp_path, "", "application/pdf", [], frozenset())
+    assert resolve({path: [short, full]}, dt, doc)[0].value == full.value
+    other = Candidate("zupełnie inny tytuł przelewu", "x", "llm", None, True, ())
+    assert resolve({path: [short, other]}, dt, doc)[0].value == short.value

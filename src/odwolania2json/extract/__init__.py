@@ -62,6 +62,9 @@ def _candidate(
     if f.options and value is not None and value not in f.options:
         valid = False
         notes.append(f"wartość spoza opcji: {value!r}")
+    if valid and f.compare == "long_string" and len(re.findall(r"[^\W_]+", str(value))) < 2:
+        valid = False  # „Kwota”, „_ ;”: regex trafił w etykietę albo śmieci OCR
+        notes.append("za krótka wartość dla długiego tekstu")
     if (
         valid
         and method != "derived"

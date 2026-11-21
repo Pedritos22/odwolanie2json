@@ -46,6 +46,8 @@ def resolve(
     for path in sorted(candidates, key=lambda p: (pattern_of(p), p)):
         cands = sorted(candidates[path], key=lambda c: METHOD_ORDER.get(c.method, 9))
         chosen = next((c for c in cands if c.valid and c.value is not None), None)
+        if chosen is not None and specs[pattern_of(path)].compare == "long_string":
+            chosen = _fullest(chosen, cands)
         picked[path] = (chosen, cands)
     for path, (chosen, cands) in picked.items():
         rule = specs[pattern_of(path)].null_unless
@@ -54,6 +56,25 @@ def resolve(
         rejected = tuple(c for c in cands if c is not chosen)
         results.append(FieldResult(path, chosen.value if chosen else None, chosen, rejected))
     return results
+
+
+def _fold(value: object) -> str:
+    return " ".join(str(value).split()).lower()
+
+
+def _fullest(chosen: Candidate, cands: list[Candidate]) -> Candidate:
+    """Przy długim tekście wygrywa pełniejsza wersja tej samej wartości (np. tytuł ucięty
+    przez regex na końcu linii a pełny z LLM). Inne wartości nie zmieniają wyboru."""
+    best = chosen
+    for c in cands:
+        usable = c.valid and c.value is not None
+        if (
+            usable
+            and _fold(best.value) in _fold(c.value)
+            and len(str(c.value)) > len(str(best.value))
+        ):
+            best = c
+    return best
 
 
 def _holds(rule, path: str, sizes: dict[str, int], picked) -> bool:
