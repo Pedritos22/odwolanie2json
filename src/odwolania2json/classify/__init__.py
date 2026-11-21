@@ -57,15 +57,12 @@ def classify(
         log.warning("model decyzyjny niedostępny (%s): słowa kluczowe", exc)
         fallback = KeywordDecisionClient()
         scores, method = fallback.choose(text, QUESTION, opts), fallback.name
-    best = max(scores, key=lambda k: scores[k])
-    confidence = scores[best]
-    if best == NONE_OPTION_ID or confidence < cfg.decision.min_confidence:
-        runner_up = max((k for k in scores if k != NONE_OPTION_ID), key=lambda k: scores[k])
+    best_type = max((k for k in scores if k != NONE_OPTION_ID), key=lambda k: scores[k])
+    p_none = scores.get(NONE_OPTION_ID, 0.0)
+    # „żaden” musi wyraźnie wygrać: na danych pozytywy mają przewagę „żadnego” najwyżej 0.16,
+    # a negatywy co najmniej 0.56 (eval/classify_eval.py, Basal)
+    if p_none - scores[best_type] > cfg.decision.none_margin:
         return Classification(
-            None,
-            scores.get(NONE_OPTION_ID, 0.0),
-            scores,
-            method,
-            f"najbliżej: {runner_up}, p={scores[runner_up]:.2f}",
+            None, p_none, scores, method, f"najbliżej: {best_type}, p={scores[best_type]:.2f}"
         )
-    return Classification(best, confidence, scores, method)
+    return Classification(best_type, scores[best_type], scores, method)

@@ -286,8 +286,11 @@ class DecisionConfig(_Strict):
         default="Dokument innego rodzaju niż wszystkie powyższe.",
         description="opis opcji „żaden z powyższych” w klasyfikacji",
     )
-    min_confidence: float = Field(
-        default=0.5, ge=0, le=1, description="niższa pewność typu → „nie udało się dopasować typu”"
+    none_margin: float = Field(
+        default=0.35,
+        ge=0,
+        le=1,
+        description="negatyw tylko wtedy, gdy p(żaden) przewyższa najlepszy typ o więcej niż margines",
     )
     max_text_chars: int = Field(default=4000, ge=200, description="tekst do klasyfikacji")
 

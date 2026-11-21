@@ -26,12 +26,12 @@
           "title": "None Description",
           "type": "string"
         },
-        "min_confidence": {
-          "default": 0.5,
-          "description": "niższa pewność typu → „nie udało się dopasować typu”",
+        "none_margin": {
+          "default": 0.35,
+          "description": "negatyw tylko wtedy, gdy p(żaden) przewyższa najlepszy typ o więcej niż margines",
           "maximum": 1,
           "minimum": 0,
-          "title": "Min Confidence",
+          "title": "None Margin",
           "type": "number"
         },
         "max_text_chars": {
@@ -633,7 +633,7 @@
         "backend": "keywords",
         "basal": {},
         "none_description": "Dokument innego rodzaju niż wszystkie powyższe.",
-        "min_confidence": 0.5,
+        "none_margin": 0.35,
         "max_text_chars": 4000
       }
     },

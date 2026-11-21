@@ -5,7 +5,7 @@ negative_output: empty_object   # negatyw i błąd przed klasyfikacją dostają 
 locale: pl
 
 decision:                       # model decyzyjny: klasyfikacja (WP2) i pola `choice`
-  backend: llm                  # keywords | llm | basal (Basal: WP2, do uzgodnienia)
+  backend: basal                # keywords | llm | basal; Basal: typ 225/226, czynnosc_powod_id 39/41 (Bielik 23/41)
   basal:                        # klient roboczy: llm/basal_client.py (do uzgodnienia z WP2)
     base_url: ${BASAL_BASE_URL}  # z .env; POST /v1/systemone
     api_key_env: BASAL_API_KEY
@@ -15,7 +15,7 @@ decision:                       # model decyzyjny: klasyfikacja (WP2) i pola `ch
   none_description: >
     Dokument innego rodzaju niż wszystkie powyższe, np. wyrok lub postanowienie KIO, ogłoszenie
     o zamówieniu (BZP, TED), SWZ, faktura, materiał szkoleniowy, pismo urzędowe w innej sprawie.
-  min_confidence: 0.5
+  none_margin: 0.35             # negatyw, gdy p(żaden) − p(najlepszy typ) > 0.35 (pozytywy ≤ 0.16, negatywy ≥ 0.56)
   max_text_chars: 4000
 
 llm:                            # generatywny LLM (ADR-1): Bielik na naszym endpoincie
