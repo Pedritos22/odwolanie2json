@@ -135,8 +135,8 @@ Liczby pochodzą ze zbioru treningowego.
 | Pole | Typ | `null` w treningu | Źródło | Uwagi |
 |---|---|---|---|---|
 | `OdwolanieKIO.data` | data ISO / null | 15/60 | normalizacja | z nagłówka „Gdańsk, dnia 3 września 2026 roku” → `2026-09-03`. `null`, gdy w nagłówku nie ma takiej linii |
-| `OdwolanieKIO.czynnosc_dzien` | data ISO / null | 0/60 | normalizacja | data czynności dla **pierwszego** zarzutu |
-| `OdwolanieKIO.czynnosc_powod_id` | int 1–12 | 0/60 | wyprowadzone | klasyfikacja **pierwszego** zarzutu, słownik w 3.5 |
+| `OdwolanieKIO.czynnosc_dzien` | data ISO / null | 0/60 | normalizacja | data czynności dla **pierwszego** zarzutu. W `dane/` pochodzi z tego samego zdania co `czynnosc_powod_id`. W partii 40–60 przed tym zdaniem bywa inne zdanie z datą (`przyklad_40`) |
+| `OdwolanieKIO.czynnosc_powod_id` | int 1–12 | 0/60 | wyprowadzone | klasyfikacja **pierwszego** zarzutu, słownik w 3.5. **Uwaga:** w `dane/` etykieta wynika ze zdania o zaskarżonej czynności („Zamawiający w dniu … unieważnił postępowanie”), a nie z nagłówka „Zarzut nr 1”. W partii 01–39 ten nagłówek zwykle opisuje coś innego (np. `przyklad_01`: zarzut o dokumentacji, id 9). Q10 |
 | `OdwolanieKIO.czynnosc_opis` | str | 0/60 | wyprowadzone | **zawsze** ze słownika według `czynnosc_powod_id` (1:1), nigdy z tekstu |
 | `OdwolanieKIO.miejscowosc` | str / null | 15/60 | dosłownie | z tej samej linii nagłówka co `data` |
 | `Odwolujacy[]` | lista | | | w treningu zawsze 1 element. Przy konsorcjum: **lider** |
@@ -168,7 +168,7 @@ Liczby pochodzą ze zbioru treningowego.
 | `mocodawca[].data.typ` | `osoba_prawna` / `osoba_fizyczna` | 0/66 | wyprowadzone | |
 | `mocodawca[].podpisujacy[].imie_nazwisko` | str | 0/95 | dosłownie | 1–2 osoby na mocodawcę |
 | `pelnomocnicy[].imie_nazwisko` | str | 0/98 | dosłownie | **w mianowniku** (wymóg schematu). 1–2 osoby |
-| `pelnomocnicy[].pesel` | str / null | 97/98 | dosłownie | w `dane/` **string**, w `oczekiwane-json/` **int**: Q4 |
+| `pelnomocnicy[].pesel` | str / null | 97/98 | dosłownie | w `dane/` **string**, w `oczekiwane-json/` **int**: Q4. Cyfry kontrolnej nie sprawdzamy: w `oczekiwane-json/` jest błędna |
 
 **Przelew** (`przelew.json`)
 
@@ -533,7 +533,7 @@ Spłaszczamy JSON do liści (`Zamawiajacy[1].nip`). Elementy list parujemy optym
 - **FN**: referencja ≠ `null` i (przewidziany `null` albo inna wartość).
 - Zła wartość liczy się jako FP i FN jednocześnie. Negatyw, dla którego zapisaliśmy JSON: wszystkie jego liście są FP. Dokument z referencją, dla którego nie zapisaliśmy JSON-a: wszystkie liście referencji są FN.
 - Plik JSON, który się nie parsuje albo ma inny zestaw kluczy niż schemat, liczymy jak brak JSON-a (same FN). To nasz odpowiednik wymogu „ściśle zgodny z formatem”. Osobny test WP7 sprawdza strukturę każdego zapisanego pliku.
-- Wynik główny: **micro-F1** po wszystkich liściach. Dodatkowo, aż do pełnego wyjaśnienia Q2: F1 z `null == null` liczonym jako TP oraz F1 łagodne (scalone białe znaki, bez rozróżniania wielkości liter).
+- Wynik główny: **micro-F1** po wszystkich liściach. Dodatkowo, aż do pełnego wyjaśnienia Q2: F1 z `null == null` liczonym jako TP oraz F1 łagodne (scalone białe znaki, bez rozróżniania wielkości liter). Do tego F1 „UZP-like”: pola „długi string” z Q2 porównywane po podobieństwie tekstu (próg 0.9, w raporcie też 0.8 i 0.95), a pozostałe ściśle.
 
 Raportujemy:
 - F1 ogółem i per typ dokumentu, F1 per pole (najsłabsze na górze),
@@ -613,7 +613,7 @@ Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP
 | # | Pytanie | Dlaczego ważne | Odpowiedź / założenie robocze |
 |---|---|---|---|
 | Q1 | Co zwracać dla negatywu? | parser organizatora | **Odpowiedź (2026-11-21):** na etapie typu komunikat „nie udało się dopasować typu”, **JSON-a nie zwracamy**. To sprzeczne z README organizatora („pusty plik .json”), więc zostaje przełącznik `negative_output` (domyślnie `none`). Warto potwierdzić na piśmie |
-| Q2 | Jak liczone jest F1: per pole czy per dokument? Jak porównują wartości, `null == null` i kolejność list? | strategia `null` i normalizacji | **Częściowo (2026-11-21):** FAQ odsyła do ogólnej definicji F1 (FlowHunt), a JSON ma być „ściśle zgodny z formatem”. Sposób porównywania pól, list i `null` nie jest opisany, więc zostaje surowa metryka z 8.3 |
+| Q2 | Jak liczone jest F1: per pole czy per dokument? Jak porównują wartości, `null == null` i kolejność list? | strategia `null` i normalizacji | **Częściowo (2026-11-21):** FAQ odsyła do ogólnej definicji F1 (FlowHunt), a JSON ma być „ściśle zgodny z formatem”. Sposób porównywania pól, list i `null` nie jest opisany, więc zostaje surowa metryka z 8.3. **Discord UZP (13:26):** listy są dopasowywane po treści. Osobną kategorią są pola „długi string”: nazwa kancelarii pełnomocnika, tytuł przelewu, nazwy Odwołującego i Zamawiającego oraz tytuł zamówienia (prawdopodobnie porównywane z tolerancją, 8.3) |
 | Q3 | Co oznacza `czynnosc_powod_id = 12`? | brak w danych, schemat mówi 1–12 | **Odpowiedź (2026-11-21):** 12 = „Projektowane postanowienia umowy” (`oczekiwane-json/czynnosc_powod_id_dict.md`). W treningu nie występuje, ale jest pełnoprawną opcją |
 | Q4 | `pesel`: string (jak w `dane/`) czy int (jak w `oczekiwane-json/`)? | JSON ma być „ściśle zgodny z formatem”, a dwa wzorce formatu różnią się typem | string (tak generuje go generator danych, a test jest z tego samego źródła) |
 | Q5 | Czy na teście nazwy plików są losowe? Czy mogą nie mieć rozszerzenia? Czy struktura to zawsze `input/<sprawa>/<plik>`? | sekcja 4.1 | losowe, możliwy brak rozszerzenia, dowolna głębokość |
@@ -621,6 +621,7 @@ Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP
 | Q7 | Czy model może działać lokalnie u organizatora? | ADR-3 | **Odpowiedź (2026-11-21):** nie. Nic nie instalujemy lokalnie, wszystko przez API. Laptop ma internet, **endpoint musi być publicznie dostępny**, limitu czasu nie ma |
 | Q8 | Czy jeden PDF może zawierać kilka dokumentów (np. odwołanie z doklejonym pełnomocnictwem)? | wynik to jeden JSON na plik | nie, jeden typ na plik |
 | Q9 | Jakie są dane testowe: prawdziwe czy syntetyczne, skany, rodzaje negatywów? | WP10, ADR-2 | **Częściowo (2026-11-21):** syntetyczne, wygenerowane na podstawie prawdziwych spraw, **bez skanów bez warstwy tekstowej**. Nieznane: rodzaje negatywów |
+| Q10 | Czy „pierwszy zarzut” w opisie `czynnosc_powod_id` to zaskarżona czynność (zdanie „Zamawiający w dniu …”), czy treść nagłówka „Zarzut nr 1”? | w `dane/` etykieta zgadza się z czynnością, a nie z nagłówkiem (3.4) | robocze: zaskarżona czynność, jak w `dane/` |
 
 **Dla ludzi z zespołu:** FAQ mówi, że wgląd w dane testowe jest możliwy na stoisku UZP. Zostały do wyjaśnienia Q3, Q4, Q5, Q8 i rodzaje negatywów z Q9. Q1 warto potwierdzić na piśmie, bo stoi w sprzeczności z README organizatora.
 
