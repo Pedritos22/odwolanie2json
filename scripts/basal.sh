@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Basal (model decyzyjny, WP2) przez POST $MODELS_BASE_URL/basal/v1/systemone.
+# Basal (model decyzyjny, WP2) przez POST $BASAL_BASE_URL/v1/systemone
+# (bez BASAL_BASE_URL: $MODELS_BASE_URL/basal/v1/systemone).
 # Zwraca dla każdego pytania wybraną opcję i skalibrowane prawdopodobieństwa.
 #
 #   ./scripts/basal.sh                            # przykład: rodzaj dokumentu (choice) i pełnomocnik (noul)
@@ -10,7 +11,7 @@
 #
 # Typy pytań: choice (criteria: {klucz: opis}), noul (tak/nie), score, multi, act, tool.
 # W trybie Ollama na serwerze: najwyżej 20 opcji na pytanie.
-# Ustawienia z .env: MODELS_BASE_URL, BASAL_API_KEY (opcjonalny), TIMEOUT_S.
+# Ustawienia z .env: BASAL_BASE_URL albo MODELS_BASE_URL, BASAL_API_KEY (opcjonalny), TIMEOUT_S.
 set -euo pipefail
 source "$(dirname "$0")/_models_env.sh"
 
@@ -30,7 +31,7 @@ while getopts "f:q:rh" opt; do
     f) TEXT="$(cat "$OPTARG")" ;;
     q) QUESTIONS="$(cat "$OPTARG")" ;;
     r) RAW=1 ;;
-    *) sed -n '2,13p' "$0"; exit 0 ;;
+    *) sed -n '2,14p' "$0"; exit 0 ;;
   esac
 done
 shift $((OPTIND - 1))
@@ -48,7 +49,7 @@ import json, sys
 text, questions = sys.argv[1:3]
 print(json.dumps({"state": text, "questions": json.loads(questions), "lang": "pl"}, ensure_ascii=False))
 PY
-  post_json "$MODELS_BASE_URL/basal/v1/systemone" "$out" ${auth[@]+"${auth[@]}"}
+  post_json "$BASAL_URL/v1/systemone" "$out" ${auth[@]+"${auth[@]}"}
 )
 
 if [[ "$code" != "200" ]]; then
