@@ -183,7 +183,7 @@ Liczby pochodzą ze zbioru treningowego.
 
 ### 3.5 Słownik `czynnosc_powod_id`
 
-Wartości zaobserwowane w treningu (`czynnosc_opis` ma być identyczny co do znaku):
+Źródło: `oczekiwane-json/czynnosc_powod_id_dict.md` (organizator, 2026-11-21). `czynnosc_opis` ma być identyczny co do znaku. Kolumna „spraw” to liczba wystąpień w treningu.
 
 | id | `czynnosc_opis` | spraw |
 |---|---|---|
@@ -192,13 +192,15 @@ Wartości zaobserwowane w treningu (`czynnosc_opis` ma być identyczny co do zna
 | 3 | Decyzja o wykluczeniu wykonawcy | 5 |
 | 4 | Publikacja specyfikacji warunków zamówienia (SWZ) | 6 |
 | 5 | Modyfikacja treści SWZ | 4 |
-| 6 | Odpowiedzi i wyjaśnienia do SWZ | 5 |
+| 6 | Odpowiedzi/wyjaśnienia do SWZ | 5 |
 | 7 | Zaniechanie odrzucenia oferty | 5 |
 | 8 | Zaniechanie wykluczenia wykonawcy | 7 |
 | 9 | Decyzja o unieważnieniu postępowania | 9 |
 | 10 | Zaniechanie unieważnienia postępowania | 4 |
 | 11 | Opis przedmiotu zamówienia (OPZ) | 5 |
-| 12 | **nieznane**: schemat mówi „1–12”, w danych nie występuje (Q3) | 0 |
+| 12 | Projektowane postanowienia umowy | 0 |
+
+Dla id 6 poprawny jest zapis z „/” (UZP, Discord 2026-11-21 13:43). W `dane/` sprawy `23`, `25`, `44` i `55` mają jeszcze błędne „Odpowiedzi i wyjaśnienia do SWZ” (organizator poprawił na razie tylko `19`, commit `e8b7a67`). Do czasu poprawki ewaluacja koryguje je w `eval/reference_fixes.yaml`.
 
 ## 4. Format wyjścia
 
@@ -612,7 +614,7 @@ Kolejność startu: **WP0 → (WP1, WP6, WP7 równolegle) → (WP2, WP3) → (WP
 |---|---|---|---|
 | Q1 | Co zwracać dla negatywu? | parser organizatora | **Odpowiedź (2026-11-21):** na etapie typu komunikat „nie udało się dopasować typu”, **JSON-a nie zwracamy**. To sprzeczne z README organizatora („pusty plik .json”), więc zostaje przełącznik `negative_output` (domyślnie `none`). Warto potwierdzić na piśmie |
 | Q2 | Jak liczone jest F1: per pole czy per dokument? Jak porównują wartości, `null == null` i kolejność list? | strategia `null` i normalizacji | **Częściowo (2026-11-21):** FAQ odsyła do ogólnej definicji F1 (FlowHunt), a JSON ma być „ściśle zgodny z formatem”. Sposób porównywania pól, list i `null` nie jest opisany, więc zostaje surowa metryka z 8.3 |
-| Q3 | Co oznacza `czynnosc_powod_id = 12`? | brak w danych, schemat mówi 1–12 | nigdy nie zwracamy 12, dopóki nie znamy znaczenia |
+| Q3 | Co oznacza `czynnosc_powod_id = 12`? | brak w danych, schemat mówi 1–12 | **Odpowiedź (2026-11-21):** 12 = „Projektowane postanowienia umowy” (`oczekiwane-json/czynnosc_powod_id_dict.md`). W treningu nie występuje, ale jest pełnoprawną opcją |
 | Q4 | `pesel`: string (jak w `dane/`) czy int (jak w `oczekiwane-json/`)? | JSON ma być „ściśle zgodny z formatem”, a dwa wzorce formatu różnią się typem | string (tak generuje go generator danych, a test jest z tego samego źródła) |
 | Q5 | Czy na teście nazwy plików są losowe? Czy mogą nie mieć rozszerzenia? Czy struktura to zawsze `input/<sprawa>/<plik>`? | sekcja 4.1 | losowe, możliwy brak rozszerzenia, dowolna głębokość |
 | Q6 | Jak przekazać klucz API, nie publikując go w publicznym repo? | wymóg „rozwiązanie zawiera klucz” kontra bezpieczeństwo | klucz do naszego endpointu (WP11) z limitem kosztów, przekazany poza repo i unieważniony po ocenie |
