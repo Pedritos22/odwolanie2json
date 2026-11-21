@@ -86,9 +86,7 @@ class DecisionUnavailable(Exception):
 class DecisionClient(Protocol):
     name: str  # do śladu i run.json, np. "basal-4.5B@<wersja>"
 
-    def choose(
-        self, text: str, question: str, options: Sequence[Option]
-    ) -> dict[str, float]:
+    def choose(self, text: str, question: str, options: Sequence[Option]) -> dict[str, float]:
         """Wybiera jedną z opcji.
 
         ``text``: fragment dokumentu przygotowany przez wywołującego, bez nazwy

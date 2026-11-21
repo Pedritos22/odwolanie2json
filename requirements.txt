@@ -1,0 +1,6 @@
+# Zależności uruchomieniowe (Python 3.13+). Wyłącznie open source.
+pydantic>=2.10,<3     # MIT: walidacja configu
+PyYAML>=6.0.2,<7      # MIT: pliki config/*.yaml
+
+# Sam pakiet (układ src/): dzięki temu działa `python -m odwolania2json` z katalogu repo.
+-e .
