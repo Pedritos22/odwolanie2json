@@ -64,6 +64,7 @@ F1 liczone tak jak u organizatora (każde pole JSON-a osobno, ścisła zgodnoś�
 | Skany symulowane | sprawy z holdoutu po wydruku i OCR | 0.965 |
 | Negatywy | 79 dokumentów spoza trzech typów | 79/79 rozpoznane jako „żaden” |
 | **Ślepy test** | **179 prawdziwych plików z e-Zamówień, nigdy nieużytych do strojenia** | **0.861**¹ |
+| OCR przez API (LightOnOCR na GPU) | skany czytane modelem LightOnOCR zamiast Tesseracta | 0.947² |
 
 Na danych treningowych wynik jest prawie idealny, bo na nich stroiliśmy reguły. Najuczciwszą prognozą dla
 ukrytego zbioru jest ślepy test: prawdziwe odwołania, pełnomocnictwa i przelewy pobrane przez nas z platformy
@@ -72,7 +73,7 @@ nietypowe układy dwukolumnowe i wybór pełnomocnika, gdy odwołującego reprez
 
 ¹ Pomiar sprzed ostatniej tury poprawek na prawdziwych odwołaniach; wersji końcowej na tym zbiorze nie mierzyliśmy.
 
-**OCR przez API.** Chcieliśmy, żeby skany czytał model LightOnOCR (open source, LightOn) na naszym serwerze GPU,
+² **OCR przez API.** Chcieliśmy, żeby skany czytał model LightOnOCR (open source, LightOn) na naszym serwerze GPU,
 przez API. W naszych testach dawał F1 **0.947**. Serwer GPU miał jednak problemy techniczne (odpowiedź od 38 do
 282 s na stronę), więc w ocenianej wersji skany czyta lokalny Tesseract. Klient OCR przez API jest w kodzie
 i włącza się ustawieniem `ocr.backend: endpoint` w `config/app.yaml`.
