@@ -79,6 +79,26 @@ fields:
       Data czynności (albo zaniechania) zamawiającego, której dotyczy pierwszy zarzut odwołania:
       zwykle w zdaniu 'Zamawiający w dniu …' albo przy opisie zaskarżonej czynności. Null, gdy
       w tekście nie ma takiej daty. Nie data pisma ani data ogłoszenia, jeśli nie o nie chodzi.
+    # data czynności nigdy nie jest datą pisma (0/70 referencji), a LLM podawał datę pisma
+    # w 4/4 błędach na prawdziwych odwołaniach (skan UZP 0001, sprawy web); wtedy wygrywa
+    # pierwsze zdanie o czynności z inną datą, w kolejności wzorców poniżej
+    differs_from: OdwolanieKIO.data
+    methods:
+      - llm
+      # „Informacja o zaskarżonej czynności została opublikowana w dniu …” (skany UZP)
+      - regex: {pattern: '(?i:zaskarżon\w*\s+czynnoś\w*)[^.;]{0,100}?(?:w\s+dniu|z\s+dnia|dnia)\s+(?P<v>{{DATA}})', occurrence: all}
+      - regex: {pattern: 'Zamawiając\w*\s+(?:w\s+dniu|dnia)\s+(?P<v>{{DATA}})', occurrence: all}
+      # „o której Zamawiający poinformował w dniu …”, „opublikowanej … w dniu …”
+      - regex: {pattern: '(?:poinformował|opublikował|udostępnił|zamieścił|przekazał|zawiadomił)\w*[^.;]{0,100}?(?:w\s+dniu|z\s+dnia|dnia)\s+(?P<v>{{DATA}})', occurrence: all}
+      - regex: {pattern: '(?:opublikowan|udostępnion|zamieszczon|ogłoszon)\w*[^.;\d]{0,120}?(?:(?:w\s+dniu|z\s+dnia|dnia)\s+)?(?P<v>{{DATA}})', occurrence: all}
+      - regex: {pattern: '(?i:data\s+publikacji)\W{0,3}(?P<v>{{DATA}})', occurrence: all}
+      # odwołanie od treści ogłoszenia/SWZ: „Ogłoszenie o zamówieniu: 2026/BZP … z dnia …”
+      - regex: {pattern: '(?i:ogłoszeni\w*\s+o\s+zamówieniu)[^.;]{0,160}?(?:z\s+dnia|w\s+dniu|dnia|\bz)\s+(?P<v>{{DATA}})', occurrence: all}
+      - regex: {pattern: 'powzi\w+\s+(?:wiadomoś\w+|informacj\w+)[^.;]{0,160}?(?:w\s+dniu|dnia)\s+(?P<v>{{DATA}})', occurrence: all}
+      # dalsze strony (prawdziwe odwołania mają termin i zaskarżoną czynność także na str. 4–6), tylko
+      # zdania wprost o zaskarżonej czynności
+      - regex: {all_pages: true, pattern: '(?i:zaskarżon\w*\s+czynnoś\w*)[^.;]{0,100}?(?:w\s+dniu|z\s+dnia|dnia)\s+(?P<v>{{DATA}})', occurrence: all}
+      - regex: {all_pages: true, pattern: 'Zamawiając\w*\s+(?:w\s+dniu|dnia)\s+(?P<v>{{DATA}})', occurrence: all}
   - path: OdwolanieKIO.czynnosc_powod_id
     type: int
     nullable: false

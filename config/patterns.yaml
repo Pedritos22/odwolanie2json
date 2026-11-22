@@ -6,7 +6,7 @@ macros:
   # nazwa miejscowości: jedno lub dwa słowa z wielkiej litery (np. „Gdańsk”, „Nowy Sącz”, „Bielsko-Biała”)
   MIEJSCOWOSC: '[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+(?:[ -][A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+)?'
   # data słowna albo cyfrowa: „3 września 2026”, „03.09.2026”, „2026-09-03”
-  DATA: '(?:\d{1,2}\s+[a-ząćęłńóśźż]+\s+\d{4}|\d{1,2}[./-]\d{1,2}[./-]\d{4}|\d{4}-\d{2}-\d{2})'
+  DATA: '(?:\d{1,2}\s+[a-ząćęłńóśźż]+\s+\d{4}|\d{1,2}\s?[./-]\s?\d{1,2}\s?[./-]\s?\d{4}|\d{4}-\d{2}-\d{2})'
   # odstęp między etykietą numeru a wartością w tej samej linii: „KRS: ”, „NIP ”, „nr KRS ”
   PO_ETYKIECIE: '[^\d\n]{0,25}'
   # numery z separatorami albo bez: „9999284065”, „999-295-65-50”, „646 289 76 25”
