@@ -36,9 +36,9 @@ segments:
   # wstawionym przez OCR i z dopiskiem w nawiasie przez dwie linie) do następnej etykiety strony albo
   # początku treści. Kolejność bloków bywa różna (przyklad_04), więc każdy kończy się na etykiecie drugiego.
   odwolujacy:
-    start: '^[ \t„"*•-]*Odwołując(?:y|a|e|ych)\b[^\n:]{0,120}(?:\n[^\n:]{0,80})?:'
+    start: '^[ \t„"*•-]*(?:Odwołując(?:y|a|e|ych)\b[^\n:]{0,120}(?:\n[^\n:]{0,80})?:|ODWOŁUJĄC(?:Y|A|E|YCH)[ \t]*:?[ \t]*$)'
     end:
-      - '^[ \t„"*•-]*Zamawiając(?:y|a|e|ych)\b[^\n:]{0,120}(?:\n[^\n:]{0,80})?:'
+      - '^[ \t„"*•-]*(?:Zamawiając(?:y|a|e|ych)\b[^\n:]{0,120}(?:\n[^\n:]{0,80})?:|ZAMAWIAJĄC(?:Y|A|E|YCH)[ \t]*:?[ \t]*$)'
       # reprezentacja i adres kancelarii: ich KRS/NIP nie należą do Odwołującego
       - '^[ \t]*(?:reprezentowan\w*[ \t]+przez|adres[ \t]+do[ \t]+korespondencji|pełnomocni\w*[ \t]*:)'
       - '^[ \t]*(?:ODWOŁANIE|Odwołanie[ \t]+(?:od|wobec|na)\b|[Dd]otyczy\b|Wpis\b|Wykonawca[ \t]+wybrany|Wybrany[ \t]+wykonawca|Przystępując|Uczestnik|N(?:ume)?r[ \t.]+referencyjny|Ogłoszenie[ \t]+o[ \t]+zamówieniu|Działając\b)'
@@ -47,9 +47,9 @@ segments:
     start: '\bDziałając\w*\b'
     end: '[.;:](?:\s|$)'
   zamawiajacy:
-    start: '^[ \t„"*•-]*Zamawiając(?:y|a|e|ych)\b[^\n:]{0,120}(?:\n[^\n:]{0,80})?:'
+    start: '^[ \t„"*•-]*(?:Zamawiając(?:y|a|e|ych)\b[^\n:]{0,120}(?:\n[^\n:]{0,80})?:|ZAMAWIAJĄC(?:Y|A|E|YCH)[ \t]*:?[ \t]*$)'
     end:
-      - '^[ \t„"*•-]*Odwołując(?:y|a|e|ych)\b[^\n:]{0,120}(?:\n[^\n:]{0,80})?:'
+      - '^[ \t„"*•-]*(?:Odwołując(?:y|a|e|ych)\b[^\n:]{0,120}(?:\n[^\n:]{0,80})?:|ODWOŁUJĄC(?:Y|A|E|YCH)[ \t]*:?[ \t]*$)'
       - '^[ \t]*(?:ODWOŁANIE|Odwołanie[ \t]+(?:od|wobec|na)\b|[Dd]otyczy\b|Wpis\b|Wykonawca[ \t]+wybrany|Wybrany[ \t]+wykonawca|Przystępując|Uczestnik|N(?:ume)?r[ \t.]+referencyjny|Ogłoszenie[ \t]+o[ \t]+zamówieniu|Działając\b)'
     split: '^[ \t]*\d+[).][ \t]*Zamawiając'   # kilku zamawiających: „1) Zamawiający – Lider”, „2) …”
 
