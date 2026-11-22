@@ -319,7 +319,7 @@ Skan wchodzi do F1 tak samo jak PDF z tekstem (Q9). OCR działa lokalnie na CPU,
 **Która strona idzie do OCR.** Decyzja zapada per strona, więc dokument może mieszać strony z tekstem i skany. Strona jest skanem, gdy obrazy pokrywają co najmniej `ocr.scan_image_coverage` jej powierzchni i spełniony jest jeden z warunków:
 - warstwa tekstowa ma mniej niż `ocr.min_chars_per_page` znaków,
 - jakość tekstu jest poniżej `ocr.min_quality`,
-- `ocr.scanned_page_policy: reocr`, czyli warstwę tekstową ze skanera zastępujemy naszym OCR (domyślnie).
+- `ocr.scanned_page_policy: reocr`, czyli warstwę tekstową ze skanera zastępujemy naszym OCR. Domyślnie `keep_text_layer`: prawdziwe odwołania z e-Zamówień (Budimex, Covertech) mają papier firmowy jako obraz na całą stronę i dobrą warstwę tekstu (jakość 0.90–0.98), a `reocr` zamieniał ją na gorszy tekst z Tesseracta („Obudimex”, „covertech()covertech.pl”). Skany od UZP i skany symulowane nie mają warstwy tekstu, więc zmiana ich nie dotyczy.
 
 Skanem jest też strona bez żadnego znaku, ale z jakimkolwiek obrazem. Warunek pokrycia obrazem chroni F1 na plikach z tekstem: strona z samym podpisem albo pieczątką nie idzie do OCR. Strażnik regresji: **na `dane/` do OCR trafia 0 stron**. Pliki PNG, JPG i TIFF (każda klatka) idą do OCR w całości.
 

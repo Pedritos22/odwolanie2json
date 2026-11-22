@@ -49,7 +49,7 @@ ocr:                            # OCR stron-skanów (README 5.2, ADR-2)
   min_chars_per_page: 100
   min_quality: 0.3              # tekst z dane/ ma ≥ 0.52, śmieci ok. 0.06
   scan_image_coverage: 0.6      # skany w dane/ i szablonie: 0.7-1.0, strony z tekstem: 0
-  scanned_page_policy: reocr
+  scanned_page_policy: keep_text_layer   # reocr psuł pisma z graficznym papierem firmowym (README 5.2)
   try_rotations: true
   rotation_confidence: 0.5      # odwrócona strona: pewność 0.24–0.34, po obrocie 0.37–0.91 (scan-sim)
   split_on_loop: true
