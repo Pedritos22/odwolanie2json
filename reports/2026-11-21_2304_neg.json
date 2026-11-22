@@ -1,0 +1,18 @@
+{
+  "split": "neg",
+  "oracle": false,
+  "files": 79,
+  "classification": [
+    79,
+    79
+  ],
+  "wrong_labels": 0,
+  "wrong_labels_unflagged": 0,
+  "uncertain_correct": 0,
+  "f1_strict": 1.0,
+  "f1_uzp": 1.0,
+  "per_type": {
+    "negatyw": 1.0
+  },
+  "per_field": {}
+}
