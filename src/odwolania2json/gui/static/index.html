@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Odwołania2JSON</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button id="open-settings" class="icon gear" aria-label="Ustawienia" title="Ustawienia">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+  </header>
+
+  <main class="page">
+    <section id="drop" class="drop" aria-label="Przeciągnij PDF albo folder albo kliknij, żeby wybrać">
+      <svg class="drop-icon" viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 15V4"/>
+        <path d="m7.5 8.5 4.5-4.5 4.5 4.5"/>
+        <path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
+      </svg>
+      <p class="pick">
+        <label class="link">PDF<input id="pick-file" type="file" accept=".pdf,application/pdf" hidden></label>
+        <span class="muted">or</span>
+        <label class="link">Directory<input id="pick-folder" type="file" webkitdirectory directory multiple hidden></label>
+      </p>
+      <p id="upload-msg" class="muted small" aria-live="polite"></p>
+    </section>
+
+    <div id="batches" class="batches"></div>
+    <div id="cards" class="cards"></div>
+  </main>
+
+  <dialog id="settings" class="settings" aria-labelledby="settings-title">
+    <form id="settings-form">
+      <header class="dialog-head">
+        <h2 id="settings-title">Wykrywane dokumenty</h2>
+        <button type="button" class="icon" data-close aria-label="Zamknij">✕</button>
+      </header>
+      <div class="dialog-body">
+        <div id="s-types"></div>
+        <fieldset class="type">
+          <legend class="type-head"><span class="type-name">Żaden z powyższych</span></legend>
+          <textarea id="s-none" rows="2" aria-label="Prompt: żaden z powyższych"></textarea>
+          <div class="type-actions">
+            <button type="button" class="link" id="s-none-default">przywróć domyślny</button>
+            <button type="button" class="link" id="s-none-clear">wyczyść</button>
+          </div>
+        </fieldset>
+        <p id="s-error" class="error" aria-live="assertive"></p>
+      </div>
+      <footer class="dialog-foot">
+        <button type="button" class="link danger" id="s-reset">przywróć wszystko</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-close>Anuluj</button>
+        <button type="submit" class="btn primary">Zapisz</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <template id="type-tpl">
+    <fieldset class="type">
+      <legend class="type-head">
+        <input type="checkbox" data-k="enabled" aria-label="Wykrywaj">
+        <input type="text" data-k="name" class="type-label" aria-label="Nazwa w GUI">
+      </legend>
+      <textarea rows="4" data-k="prompt" aria-label="Prompt"></textarea>
+      <div class="type-actions">
+        <button type="button" class="link" data-k="default">przywróć domyślny</button>
+        <button type="button" class="link" data-k="clear">wyczyść</button>
+      </div>
+    </fieldset>
+  </template>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

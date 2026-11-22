@@ -898,6 +898,16 @@ python -m odwolania2json --input input --output output [--trace traces] [--confi
 ./start_bez_niepewnosci.sh                             # to samo bez oznaczania niepewności typu (Windows: start_bez_niepewnosci.bat)
 python -m odwolania2json ... --uncertain-output empty_object   # niepewny typ → {} zamiast JSON-a z flagą
 
+# GUI (WP9, opcjonalne): PDF albo folder; przy każdym pliku typ i pewność modelu decyzyjnego
+# (rozwinięcie: pewność dla wszystkich typów) i JSON; niepewny typ i błędy na górze listy;
+# folder → ZIP z JSON-ami w strukturze katalogów
+gui.bat                                                # albo: python -m odwolania2json.gui [--port 8765]
+python -m odwolania2json.gui --no-llm                  # typ z Basala, pola bez Bielika (lżej dla API)
+python -m odwolania2json.gui --no-api                  # bez modeli: typ ze słów kluczowych
+# Ustawienia (zębatka): które typy wykrywać i prompt każdego typu dla modelu decyzyjnego. Zapis tylko
+# w .cache/gui/settings.json (nakładany w pamięci), config/ zostaje bez zmian. Krótkie nazwy typów
+# w GUI: src/odwolania2json/gui/names.json (model dostaje label z configu)
+
 # OCR (ADR-2): lokalny Tesseract; pierwsze uruchomienie pobiera .cache/tessdata/pol.traineddata (19 MB)
 python scripts/ocr_smoke.py "data/hacknation-2026/szablon-aplikacja/input/case1/przyklad odwolanie.pdf" --pages 1,2
 
