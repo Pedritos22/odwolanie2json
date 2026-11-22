@@ -280,6 +280,45 @@ def norm_ted(value: Any) -> str | None:
     return f"{m[1]}-{m[2]}" if m else None
 
 
+# słowa w adresach e-mail, które OCR przekręca („kancglaria”, „exammę”)
+EMAIL_WORDS = ("kancelaria", "kancelarii", "adwokaci", "adwokacka", "prawna", "prawni", "legal",
+               "biuro", "sekretariat", "kontakt", "office", "example", "poczta")  # fmt: skip
+_ASCII = str.maketrans("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ", "acelnoszzACELNOSZZ")
+
+
+def _distance(a: str, b: str) -> int:
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
+
+
+def repair_email(email: str, names: list[str], text_words: set[str]) -> str:
+    """Poprawia fragmenty e-maila po OCR do nazwiska z dokumentu albo typowego słowa.
+
+    Fragment (litery między „.”, „@”, „-”, „_”) zmienia się tylko o 1–2 litery, gdy nie występuje
+    w tekście jako osobne słowo, a przy 2 literach musi się zgadzać początek albo koniec.
+    """
+    vocab = {w.lower().translate(_ASCII) for n in names for w in n.split() if len(w) >= 4}
+    vocab |= set(EMAIL_WORDS)
+
+    def fix(m: re.Match[str]) -> str:
+        tok = m.group(0)
+        low = tok.lower()
+        if len(low) < 4 or low in vocab or low in text_words:
+            return tok
+        best = min(vocab, key=lambda w: _distance(low, w))
+        d = _distance(low, best)
+        if d == 1 or (d == 2 and len(best) >= 5 and (low[:2] == best[:2] or low[-2:] == best[-2:])):
+            return best
+        return tok
+
+    return re.sub(r"[^\W\d_]+", fix, email)
+
+
 def norm_int(value: Any) -> int | None:
     if isinstance(value, bool):
         return int(value)

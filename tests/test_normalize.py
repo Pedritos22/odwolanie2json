@@ -157,3 +157,19 @@ def test_nearest_label_decides_the_identifier_type():
     assert not labelled(index, "krs", "9992844065")  # najbliżej przed NIP-em stoi „NIP”
     assert not labelled(index, "nip", "0000777777")  # „NIP: brak, KRS: …”
     assert labelled(TextIndex("NIP: 526 - 10 - 40 - 828"), "nip", "5261040828")
+
+
+def test_email_repair_uses_names_and_common_words_only_for_changed_tokens():
+    from odwolania2json.normalize.values import repair_email
+
+    words = {"biuro"}
+    assert (
+        repair_email("a.mbak@mbak-kancelaria.example", ["Aleksandra Rybak"], words)
+        == "a.rybak@rybak-kancelaria.example"
+    )
+    assert (
+        repair_email("m.wierzbigki@wierzbicki-kancglaria.example", ["Mateusz Wierzbicki"], words)
+        == "m.wierzbicki@wierzbicki-kancelaria.example"
+    )
+    # słowo, które stoi w treści dokumentu, nie jest błędem OCR
+    assert repair_email("jan.nowak@nowak.pl", ["Jan Nowacki"], {"nowak"}) == "jan.nowak@nowak.pl"
