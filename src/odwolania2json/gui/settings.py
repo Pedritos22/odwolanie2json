@@ -28,6 +28,7 @@ from typing import Any
 from ..classify import QUESTION
 from ..models import NONE_OPTION_ID
 from ..registry import AppConfig, DocType, Registry
+from .doctypes import FIELD_TYPES, is_gui_made
 
 log = logging.getLogger(__name__)
 
@@ -112,9 +113,11 @@ class GuiSettings:
                     "default_prompt": defaults["types"][tid]["prompt"],
                     "source": dt.source.name,
                     "fields": len(dt.fields),
+                    "custom": is_gui_made(dt.source),  # utworzony w GUI: można usunąć
                 }
                 for tid, dt in self.base_registry.types.items()
             ],
+            "field_types": [{"id": k, "label": v} for k, v in FIELD_TYPES.items()],
             "saved": self.path.is_file(),
         }
 

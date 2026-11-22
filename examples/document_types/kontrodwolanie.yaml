@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=../../config/schema/document_type.schema.json
+# PRZYKŁAD typu dokumentu dodanego samą konfiguracją (README 6): „kontrodwołanie”, czyli odpowiedź
+# Zamawiającego na odwołanie (także „stanowisko Zamawiającego w sprawie odwołania”).
+# Nie leży w config/, więc nie wpływa na zgłoszenie. Włączenie: skopiuj do config/document_types/.
+# Pola bez metod wyciąga LLM według opisu; sygnatura ma dodatkowo regex.
+
+id: kontrodwolanie
+version: 1
+label: "Odpowiedź Zamawiającego na odwołanie"
+
+classification:
+  description: >
+    Pismo Zamawiającego do Krajowej Izby Odwoławczej w odpowiedzi na wniesione odwołanie:
+    odpowiedź na odwołanie albo stanowisko Zamawiającego. Zamawiający wnosi o oddalenie
+    odwołania i odpiera zarzuty Odwołującego.
+  not_this: >
+    Samo odwołanie wykonawcy, wyrok lub postanowienie KIO, przystąpienie do postępowania
+    odwoławczego, pełnomocnictwo, potwierdzenie przelewu, ogłoszenie o zamówieniu.
+  keywords: ["odpowiedź na odwołanie", "stanowisko Zamawiającego", "oddalenie odwołania"]
+  # dowód typu: tytuł pisma albo „w odpowiedzi na odwołanie” / „wnoszę o oddalenie odwołania”.
+  # Bez niego typ nie wchodzi w grę, więc nie zabiera prawdziwych odwołań.
+  require_any:
+    - '(?i)\bodpowied[źz]\w*\s+na\s+odwołani'
+    - '(?i)\bstanowisk\w*\s+zamawiając\w*\s+w\s+sprawie\s+odwołani'
+    - '(?i)\bwnos\w*\s+o\s*:?\s*(?:1\)\s*)?oddaleni\w*\s+odwołani'
+
+text:
+  pages: [1, 2]
+
+fields:
+  - path: Kontrodwolanie.data
+    type: date
+    description: "Data pisma z nagłówka (obok miejscowości), np. „Warszawa, 13 marca 2026 r.”."
+  - path: Kontrodwolanie.miejscowosc
+    type: string
+    description: "Miejscowość z nagłówka pisma, przed datą."
+  - path: Kontrodwolanie.sygnatura
+    type: string
+    description: "Sygnatura akt sprawy w KIO, np. „KIO 1800/26”. Null, gdy pismo jej nie podaje."
+    methods:
+      - regex: '(?i)\bSygn\.?\s*akt\s*:?\s*(?P<v>KIO\s*\d+/\d{2,4})'
+      - llm
+  - path: Kontrodwolanie.data_wniesienia_odwolania
+    type: date
+    description: "Data wniesienia odwołania, na które pismo odpowiada („odwołanie wniesione w dniu …”)."
+  - path: Zamawiajacy.nazwa
+    type: org_name
+    description: "Nazwa Zamawiającego, który składa pismo, tak jak w dokumencie."
+  - path: Zamawiajacy.nip
+    type: nip
+    description: "NIP Zamawiającego."
+  - path: Zamawiajacy.pelnomocnik
+    type: person_name
+    description: "Osoba reprezentująca Zamawiającego, w mianowniku, bez tytułu (adw., r. pr.)."
+  - path: Odwolujacy.nazwa
+    type: org_name
+    description: "Nazwa Odwołującego (wykonawcy, który wniósł odwołanie), tak jak w dokumencie."
+  - path: Odwolujacy.nip
+    type: nip
+    description: "NIP Odwołującego."
+  - path: ZamowieniePubliczne.tytul
+    type: string
+    description: "Nazwa zamówienia, zwykle w cudzysłowie po „pn.”."
+  - path: ZamowieniePubliczne.numer_postepowania
+    type: string
+    description: "Znak sprawy lub numer postępowania nadany przez Zamawiającego, np. „IR.271.126.2026”."

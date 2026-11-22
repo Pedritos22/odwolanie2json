@@ -1,0 +1,18 @@
+{
+  "_opis": "Typy wartości do wyboru przy nowym polu w GUI (gui/doctypes.py): klucz = typ z normalize/values.py, wartość = etykieta w formularzu. Kolejność = kolejność na liście. Bez enum, bo wymaga listy opcji.",
+  "string": "tekst",
+  "date": "data",
+  "amount": "kwota",
+  "int": "liczba całkowita",
+  "person_name": "imię i nazwisko",
+  "org_name": "nazwa firmy lub urzędu",
+  "email": "e-mail",
+  "nip": "NIP",
+  "regon": "REGON",
+  "krs": "KRS",
+  "pesel": "PESEL",
+  "account_number": "numer rachunku",
+  "bzp_number": "numer BZP",
+  "ted_number": "numer TED",
+  "ref_id": "identyfikator / sygnatura"
+}

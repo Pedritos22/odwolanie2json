@@ -153,3 +153,27 @@ fieldset.type textarea {
 }
 .type-actions { display: flex; gap: 14px; margin-top: 4px; font-size: 12.5px; }
 .error { color: var(--bad); margin: 8px 0; min-height: 1em; font-size: 13px; }
+
+/* --- nowy typ dokumentu --- */
+.add-type { border-top: 1px solid var(--line); padding: 12px 0; }
+.nt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.nt-label { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; font-weight: 600; }
+.nt-label .muted { font-weight: 400; }
+.nt-input {
+  width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--bg); color: var(--text); font: inherit; font-size: 13px; font-weight: 400;
+}
+textarea.nt-input { resize: vertical; }
+.nt-input:focus { outline: none; border-color: var(--accent); }
+.nt-pages { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.nt-num { width: 72px; }
+.nt-sub { font-size: 14px; margin: 14px 0 2px; }
+.nt-hint { font-size: 12px; font-weight: 400; color: var(--muted); margin: 0; }
+p.nt-hint { margin: 2px 0 6px; }
+.nt-field { display: grid; grid-template-columns: 1.3fr .9fr 2fr auto; gap: 6px; margin: 6px 0; align-items: center; }
+.nt-warn { background: var(--warn-bg); color: var(--warn); padding: 8px 10px; border-radius: 6px; margin: 14px 0 0; }
+@media (max-width: 560px) {
+  .nt-grid { grid-template-columns: 1fr; gap: 0; }
+  .nt-field { grid-template-columns: 1fr auto; }
+  .nt-field [data-k="description"] { grid-column: 1 / -1; }
+}

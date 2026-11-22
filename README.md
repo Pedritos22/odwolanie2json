@@ -921,6 +921,15 @@ python -m odwolania2json.gui --no-api                  # bez modeli: typ ze sł�
 # Ustawienia (zębatka): które typy wykrywać i prompt każdego typu dla modelu decyzyjnego. Zapis tylko
 # w .cache/gui/settings.json (nakładany w pamięci), config/ zostaje bez zmian. Krótkie nazwy typów
 # w GUI: src/odwolania2json/gui/names.json (model dostaje label z configu)
+# „+ Dodaj typ dokumentu” (w zębatce): nazwa, opis dla modelu, „czym NIE jest”, słowa kluczowe, strony
+# i pola (ścieżka, typ wartości z gui/field_types.json, opis dla LLM). Zapis jako zwykły YAML
+# config/document_types/<id>.yaml (pierwsza linia: znacznik GUI), więc typ działa też w CLI.
+# Przed przyjęciem przechodzi registry.load; z GUI da się usunąć tylko typy utworzone w GUI.
+# Uwaga: nowy typ konkuruje w klasyfikacji z trzema typami zadania; typów testowych nie commitujemy.
+# Gotowy przykład (odpowiedź Zamawiającego na odwołanie): examples/document_types/kontrodwolanie.yaml.
+# Włączenie: skopiuj do config/document_types/. Sprawdzone 2026-11-22 na data/synthetic 101, 106, 112,
+# 117: 4/4 typy, 44/44 pola; odwołania z tych spraw dalej jako odwolanie; reguła require_any
+# pasuje do 20/20 odpowiedzi i 0/79 odwołań (synthetic + dane/).
 
 # OCR (ADR-2): lokalny Tesseract; pierwsze uruchomienie pobiera .cache/tessdata/pol.traineddata (19 MB)
 python scripts/ocr_smoke.py "data/hacknation-2026/szablon-aplikacja/input/case1/przyklad odwolanie.pdf" --pages 1,2

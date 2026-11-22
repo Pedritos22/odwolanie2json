@@ -25,6 +25,7 @@ from .. import pipeline, writer
 from ..ingest import formats
 from ..models import Clients, DocumentResult, FileSummary, OCRClient
 from ..registry import AppConfig, Registry
+from . import doctypes
 from .settings import GuiSettings
 
 log = logging.getLogger(__name__)
@@ -150,6 +151,21 @@ class FileStore:
     def apply_settings(self) -> None:
         """Nowe ustawienia obowiązują od następnego przetworzenia pliku."""
         self._active = self.settings.apply()
+
+    def replace_registry(self, registry: Registry) -> None:
+        """Rejestr wczytany od nowa (nowy albo usunięty typ). Ustawienia z pliku zostają."""
+        old = self.settings
+        self.settings = GuiSettings(old.path, old.base_cfg, registry)
+        self._active = self.settings.apply()
+
+    def add_type(self, raw: Any) -> str:
+        """Nowy typ z formularza GUI zapisany w ``config/document_types/`` (``gui/doctypes.py``)."""
+        tid, registry = doctypes.create(self.settings.base_registry, raw)
+        self.replace_registry(registry)
+        return tid
+
+    def remove_type(self, tid: str) -> None:
+        self.replace_registry(doctypes.delete(self.settings.base_registry, tid))
 
     def remove(self, fid: str) -> bool:
         with self._lock:

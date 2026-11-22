@@ -349,8 +349,36 @@ function typeNode(t) {
     get("prompt").value = t.default_prompt;
   });
   get("clear").addEventListener("click", () => { get("prompt").value = ""; get("prompt").focus(); });
+  if (t.custom) { // typ utworzony w GUI: plik YAML można usunąć
+    get("delete").hidden = false;
+    get("delete").addEventListener("click", async () => {
+      if (!confirm(`Usunąć typ „${t.name}” i jego plik ${t.source}?`)) return;
+      try {
+        refill(await api(`/types/${encodeURIComponent(t.id)}`, { method: "DELETE" }));
+        await applied();
+      } catch (err) {
+        $("#s-error").textContent = err.message;
+      }
+    });
+  }
   sync();
   return node;
+}
+
+// nowe dane z serwera bez utraty niezapisanych zmian w pozostałych typach
+function refill(data) {
+  const pending = new Map(collectSettings().types.map((t) => [t.id, t]));
+  const none = $("#s-none").value;
+  fillSettings(data);
+  for (const n of $("#s-types").children) {
+    const t = pending.get(n.dataset.id);
+    if (!t) continue;
+    $('[data-k="enabled"]', n).checked = t.enabled;
+    $('[data-k="enabled"]', n).dispatchEvent(new Event("change"));
+    $('[data-k="name"]', n).value = t.name;
+    $('[data-k="prompt"]', n).value = t.prompt;
+  }
+  $("#s-none").value = none;
 }
 
 function fillSettings(data) {
@@ -416,7 +444,82 @@ function setupSettings() {
   });
 }
 
+// --- nowy typ dokumentu: formularz → config/document_types/<id>.yaml ---------------------------
+
+function slug(text) {
+  const s = text.replace(/ł/g, "l").replace(/Ł/g, "L").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  return s && !/^[a-z]/.test(s) ? `typ_${s}` : s;
+}
+
+function fieldNode() {
+  const node = $("#field-tpl").content.firstElementChild.cloneNode(true);
+  const select = $('[data-k="type"]', node);
+  for (const ft of defaults?.field_types ?? [{ id: "string", label: "tekst" }]) {
+    select.add(new Option(ft.label, ft.id));
+  }
+  $('[data-k="remove"]', node).addEventListener("click", () => {
+    const box = $("#nt-fields");
+    if (box.children.length > 1) node.remove();
+    else for (const i of node.querySelectorAll("input")) i.value = "";
+  });
+  return node;
+}
+
+function setupNewType() {
+  const dlg = $("#newtype");
+  const form = $("#nt-form");
+  const name = $("#nt-name");
+  const id = $("#nt-id");
+  let idTouched = false;
+  name.addEventListener("input", () => { if (!idTouched) id.value = slug(name.value); });
+  id.addEventListener("input", () => { idTouched = id.value !== ""; });
+  $("#nt-add-field").addEventListener("click", () => {
+    const node = fieldNode();
+    $("#nt-fields").appendChild(node);
+    $('[data-k="path"]', node).focus();
+  });
+  $("#s-add-type").addEventListener("click", () => {
+    form.reset();
+    idTouched = false;
+    $("#nt-fields").replaceChildren(fieldNode());
+    $("#nt-error").textContent = "";
+    dlg.showModal();
+    name.focus();
+  });
+  for (const b of dlg.querySelectorAll("[data-close]")) b.addEventListener("click", () => dlg.close());
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const body = {
+      name: name.value,
+      id: id.value,
+      description: $("#nt-desc").value,
+      not_this: $("#nt-not").value,
+      keywords: $("#nt-kw").value,
+      page_from: $("#nt-from").value,
+      page_to: $("#nt-to").value,
+      fields: [...$("#nt-fields").children].map((n) => ({
+        path: $('[data-k="path"]', n).value,
+        type: $('[data-k="type"]', n).value,
+        description: $('[data-k="description"]', n).value,
+      })),
+    };
+    try {
+      refill(await api("/types", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }));
+      dlg.close();
+      await applied();
+    } catch (err) {
+      $("#nt-error").textContent = err.message;
+    }
+  });
+}
+
 setupUpload();
 setupSettings();
+setupNewType();
 // etykiety typów przed pierwszym rysowaniem, żeby karty nie pokazywały surowych identyfikatorów
 loadInfo().catch(() => {}).finally(refresh);

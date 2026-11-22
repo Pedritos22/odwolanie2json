@@ -16,6 +16,9 @@ Endpointy (wszystko pod ``/api``, JSON):
 - ``POST /api/rerun``                 ponowne przetworzenie wszystkich plików (po zmianie ustawień)
 - ``GET|PUT|DELETE /api/settings``    typy do wykrywania i ich prompty (``gui/settings.py``);
                                       DELETE przywraca wartości z configu
+- ``POST /api/types``                 nowy typ dokumentu z formularza: zapis ``config/document_types/<id>.yaml``
+                                      (``gui/doctypes.py``); odpowiedź jak ``GET /api/settings``
+- ``DELETE /api/types/{id}``          usunięcie typu utworzonego w GUI (typy z repozytorium tylko wyłączamy)
 
 Typy dokumentów i etykiety pochodzą wyłącznie z rejestru (Z4): GUI nie zna nazw typów ani pól.
 """
@@ -30,6 +33,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from .doctypes import DocTypeError
 from .settings import SettingsError
 from .store import Entry, FileStore, safe_name
 
@@ -174,6 +178,26 @@ def create_app(store: FileStore, *, info: dict[str, Any] | None = None) -> FastA
     def reset_settings() -> dict[str, Any]:
         store.settings.reset()
         store.apply_settings()
+        return store.settings.public()
+
+    @app.post("/api/types", status_code=201)
+    async def add_type(request: Request) -> dict[str, Any]:
+        try:
+            tid = store.add_type(await request.json())
+        except DocTypeError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        except ValueError as exc:  # niepoprawny JSON w treści
+            raise HTTPException(400, f"niepoprawny JSON: {exc}") from exc
+        return {**store.settings.public(), "created": tid}
+
+    @app.delete("/api/types/{tid}")
+    def remove_type(tid: str) -> dict[str, Any]:
+        try:
+            store.remove_type(tid)
+        except KeyError as exc:
+            raise HTTPException(404, f"nie ma typu {tid!r}") from exc
+        except DocTypeError as exc:
+            raise HTTPException(422, str(exc)) from exc
         return store.settings.public()
 
     app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")
