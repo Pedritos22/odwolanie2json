@@ -72,6 +72,11 @@ nietypowe układy dwukolumnowe i wybór pełnomocnika, gdy odwołującego reprez
 
 ¹ Pomiar sprzed ostatniej tury poprawek na prawdziwych odwołaniach; wersji końcowej na tym zbiorze nie mierzyliśmy.
 
+**OCR przez API.** Chcieliśmy, żeby skany czytał model LightOnOCR (open source, LightOn) na naszym serwerze GPU,
+przez API. W naszych testach dawał F1 **0.947**. Serwer GPU miał jednak problemy techniczne (odpowiedź od 38 do
+282 s na stronę), więc w ocenianej wersji skany czyta lokalny Tesseract. Klient OCR przez API jest w kodzie
+i włącza się ustawieniem `ocr.backend: endpoint` w `config/app.yaml`.
+
 ## Nowy typ dokumentu bez zmian w kodzie
 
 Każdy typ dokumentu to jeden plik YAML w [`config/document_types/`](config/document_types/): opis dla modelu,
