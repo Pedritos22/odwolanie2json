@@ -1,4 +1,7 @@
-data/
+data/*
+# wyjątek: dane syntetyczne (fikcyjne, z eval/make_synthetic*.py) są w repo
+!data/synthetic/
+!data/synthetic_hard/
 
 # wyniki przebiegów: w repo zostają tylko .gitkeep
 input/*

@@ -1,0 +1,24 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": "Krzysztof Jasiński",
+        "krs": null,
+        "nazwa": "FEROPLAN-EKO Krzysztof Jasiński",
+        "nip": "9996505436",
+        "typ": "osoba_fizyczna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Krzysztof Jasiński"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Sebastian Kamiński",
+      "pesel": null
+    }
+  ]
+}

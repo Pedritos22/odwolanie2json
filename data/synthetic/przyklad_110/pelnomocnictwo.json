@@ -1,0 +1,24 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": "Dorota Lewandowska",
+        "krs": null,
+        "nazwa": "FEROPLAN SERWIS Dorota Lewandowska",
+        "nip": "9992952925",
+        "typ": "osoba_fizyczna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Dorota Lewandowska"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Ewa Baran",
+      "pesel": null
+    }
+  ]
+}

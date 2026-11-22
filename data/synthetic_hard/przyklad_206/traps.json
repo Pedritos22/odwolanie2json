@@ -1,0 +1,13 @@
+{
+ "odwolanie": [
+  "bzp_late",
+  "zam_spolka_first",
+  "czyn:1"
+ ],
+ "pelnomocnictwo": [
+  "uppercase"
+ ],
+ "przelew": [
+  "title_then_field"
+ ]
+}

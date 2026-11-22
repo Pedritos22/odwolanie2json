@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-04-23",
+    "czynnosc_dzien": "2026-04-15",
+    "czynnosc_powod_id": 9,
+    "czynnosc_opis": "Decyzja o unieważnieniu postępowania",
+    "miejscowosc": "Rzeszów"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9990666836",
+      "nazwa": "Rombex Serwis sp. z o.o.",
+      "nip": "9995288310",
+      "regon": "999436672",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Magdalena Jankowska",
+        "nazwa": "Kancelaria Radcy Prawnego Magdalena Jankowska",
+        "mail": "m.jankowska@legal.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Zespół Szkół nr 2 w Dębogórze",
+      "nip": "9998773135",
+      "regon": "999228175",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999397",
+    "numer_postepowania": "DZP.382.PN.5.2026",
+    "numer_ted": null,
+    "tytul": "Wykonanie instalacji centralnego ogrzewania w budynku zabytkowym przy ul. Rynek 9"
+  }
+}

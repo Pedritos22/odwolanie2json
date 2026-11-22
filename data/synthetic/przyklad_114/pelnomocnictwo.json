@@ -1,0 +1,24 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": "Karolina Szymańska",
+        "krs": null,
+        "nazwa": "TECMAR SERWIS Karolina Szymańska",
+        "nip": "9996210480",
+        "typ": "osoba_fizyczna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Karolina Szymańska"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Agnieszka Kamińska",
+      "pesel": null
+    }
+  ]
+}

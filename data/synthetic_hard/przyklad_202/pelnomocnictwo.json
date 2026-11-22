@@ -1,0 +1,45 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9993137215",
+        "nazwa": "Orvena Ekologia spółka akcyjna",
+        "nip": "9998159010",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Jan Mazur"
+        }
+      ]
+    },
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9997741215",
+        "nazwa": "Tecmar Energia spółka z ograniczoną odpowiedzialnością",
+        "nip": "9994728037",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Krzysztof Dąbrowski"
+        },
+        {
+          "imie_nazwisko": "Barbara Jasińska"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Kamil Krawczyk",
+      "pesel": null
+    },
+    {
+      "imie_nazwisko": "Bartosz Michalak",
+      "pesel": null
+    }
+  ]
+}

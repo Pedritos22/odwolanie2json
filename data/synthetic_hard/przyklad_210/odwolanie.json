@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-05-16",
+    "czynnosc_dzien": "2026-05-11",
+    "czynnosc_powod_id": 12,
+    "czynnosc_opis": "Projektowane postanowienia umowy",
+    "miejscowosc": "Opole"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9994163624",
+      "nazwa": "Holtera Budownictwo spółka z ograniczoną odpowiedzialnością",
+      "nip": "9996770960",
+      "regon": "999825066",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Dorota Zielińska",
+        "nazwa": "Kancelaria Radcy Prawnego Dorota Zielińska",
+        "mail": "d.zielinska@adwokaci.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": "9995044660",
+      "nazwa": "Zentra Porty Lotnicze sp. z o.o.",
+      "nip": "9995941342",
+      "regon": "999683672",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999363",
+    "numer_postepowania": "GOS.50.21.2026",
+    "numer_ted": null,
+    "tytul": "Dostawa wraz z montażem wyposażenia sal sensorycznych w placówkach Zamawiającego"
+  }
+}

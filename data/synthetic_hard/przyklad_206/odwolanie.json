@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-08-06",
+    "czynnosc_dzien": "2026-07-30",
+    "czynnosc_powod_id": 1,
+    "czynnosc_opis": "Decyzja o odrzuceniu oferty",
+    "miejscowosc": "Kielce"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9993557063",
+      "nazwa": "Cordis Ekologia spółka z ograniczoną odpowiedzialnością",
+      "nip": "9996060715",
+      "regon": "999043197",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Paulina Nowicka",
+        "nazwa": "Kancelaria Radcy Prawnego Paulina Nowicka",
+        "mail": "p.nowicka@lex.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": "9995904544",
+      "nazwa": "Lumetra Wodociągi sp. z o.o.",
+      "nip": "9991031778",
+      "regon": "999646725",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999417",
+    "numer_postepowania": "DZP.382.PN.33.2026",
+    "numer_ted": null,
+    "tytul": "Dostawa wraz z montażem wyposażenia sal sensorycznych w placówkach Zamawiającego"
+  }
+}

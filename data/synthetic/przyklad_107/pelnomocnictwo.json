@@ -1,0 +1,32 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": "Tomasz Wróblewski",
+        "krs": null,
+        "nazwa": "ROMBEX-TECH Tomasz Wróblewski",
+        "nip": "9991813788",
+        "typ": "osoba_fizyczna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Tomasz Wróblewski"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Karolina Ostrowska",
+      "pesel": null
+    },
+    {
+      "imie_nazwisko": "Adam Jasiński",
+      "pesel": null
+    },
+    {
+      "imie_nazwisko": "Aleksandra Wiśniewska",
+      "pesel": null
+    }
+  ]
+}

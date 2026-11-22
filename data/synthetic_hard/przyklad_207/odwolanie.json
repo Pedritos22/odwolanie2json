@@ -1,0 +1,45 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-04-26",
+    "czynnosc_dzien": "2026-04-18",
+    "czynnosc_powod_id": 2,
+    "czynnosc_opis": "Ogłoszenie wyboru oferty",
+    "miejscowosc": "Warszawa"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9995366306",
+      "nazwa": "Zentra Energia spółka z ograniczoną odpowiedzialnością",
+      "nip": "9992611696",
+      "regon": "999572205",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Karolina Czarnecka",
+        "nazwa": "Kancelaria Prawna Czarnecka & Partnerzy",
+        "mail": "k.czarnecka@legal.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": "9998261995",
+      "nazwa": "Zakład Gospodarki Komunalnej w Jarzębinowie sp. z o.o.",
+      "nip": "9992821169",
+      "regon": "999734205",
+      "prowadzacy_postepowanie": 1
+    },
+    {
+      "krs": "9990961923",
+      "nazwa": "Zakład Gospodarki Komunalnej w Dębogórze sp. z o.o.",
+      "nip": "9997293060",
+      "regon": "999826516",
+      "prowadzacy_postepowanie": 0
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999435",
+    "numer_postepowania": "DZP.382.PN.20.2026",
+    "numer_ted": null,
+    "tytul": "Zakup karnetów sportowo-rekreacyjnych dla pracowników Zamawiającego"
+  }
+}

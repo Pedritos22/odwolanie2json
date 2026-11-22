@@ -1,0 +1,20 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": null,
+        "nazwa": "Altimo Energia spółka z ograniczoną odpowiedzialnością",
+        "nip": null,
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": []
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Grzegorz Nowak",
+      "pesel": null
+    }
+  ]
+}

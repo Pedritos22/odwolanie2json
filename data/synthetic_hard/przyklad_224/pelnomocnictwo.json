@@ -1,0 +1,24 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": "Michał Krawczyk",
+        "krs": null,
+        "nazwa": "NORDAL-MED Michał Krawczyk",
+        "nip": "9991567906",
+        "typ": "osoba_fizyczna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Michał Krawczyk"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Anna Kowalska",
+      "pesel": null
+    }
+  ]
+}

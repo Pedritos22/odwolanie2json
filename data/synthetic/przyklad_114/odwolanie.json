@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-10-03",
+    "czynnosc_dzien": "2026-09-23",
+    "czynnosc_powod_id": 5,
+    "czynnosc_opis": "Modyfikacja treści SWZ",
+    "miejscowosc": "Lublin"
+  },
+  "Odwolujacy": [
+    {
+      "krs": null,
+      "nazwa": "TECMAR SERWIS Karolina Szymańska",
+      "nip": "9996210480",
+      "regon": "999103522",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Agnieszka Kamińska",
+        "nazwa": "Kancelaria Radcy Prawnego Agnieszka Kamińska",
+        "mail": "a.kaminska@adwokaci.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": "9990502977",
+      "nazwa": "Przedsiębiorstwo Wodociągów i Kanalizacji w Lipowcu Wielkim sp. z o.o.",
+      "nip": "9995748875",
+      "regon": "999810107",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999176",
+    "numer_postepowania": "WI-ZP.272.16.2026",
+    "numer_ted": null,
+    "tytul": "Kompleksowe sprzątanie i utrzymanie czystości w budynkach Zamawiającego"
+  }
+}

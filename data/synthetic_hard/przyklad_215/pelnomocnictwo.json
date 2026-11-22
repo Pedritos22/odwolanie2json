@@ -1,0 +1,24 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9996750957",
+        "nazwa": "Rombex Ekologia spółka z ograniczoną odpowiedzialnością",
+        "nip": "9990183167",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Wojciech Kamiński"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Sebastian Szymański",
+      "pesel": null
+    }
+  ]
+}

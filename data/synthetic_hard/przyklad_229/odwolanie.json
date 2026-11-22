@@ -1,0 +1,45 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-06-02",
+    "czynnosc_dzien": "2026-05-27",
+    "czynnosc_powod_id": 9,
+    "czynnosc_opis": "Decyzja o unieważnieniu postępowania",
+    "miejscowosc": "Opole"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9995883619",
+      "nazwa": "Brovan Serwis spółka z ograniczoną odpowiedzialnością",
+      "nip": "9994962431",
+      "regon": "999658415",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Grzegorz Pawlak",
+        "nazwa": "Kancelaria Radcy Prawnego Grzegorz Pawlak",
+        "mail": "g.pawlak@lex.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Ośrodek Sportu i Rekreacji w Jarzębinowie",
+      "nip": "9997536137",
+      "regon": "999866237",
+      "prowadzacy_postepowanie": 0
+    },
+    {
+      "krs": null,
+      "nazwa": "Gmina Dębogóra",
+      "nip": "9995985569",
+      "regon": "999527021",
+      "prowadzacy_postepowanie": 1
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999046",
+    "numer_postepowania": "AD/ZP/95/26",
+    "numer_ted": null,
+    "tytul": "Usługi restauracyjne na rzecz uczniów Szkoły Podstawowej nr 12 w Jarzębinowie w latach 2027–2028"
+  }
+}

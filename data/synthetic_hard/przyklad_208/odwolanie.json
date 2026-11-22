@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-06-14",
+    "czynnosc_dzien": "2026-06-10",
+    "czynnosc_powod_id": 3,
+    "czynnosc_opis": "Decyzja o wykluczeniu wykonawcy",
+    "miejscowosc": "Kielce"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9996685027",
+      "nazwa": "Jasmar Energia spółka z ograniczoną odpowiedzialnością",
+      "nip": "9993900008",
+      "regon": "999954183",
+      "przez-pelnomocnika": 0,
+      "pelnomocnik": {
+        "imie_nazwisko": null,
+        "nazwa": null,
+        "mail": null
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Szpital Powiatowy w Wrzosowie",
+      "nip": "9992032716",
+      "regon": "999124642",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999059",
+    "numer_postepowania": "DZP.382.PN.2.2026",
+    "numer_ted": null,
+    "tytul": "Odbiór i zagospodarowanie odpadów komunalnych z terenu Gminy Wrzosowo w roku 2027"
+  }
+}

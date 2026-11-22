@@ -1,0 +1,45 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9997785973",
+        "nazwa": "Jasmar Farmacja S.A.",
+        "nip": "9991715844",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Bartosz Baran"
+        }
+      ]
+    },
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9992406863",
+        "nazwa": "Arvento Logistyka Sp. z o.o.",
+        "nip": "9990374849",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Karolina Szymańska"
+        },
+        {
+          "imie_nazwisko": "Piotr Jasiński"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Iwona Jankowska",
+      "pesel": null
+    },
+    {
+      "imie_nazwisko": "Natalia Ostrowska",
+      "pesel": null
+    }
+  ]
+}

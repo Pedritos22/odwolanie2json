@@ -1,0 +1,12 @@
+{
+ "odwolanie": [
+  "czyn_date",
+  "czyn:12"
+ ],
+ "pelnomocnictwo": [
+  "consortium_signers"
+ ],
+ "przelew": [
+  "title_then_field"
+ ]
+}

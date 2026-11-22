@@ -1,0 +1,38 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9995828025",
+        "nazwa": "Gravis Serwis Sp. z o.o.",
+        "nip": "9998220181",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Kamil Baran"
+        }
+      ]
+    },
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9991164941",
+        "nazwa": "Rombex Instalacje S.A.",
+        "nip": "9995771880",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Tomasz Sikora"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Adam Górski",
+      "pesel": null
+    }
+  ]
+}

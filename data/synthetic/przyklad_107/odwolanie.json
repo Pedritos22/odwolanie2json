@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": null,
+    "czynnosc_dzien": "2026-07-31",
+    "czynnosc_powod_id": 8,
+    "czynnosc_opis": "Zaniechanie wykluczenia wykonawcy",
+    "miejscowosc": null
+  },
+  "Odwolujacy": [
+    {
+      "krs": null,
+      "nazwa": "ROMBEX-TECH Tomasz Wróblewski",
+      "nip": "9991813788",
+      "regon": "999522236",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Karolina Ostrowska",
+        "nazwa": "Ostrowska Jasiński i Wspólnicy Kancelaria Prawna sp.k.",
+        "mail": "k.ostrowska@lex.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Szpital Powiatowy w Jaworzynie Małej",
+      "nip": "9997533251",
+      "regon": "999719298",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": null,
+    "numer_postepowania": "ZOZ/ZP/53/26",
+    "numer_ted": "999948-2026",
+    "tytul": "Dostawa sprzętu komputerowego i oprogramowania dla jednostek organizacyjnych"
+  }
+}

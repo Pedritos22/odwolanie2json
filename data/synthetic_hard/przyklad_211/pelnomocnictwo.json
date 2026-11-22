@@ -1,0 +1,24 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": null,
+        "nazwa": "Gravis Technologie spółka z ograniczoną odpowiedzialnością",
+        "nip": null,
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": []
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Robert Lewandowski",
+      "pesel": null
+    },
+    {
+      "imie_nazwisko": "Natalia Szymańska",
+      "pesel": null
+    }
+  ]
+}

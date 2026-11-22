@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-07-29",
+    "czynnosc_dzien": "2026-07-24",
+    "czynnosc_powod_id": 9,
+    "czynnosc_opis": "Decyzja o unieważnieniu postępowania",
+    "miejscowosc": "Wrocław"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9996561624",
+      "nazwa": "Holtera Logistyka spółka z ograniczoną odpowiedzialnością",
+      "nip": "9996155887",
+      "regon": "999471467",
+      "przez-pelnomocnika": 0,
+      "pelnomocnik": {
+        "imie_nazwisko": null,
+        "nazwa": null,
+        "mail": null
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Gmina Lipowiec Wielki",
+      "nip": "9998395851",
+      "regon": "999640830",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999131",
+    "numer_postepowania": "DZP.382.PN.34.2026",
+    "numer_ted": null,
+    "tytul": "Usługi restauracyjne na rzecz uczniów Szkoły Podstawowej nr 30 w Lipowcu Wielkim w latach 2027–2028"
+  }
+}

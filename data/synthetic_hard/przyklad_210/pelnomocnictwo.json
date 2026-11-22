@@ -1,0 +1,44 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9994163624",
+        "nazwa": "Holtera Budownictwo spółka z ograniczoną odpowiedzialnością",
+        "nip": "9996770960",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Kamil Zieliński"
+        }
+      ]
+    },
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9995197837",
+        "nazwa": "Delmara Systemy spółka z ograniczoną odpowiedzialnością",
+        "nip": "9998058562",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Katarzyna Sikora"
+        },
+        {
+          "imie_nazwisko": "Agnieszka Dąbrowska"
+        },
+        {
+          "imie_nazwisko": "Rafał Kamiński"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Dorota Zielińska",
+      "pesel": null
+    }
+  ]
+}

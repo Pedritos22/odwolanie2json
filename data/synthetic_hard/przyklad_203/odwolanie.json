@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-05-28",
+    "czynnosc_dzien": "2026-05-21",
+    "czynnosc_powod_id": 4,
+    "czynnosc_opis": "Publikacja specyfikacji warunków zamówienia (SWZ)",
+    "miejscowosc": "Kraków"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9992646288",
+      "nazwa": "Delmara Budownictwo spółka akcyjna",
+      "nip": "9999751408",
+      "regon": "999261400",
+      "przez-pelnomocnika": 0,
+      "pelnomocnik": {
+        "imie_nazwisko": null,
+        "nazwa": null,
+        "mail": null
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Zespół Szkół nr 2 w Olszance Górnej",
+      "nip": "9994483475",
+      "regon": "999824500",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999315",
+    "numer_postepowania": "AD/ZP/60/26",
+    "numer_ted": null,
+    "tytul": "Świadczenie usług ratownictwa wodnego na pływalni krytej w Olszance Górnej"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-09-24",
+    "czynnosc_dzien": "2026-09-18",
+    "czynnosc_powod_id": 10,
+    "czynnosc_opis": "Zaniechanie unieważnienia postępowania",
+    "miejscowosc": "Katowice"
+  },
+  "Odwolujacy": [
+    {
+      "krs": null,
+      "nazwa": "ULTREX-MED Magdalena Baran",
+      "nip": "9991908230",
+      "regon": "999861352",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Magdalena Wróblewska",
+        "nazwa": "Wróblewska Wójcik i Wspólnicy Kancelaria Prawna sp.k.",
+        "mail": "biuro@wroblewska-kancelaria.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Zespół Szkół Technicznych w Brzezinowie",
+      "nip": "9997760403",
+      "regon": "999542463",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999400",
+    "numer_postepowania": "DZP/61/2026",
+    "numer_ted": null,
+    "tytul": "Dostawa odczynników laboratoryjnych wraz z dzierżawą analizatorów"
+  }
+}

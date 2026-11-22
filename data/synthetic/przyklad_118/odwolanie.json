@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": null,
+    "czynnosc_dzien": "2026-09-11",
+    "czynnosc_powod_id": 8,
+    "czynnosc_opis": "Zaniechanie wykluczenia wykonawcy",
+    "miejscowosc": null
+  },
+  "Odwolujacy": [
+    {
+      "krs": null,
+      "nazwa": "FEROPLAN-EKO Krzysztof Jasiński",
+      "nip": "9996505436",
+      "regon": "999442537",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Sebastian Kamiński",
+        "nazwa": "Kancelaria Adwokacka adw. Sebastian Kamiński",
+        "mail": "biuro@kaminski-prawo.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Centrum Usług Wspólnych Gminy Olszanka Górna",
+      "nip": "9991294325",
+      "regon": "999144567",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999293",
+    "numer_postepowania": "DZP/32/2026",
+    "numer_ted": null,
+    "tytul": "Świadczenie usług ochrony fizycznej osób i mienia"
+  }
+}

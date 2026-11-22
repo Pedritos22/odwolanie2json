@@ -1,0 +1,49 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9990801000",
+        "nazwa": "Marvik Medical sp. z o.o.",
+        "nip": "9995200700",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Michał Pawlak"
+        }
+      ]
+    },
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9995703048",
+        "nazwa": "Altimo Instalacje Spółka Akcyjna",
+        "nip": "9998778167",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Katarzyna Sadowska"
+        },
+        {
+          "imie_nazwisko": "Karolina Wiśniewska"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Krzysztof Baran",
+      "pesel": null
+    },
+    {
+      "imie_nazwisko": "Mateusz Krawczyk",
+      "pesel": null
+    },
+    {
+      "imie_nazwisko": "Ewa Krawczyk",
+      "pesel": null
+    }
+  ]
+}

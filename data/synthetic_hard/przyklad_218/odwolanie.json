@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-05-07",
+    "czynnosc_dzien": "2026-04-29",
+    "czynnosc_powod_id": 12,
+    "czynnosc_opis": "Projektowane postanowienia umowy",
+    "miejscowosc": "Wrocław"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9992458033",
+      "nazwa": "Tecmar Medical spółka z ograniczoną odpowiedzialnością",
+      "nip": "9999658399",
+      "regon": "999764130",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Katarzyna Górska",
+        "nazwa": "Górska i Wspólnicy Kancelaria Adwokacka sp.k.",
+        "mail": "k.gorska@kancelaria.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": "9998818176",
+      "nazwa": "Zakład Gospodarki Komunalnej w Jaworzynie Małej sp. z o.o.",
+      "nip": "9991259062",
+      "regon": "999305007",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999845",
+    "numer_postepowania": "ZP.271.22.2026",
+    "numer_ted": null,
+    "tytul": "Świadczenie usług ratownictwa wodnego na pływalni krytej w Jaworzynie Małej"
+  }
+}

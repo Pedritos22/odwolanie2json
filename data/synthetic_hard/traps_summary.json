@@ -1,0 +1,374 @@
+{
+ "przyklad_201": {
+  "odwolanie": [
+   "bzp_suffix",
+   "zam_spolka_first",
+   "czyn:11"
+  ],
+  "pelnomocnictwo": [
+   "jdg_ja"
+  ],
+  "przelew": [
+   "wrapped_title"
+  ]
+ },
+ "przyklad_202": {
+  "odwolanie": [
+   "bzp_late",
+   "two_zam",
+   "czyn:12"
+  ],
+  "pelnomocnictwo": [
+   "consortium_signers"
+  ],
+  "przelew": [
+   "title_then_field"
+  ]
+ },
+ "przyklad_203": {
+  "odwolanie": [
+   "letterhead",
+   "organ_rep",
+   "czyn:4"
+  ],
+  "pelnomocnictwo": [],
+  "przelew": [
+   "wrapped_title"
+  ]
+ },
+ "przyklad_204": {
+  "odwolanie": [
+   "czyn_date",
+   "two_lawyers",
+   "czyn:5"
+  ],
+  "pelnomocnictwo": [
+   "esign"
+  ],
+  "przelew": [
+   "title_then_field"
+  ]
+ },
+ "przyklad_205": {
+  "odwolanie": [
+   "bzp_suffix",
+   "short_name",
+   "czyn:9"
+  ],
+  "pelnomocnictwo": [
+   "genitive"
+  ],
+  "przelew": [
+   "wrapped_title"
+  ]
+ },
+ "przyklad_206": {
+  "odwolanie": [
+   "bzp_late",
+   "zam_spolka_first",
+   "czyn:1"
+  ],
+  "pelnomocnictwo": [
+   "uppercase"
+  ],
+  "przelew": [
+   "title_then_field"
+  ]
+ },
+ "przyklad_207": {
+  "odwolanie": [
+   "letterhead",
+   "two_zam",
+   "czyn:2"
+  ],
+  "pelnomocnictwo": [
+   "krs_pod_nr"
+  ],
+  "przelew": [
+   "wrapped_title"
+  ]
+ },
+ "przyklad_208": {
+  "odwolanie": [
+   "organ_rep",
+   "czyn:3"
+  ],
+  "pelnomocnictwo": [],
+  "przelew": [
+   "title_then_field"
+  ]
+ },
+ "przyklad_209": {
+  "odwolanie": [
+   "czyn_date",
+   "short_name",
+   "czyn:11"
+  ],
+  "pelnomocnictwo": [
+   "jdg_ja"
+  ],
+  "przelew": [
+   "wrapped_title"
+  ]
+ },
+ "przyklad_210": {
+  "odwolanie": [
+   "bzp_suffix",
+   "zam_spolka_first",
+   "czyn:12"
+  ],
+  "pelnomocnictwo": [
+   "consortium_signers"
+  ],
+  "przelew": [
+   "title_then_field"
+  ]
+ },
+ "przyklad_211": {
+  "odwolanie": [
+   "bzp_late",
+   "two_zam",
+   "czyn:4"
+  ],
+  "pelnomocnictwo": [
+   "esign"
+  ],
+  "przelew": [
+   "wrapped_title"
+  ]
+ },
+ "przyklad_212": {
+  "odwolanie": [
+   "letterhead",
+   "organ_rep",
+   "czyn:5"
+  ],
+  "pelnomocnictwo": [],
+  "przelew": [
+   "title_then_field"
+  ]
+ },
+ "przyklad_213": {
+  "odwolanie": [
+   "czyn_date",
+   "two_lawyers",
+   "czyn:9"
+  ],
+  "pelnomocnictwo": [
+   "genitive"
+  ],
+  "przelew": [
+   "wrapped_title"
+  ]
+ },
+ "przyklad_214": {
+  "odwolanie": [
+   "bzp_suffix",
+   "short_name",
+   "czyn:1"
+  ],
+  "pelnomocnictwo": [
+   "uppercase"
+  ],
+  "przelew": [
+   "title_then_field"
+  ]
+ },
+ "przyklad_215": {
+  "odwolanie": [
+   "bzp_late",
+   "zam_spolka_first",
+   "czyn:2"
+  ],
+  "pelnomocnictwo": [
+   "krs_pod_nr"
+  ],
+  "przelew": [
+   "wrapped_title"
+  ]
+ },
+ "przyklad_216": {
+  "odwolanie": [
+   "letterhead",
+   "two_zam",
+   "czyn:3"
+  ],
+  "pelnomocnictwo": [
+   "jdg_ja"
+  ],
+  "przelew": [
+   "title_then_field"
+  ]
+ },
+ "przyklad_217": {
+  "odwolanie": [
+   "organ_rep",
+   "czyn:11"
+  ],
+  "pelnomocnictwo": [],
+  "przelew": [
+   "wrapped_title"
+  ]
+ },
+ "przyklad_218": {
+  "odwolanie": [
+   "czyn_date",
+   "czyn:12"
+  ],
+  "pelnomocnictwo": [
+   "consortium_signers"
+  ],
+  "przelew": [
+   "title_then_field"
+  ]
+ },
+ "przyklad_219": {
+  "odwolanie": [
+   "bzp_suffix",
+   "zam_spolka_first",
+   "czyn:4"
+  ],
+  "pelnomocnictwo": [
+   "esign"
+  ],
+  "przelew": [
+   "wrapped_title"
+  ]
+ },
+ "przyklad_220": {
+  "odwolanie": [
+   "bzp_late",
+   "two_zam",
+   "czyn:5"
+  ],
+  "pelnomocnictwo": [
+   "genitive"
+  ],
+  "przelew": [
+   "title_then_field"
+  ]
+ },
+ "przyklad_221": {
+  "odwolanie": [
+   "letterhead",
+   "organ_rep",
+   "czyn:9"
+  ],
+  "pelnomocnictwo": [],
+  "przelew": [
+   "wrapped_title"
+  ]
+ },
+ "przyklad_222": {
+  "odwolanie": [
+   "czyn_date",
+   "two_lawyers",
+   "czyn:1"
+  ],
+  "pelnomocnictwo": [
+   "uppercase"
+  ],
+  "przelew": [
+   "title_then_field"
+  ]
+ },
+ "przyklad_223": {
+  "odwolanie": [
+   "bzp_suffix",
+   "short_name",
+   "czyn:2"
+  ],
+  "pelnomocnictwo": [
+   "krs_pod_nr"
+  ],
+  "przelew": [
+   "wrapped_title"
+  ]
+ },
+ "przyklad_224": {
+  "odwolanie": [
+   "bzp_late",
+   "zam_spolka_first",
+   "czyn:3"
+  ],
+  "pelnomocnictwo": [
+   "jdg_ja"
+  ],
+  "przelew": [
+   "title_then_field"
+  ]
+ },
+ "przyklad_225": {
+  "odwolanie": [
+   "letterhead",
+   "two_zam",
+   "czyn:11"
+  ],
+  "pelnomocnictwo": [
+   "consortium_signers"
+  ],
+  "przelew": [
+   "wrapped_title"
+  ]
+ },
+ "przyklad_226": {
+  "odwolanie": [
+   "organ_rep",
+   "czyn:12"
+  ],
+  "pelnomocnictwo": [],
+  "przelew": [
+   "title_then_field"
+  ]
+ },
+ "przyklad_227": {
+  "odwolanie": [
+   "czyn_date",
+   "short_name",
+   "czyn:4"
+  ],
+  "pelnomocnictwo": [
+   "esign"
+  ],
+  "przelew": [
+   "wrapped_title"
+  ]
+ },
+ "przyklad_228": {
+  "odwolanie": [
+   "bzp_suffix",
+   "zam_spolka_first",
+   "czyn:5"
+  ],
+  "pelnomocnictwo": [
+   "genitive"
+  ],
+  "przelew": [
+   "title_then_field"
+  ]
+ },
+ "przyklad_229": {
+  "odwolanie": [
+   "bzp_late",
+   "two_zam",
+   "czyn:9"
+  ],
+  "pelnomocnictwo": [
+   "uppercase"
+  ],
+  "przelew": [
+   "wrapped_title"
+  ]
+ },
+ "przyklad_230": {
+  "odwolanie": [
+   "letterhead",
+   "organ_rep",
+   "czyn:1"
+  ],
+  "pelnomocnictwo": [],
+  "przelew": [
+   "title_then_field"
+  ]
+ }
+}

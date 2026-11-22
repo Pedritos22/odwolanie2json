@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-10-10",
+    "czynnosc_dzien": "2026-10-05",
+    "czynnosc_powod_id": 9,
+    "czynnosc_opis": "Decyzja o unieważnieniu postępowania",
+    "miejscowosc": "Szczecin"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9997105286",
+      "nazwa": "Rombex Energia S.A.",
+      "nip": "9995946055",
+      "regon": "999518306",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Dorota Dąbrowska",
+        "nazwa": "Dąbrowska Sadowska i Wspólnicy Kancelaria Prawna sp.k.",
+        "mail": "biuro@dabrowska-prawo.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Centrum Usług Wspólnych Gminy Jarzębinów",
+      "nip": "9996555724",
+      "regon": "999234885",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999130",
+    "numer_postepowania": "ZP.271.27.2026",
+    "numer_ted": null,
+    "tytul": "Dostawa energii elektrycznej dla obiektów Zamawiającego w latach 2027–2028"
+  }
+}

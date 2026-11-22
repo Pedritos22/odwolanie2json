@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-05-15",
+    "czynnosc_dzien": "2026-05-06",
+    "czynnosc_powod_id": 4,
+    "czynnosc_opis": "Publikacja specyfikacji warunków zamówienia (SWZ)",
+    "miejscowosc": "Katowice"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9992485272",
+      "nazwa": "Belcor Transport Sp. z o.o.",
+      "nip": "9992022698",
+      "regon": "999780435",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Anna Dąbrowska",
+        "nazwa": "Kancelaria Prawa Zamówień Publicznych Dąbrowska sp. z o.o.",
+        "mail": "biuro@dabrowska-lex.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Szpital Powiatowy w Jaworzynie Małej",
+      "nip": "9996252805",
+      "regon": "999700152",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": null,
+    "numer_postepowania": "WI-ZP.272.12.2026",
+    "numer_ted": "999957-2026",
+    "tytul": "Świadczenie usług przewozu uczniów do szkół w roku szkolnym 2026/2027"
+  }
+}

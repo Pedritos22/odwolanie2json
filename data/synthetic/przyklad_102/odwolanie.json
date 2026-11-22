@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-03-08",
+    "czynnosc_dzien": "2026-03-01",
+    "czynnosc_powod_id": 5,
+    "czynnosc_opis": "Modyfikacja treści SWZ",
+    "miejscowosc": "Poznań"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9992264686",
+      "nazwa": "Ultrex Medical Spółka Akcyjna",
+      "nip": "9994776473",
+      "regon": "999258779",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Kamil Sikora",
+        "nazwa": "Sikora & Czarnecka Adwokaci i Radcowie Prawni s.c.",
+        "mail": "biuro@sikora-lex.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": "9993301756",
+      "nazwa": "Miejskie Przedsiębiorstwo Komunikacyjne w Olszance Górnej sp. z o.o.",
+      "nip": "9998205253",
+      "regon": "999898310",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999298",
+    "numer_postepowania": "SA.270.21.2026",
+    "numer_ted": "999165-2026",
+    "tytul": "Dostawa produktów leczniczych i wyrobów medycznych – 2 pakietów"
+  }
+}

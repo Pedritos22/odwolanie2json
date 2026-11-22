@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-10-08",
+    "czynnosc_dzien": "2026-09-29",
+    "czynnosc_powod_id": 3,
+    "czynnosc_opis": "Decyzja o wykluczeniu wykonawcy",
+    "miejscowosc": "Wrocław"
+  },
+  "Odwolujacy": [
+    {
+      "krs": null,
+      "nazwa": "NORDAL-MED Michał Krawczyk",
+      "nip": "9991567906",
+      "regon": "999451424",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Anna Kowalska",
+        "nazwa": "Kancelaria Radcy Prawnego Anna Kowalska",
+        "mail": "a.kowalska@lex.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": "9993130626",
+      "nazwa": "Nordal Porty Lotnicze sp. z o.o.",
+      "nip": "9992359647",
+      "regon": "999758938",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999077",
+    "numer_postepowania": "GOS.50.5.2026",
+    "numer_ted": null,
+    "tytul": "Dostawa wraz z montażem wyposażenia sal sensorycznych w placówkach Zamawiającego"
+  }
+}

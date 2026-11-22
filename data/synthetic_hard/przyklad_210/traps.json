@@ -1,0 +1,13 @@
+{
+ "odwolanie": [
+  "bzp_suffix",
+  "zam_spolka_first",
+  "czyn:12"
+ ],
+ "pelnomocnictwo": [
+  "consortium_signers"
+ ],
+ "przelew": [
+  "title_then_field"
+ ]
+}

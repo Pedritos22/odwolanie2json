@@ -1,0 +1,24 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": "Magdalena Nowak",
+        "krs": null,
+        "nazwa": "ULTREX-SERWIS Magdalena Nowak",
+        "nip": "9998301666",
+        "typ": "osoba_fizyczna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Magdalena Nowak"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Karolina Górska",
+      "pesel": null
+    }
+  ]
+}

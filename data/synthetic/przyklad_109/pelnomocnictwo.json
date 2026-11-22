@@ -1,0 +1,28 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": "Magdalena Baran",
+        "krs": null,
+        "nazwa": "ULTREX-MED Magdalena Baran",
+        "nip": "9991908230",
+        "typ": "osoba_fizyczna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Magdalena Baran"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Magdalena Wróblewska",
+      "pesel": "75101422099"
+    },
+    {
+      "imie_nazwisko": "Natalia Wójcik",
+      "pesel": "94081495396"
+    }
+  ]
+}

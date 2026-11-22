@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-09-03",
+    "czynnosc_dzien": "2026-08-25",
+    "czynnosc_powod_id": 3,
+    "czynnosc_opis": "Decyzja o wykluczeniu wykonawcy",
+    "miejscowosc": "Lublin"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9995828025",
+      "nazwa": "Gravis Serwis Sp. z o.o.",
+      "nip": "9998220181",
+      "regon": "999051541",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Adam Górski",
+        "nazwa": "Górski & Wójcik Adwokaci i Radcowie Prawni s.c.",
+        "mail": "biuro@gorski-adwokaci.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Gmina Olszanka Górna",
+      "nip": "9994325687",
+      "regon": "999855765",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999455",
+    "numer_postepowania": "SA.270.11.2026",
+    "numer_ted": null,
+    "tytul": "Świadczenie usług ochrony fizycznej osób i mienia"
+  }
+}

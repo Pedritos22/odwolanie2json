@@ -1,0 +1,45 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9996480761",
+        "nazwa": "Holtera Farmacja S.A.",
+        "nip": "9993420774",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Dorota Jankowska"
+        }
+      ]
+    },
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9996776344",
+        "nazwa": "Peltron Energia S.A.",
+        "nip": "9998810238",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Karolina Górska"
+        },
+        {
+          "imie_nazwisko": "Dariusz Nowak"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Dariusz Jankowski",
+      "pesel": null
+    },
+    {
+      "imie_nazwisko": "Rafał Krawczyk",
+      "pesel": null
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-03-20",
+    "czynnosc_dzien": "2026-03-12",
+    "czynnosc_powod_id": 5,
+    "czynnosc_opis": "Modyfikacja treści SWZ",
+    "miejscowosc": "Kraków"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9995721305",
+      "nazwa": "Jasmar Instalacje sp. z o.o. sp.k.",
+      "nip": "9991616763",
+      "regon": "999505261",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Natalia Pawlak",
+        "nazwa": "Kancelaria Radcy Prawnego Natalia Pawlak",
+        "mail": "biuro@pawlak-legal.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Szpital Powiatowy w Sokolnikach Nowych",
+      "nip": "9993496027",
+      "regon": "999372966",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999619",
+    "numer_postepowania": "SA.270.6.2026",
+    "numer_ted": null,
+    "tytul": "Termomodernizacja budynku Szkoły Podstawowej nr 7 w Sokolnikach Nowych"
+  }
+}

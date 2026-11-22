@@ -1,0 +1,45 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-01-30",
+    "czynnosc_dzien": "2026-01-21",
+    "czynnosc_powod_id": 2,
+    "czynnosc_opis": "Ogłoszenie wyboru oferty",
+    "miejscowosc": "Lublin"
+  },
+  "Odwolujacy": [
+    {
+      "krs": null,
+      "nazwa": "ARVENTO-MED Łukasz Szymański",
+      "nip": "9991828896",
+      "regon": "999837081",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Tomasz Górski",
+        "nazwa": "Górski & Czarnecka Adwokaci i Radcowie Prawni s.c.",
+        "mail": "t.gorski@legal.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Zarząd Dróg Powiatowych w Wrzosowie",
+      "nip": "9990066817",
+      "regon": "999792237",
+      "prowadzacy_postepowanie": 1
+    },
+    {
+      "krs": "9992710512",
+      "nazwa": "Miejskie Przedsiębiorstwo Komunikacyjne w Kamiennej Strudze sp. z o.o.",
+      "nip": "9999837251",
+      "regon": "999278121",
+      "prowadzacy_postepowanie": 0
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999350",
+    "numer_postepowania": "WI-ZP.272.10.2026",
+    "numer_ted": "999731-2026",
+    "tytul": "Dostawa produktów leczniczych i wyrobów medycznych – 8 pakietów"
+  }
+}

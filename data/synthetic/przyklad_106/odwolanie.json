@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-08-31",
+    "czynnosc_dzien": "2026-08-21",
+    "czynnosc_powod_id": 5,
+    "czynnosc_opis": "Modyfikacja treści SWZ",
+    "miejscowosc": "Rzeszów"
+  },
+  "Odwolujacy": [
+    {
+      "krs": null,
+      "nazwa": "EKOVENT-TRANS Ewa Czarnecka",
+      "nip": "9993875925",
+      "regon": "999115324",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Sebastian Jankowski",
+        "nazwa": "Kancelaria Radcy Prawnego Sebastian Jankowski",
+        "mail": "s.jankowski@lex.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": "9996210761",
+      "nazwa": "Przedsiębiorstwo Wodociągów i Kanalizacji w Sokolnikach Nowych sp. z o.o.",
+      "nip": "9997707751",
+      "regon": "999106265",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": null,
+    "numer_postepowania": "IR.271.22.2026",
+    "numer_ted": "999239-2026",
+    "tytul": "Odbiór i transport odpadów komunalnych z terenu Gminy Sokolniki Nowe"
+  }
+}

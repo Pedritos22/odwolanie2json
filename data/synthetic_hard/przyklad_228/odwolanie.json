@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-07-16",
+    "czynnosc_dzien": "2026-07-11",
+    "czynnosc_powod_id": 5,
+    "czynnosc_opis": "Modyfikacja treści SWZ",
+    "miejscowosc": "Wrocław"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9997711787",
+      "nazwa": "Belcor Serwis spółka akcyjna",
+      "nip": "9991617722",
+      "regon": "999367014",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Katarzyna Krawczyk",
+        "nazwa": "Kancelaria Radcy Prawnego Katarzyna Krawczyk",
+        "mail": "k.krawczyk@adwokaci.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": "9995773580",
+      "nazwa": "Cenvia Wodociągi sp. z o.o.",
+      "nip": "9993996103",
+      "regon": "999680389",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999521",
+    "numer_postepowania": "DZP.382.PN.8.2026",
+    "numer_ted": null,
+    "tytul": "Usługi restauracyjne na rzecz uczniów Szkoły Podstawowej nr 25 w Kamiennej Strudze w latach 2027–2028"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": null,
+        "nazwa": "Cordis Ekologia spółka z ograniczoną odpowiedzialnością",
+        "nip": "9992156387",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Kamil Nowicki"
+        },
+        {
+          "imie_nazwisko": "Anna Dąbrowska"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Barbara Kaczmarek",
+      "pesel": null
+    }
+  ]
+}

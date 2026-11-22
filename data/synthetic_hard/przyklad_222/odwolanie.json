@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-10-17",
+    "czynnosc_dzien": "2026-10-08",
+    "czynnosc_powod_id": 1,
+    "czynnosc_opis": "Decyzja o odrzuceniu oferty",
+    "miejscowosc": "Poznań"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9998415644",
+      "nazwa": "Kortex Energia spółka akcyjna",
+      "nip": "9998686040",
+      "regon": "999436689",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Piotr Wróblewski",
+        "nazwa": "Kancelaria Prawna Wróblewski & Partnerzy",
+        "mail": "p.wroblewski@lex.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Zespół Szkół nr 2 w Lipowcu Wielkim",
+      "nip": "9995537807",
+      "regon": "999508160",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999050",
+    "numer_postepowania": "ZP.271.27.2026",
+    "numer_ted": null,
+    "tytul": "Zakup karnetów sportowo-rekreacyjnych dla pracowników Zamawiającego"
+  }
+}

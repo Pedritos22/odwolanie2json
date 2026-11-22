@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-10-24",
+    "czynnosc_dzien": "2026-10-17",
+    "czynnosc_powod_id": 5,
+    "czynnosc_opis": "Modyfikacja treści SWZ",
+    "miejscowosc": "Katowice"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9998008374",
+      "nazwa": "Belcor Logistyka spółka akcyjna",
+      "nip": "9990718817",
+      "regon": "999817411",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Joanna Czarnecka",
+        "nazwa": "Czarnecka i Wspólnicy Kancelaria Adwokacka sp.k.",
+        "mail": "j.czarnecka@legal.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Zespół Szkół nr 2 w Lipowcu Wielkim",
+      "nip": "9993192540",
+      "regon": "999499201",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999296",
+    "numer_postepowania": "ZP.271.26.2026",
+    "numer_ted": null,
+    "tytul": "Świadczenie usług ratownictwa wodnego na pływalni krytej w Lipowcu Wielkim"
+  }
+}

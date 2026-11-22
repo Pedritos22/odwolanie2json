@@ -1,0 +1,28 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9994069563",
+        "nazwa": "Cenvia Logistyka Spółka Akcyjna",
+        "nip": "9991439545",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Łukasz Sadowski"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Mateusz Pawlak",
+      "pesel": null
+    },
+    {
+      "imie_nazwisko": "Natalia Nowak",
+      "pesel": null
+    }
+  ]
+}

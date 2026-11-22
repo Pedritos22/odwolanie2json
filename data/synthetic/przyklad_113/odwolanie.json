@@ -1,0 +1,45 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-03-02",
+    "czynnosc_dzien": "2026-02-23",
+    "czynnosc_powod_id": 11,
+    "czynnosc_opis": "Opis przedmiotu zamówienia (OPZ)",
+    "miejscowosc": "Kraków"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9999660268",
+      "nazwa": "Belcor Farmacja S.A.",
+      "nip": "9993754742",
+      "regon": "999154778",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Aleksandra Kaczmarek",
+        "nazwa": "Kaczmarek Kaczmarek i Wspólnicy Kancelaria Prawna sp.k.",
+        "mail": "biuro@kaczmarek-legal.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Zarząd Dróg Powiatowych w Kamiennej Strudze",
+      "nip": "9993663040",
+      "regon": "999461813",
+      "prowadzacy_postepowanie": 1
+    },
+    {
+      "krs": null,
+      "nazwa": "Centrum Usług Wspólnych Gminy Topolin",
+      "nip": "9998205402",
+      "regon": "999491530",
+      "prowadzacy_postepowanie": 0
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": null,
+    "numer_postepowania": "SA.270.26.2026",
+    "numer_ted": "999333-2026",
+    "tytul": "Dostawa aparatury medycznej na potrzeby Oddziału Kardiologii"
+  }
+}

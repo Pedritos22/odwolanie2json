@@ -1,0 +1,24 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": "Iwona Michalak",
+        "krs": null,
+        "nazwa": "CENVIA-BUD Iwona Michalak",
+        "nip": "9995564052",
+        "typ": "osoba_fizyczna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Iwona Michalak"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Dorota Wiśniewska",
+      "pesel": null
+    }
+  ]
+}
