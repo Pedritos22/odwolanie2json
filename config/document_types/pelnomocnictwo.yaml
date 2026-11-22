@@ -60,6 +60,9 @@ fields:
     type: person_name
     nullable: false
     description: "Imię i nazwisko osoby podpisującej w imieniu mocodawcy, w mianowniku, bez funkcji."
+    # podpisuje mocodawca, nie pełnomocnik: w 74 referencjach nigdy ta sama osoba, a LLM przy podpisie
+    # elektronicznym bez nazwiska wpisywał tu pełnomocnika
+    differs_from: pelnomocnicy[].imie_nazwisko
 
   - path: pelnomocnicy[].imie_nazwisko
     type: person_name
