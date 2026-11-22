@@ -45,6 +45,11 @@ FIXES = Path("eval/reference_fixes.yaml")
 NEGATIVES = Path("data/negatives")  # WP10: python -m eval.fetch_negatives
 # WP10: prawdziwe sprawy opublikowane przez zamawiających; przy pozytywie leży <plik>.<typ>.json
 WEB = Path("data/web/sprawy")
+# świeże dane spoza strojenia (e-Zamówienia, gov.pl), ten sam układ referencji co WEB
+FRESH = Path("data/web/fresh_cases")
+# ślepy test: referencje pisane przed uruchomieniem pipeline'u, bez poprawek pod te sprawy
+BLIND = Path("data/web/blind_cases")
+SPLIT_ROOTS = {"web": WEB, "fresh": FRESH, "blind": BLIND}
 
 
 def cases(split: str, root: Path = DATA) -> list[Path]:
@@ -53,8 +58,8 @@ def cases(split: str, root: Path = DATA) -> list[Path]:
         return sorted(d for kind in SCAN_TYPES for d in (SCANS / kind).glob("*") if d.is_dir())
     if split == "neg":
         return [DATA / "negatywne", *sorted(d for d in NEGATIVES.glob("*") if d.is_dir())]
-    if split == "web":
-        return sorted(d for d in WEB.glob("*") if d.is_dir())
+    if split in SPLIT_ROOTS:
+        return sorted(d for d in SPLIT_ROOTS[split].glob("*") if d.is_dir())
     out = []
     for d in sorted(root.glob("przyklad_*")):
         n = int(d.name.split("_")[1])
@@ -67,7 +72,7 @@ def reference_for(pdf: Path) -> tuple[str | None, Path | None]:
     """Typ i plik referencji dla PDF-a sprawy; ``(None, None)`` = negatyw."""
     if pdf.parent == DATA / "negatywne" or pdf.parent.parent == NEGATIVES:
         return None, None
-    if pdf.parent.parent == WEB:  # <plik>.<typ>.json; bez niego PDF jest negatywem
+    if pdf.parent.parent in SPLIT_ROOTS.values():  # <plik>.<typ>.json; bez niego PDF jest negatywem
         typed = re.compile(re.escape(pdf.stem) + r"\.([a-z_]+)\.json")
         refs = sorted(r for r in pdf.parent.glob("*.json") if typed.fullmatch(r.name))
         if not refs:
@@ -151,7 +156,9 @@ def accounts_as_written(
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument(
-        "--split", choices=["dev", "holdout", "all", "skany", "neg", "web"], default="dev"
+        "--split",
+        choices=["dev", "holdout", "all", "skany", "neg", "web", "fresh", "blind"],
+        default="dev",
     )
     ap.add_argument(
         "--oracle", action="store_true", help="typ dokumentu z nazwy (tylko ekstrakcja)"
