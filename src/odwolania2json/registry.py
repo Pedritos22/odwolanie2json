@@ -43,6 +43,7 @@ VALUE_TYPES: frozenset[str] = frozenset(
         "bzp_number",
         "ted_number",
         "ref_id",
+        "org_name",
         "enum",
     }
 )

@@ -99,6 +99,9 @@ fields:
       # zdania wprost o zaskarżonej czynności
       - regex: {all_pages: true, pattern: '(?i:zaskarżon\w*\s+czynnoś\w*)[^.;]{0,100}?(?:w\s+dniu|z\s+dnia|dnia)\s+(?P<v>{{DATA}})', occurrence: all}
       - regex: {all_pages: true, pattern: 'Zamawiając\w*\s+(?:w\s+dniu|dnia)\s+(?P<v>{{DATA}})', occurrence: all}
+      # termin liczony od publikacji ogłoszenia: zaskarżona jest treść ogłoszenia/SWZ, więc to data czynności
+      # (Enel-Med, str. 5). Bez modeli (2026-11-22): 1/1 zgodne, 0 trafień w innych odwołaniach
+      - regex: {all_pages: true, pattern: '(?i:liczon\w*\s+od\s+dnia\s+(?:opublikowania|zamieszczenia|publikacji)\s+ogłoszeni\w*)[^.;]{0,80}?(?:w\s+dniu|z\s+dnia|dnia)\s+(?P<v>{{DATA}})'}
   - path: OdwolanieKIO.czynnosc_powod_id
     type: int
     nullable: false
@@ -118,6 +121,13 @@ fields:
       - regex: {value: 11, pattern: '(?i:odwołani\w*)\s+(?i:od|wobec|na)\b[\s:.]*(?:1[.)]\s*)?(?i:(?:czynnoś\w*\s+(?:Zamawiającego\s+)?(?:polegając\w*\s+na\s+)?)?)(?i:(?:treści\s+|postanowie\w*\s+)?(?:opis\w*\s+przedmiotu\s+zamówienia|S?OPZ\b))'}
       - regex: {value: 12, pattern: '(?i:odwołani\w*)\s+(?i:od|wobec|na)\b[\s:.]*(?:1[.)]\s*)?(?i:(?:czynnoś\w*\s+(?:Zamawiającego\s+)?(?:polegając\w*\s+na\s+)?)?)(?i:(?:treści\s+)?(?:projektowan\w*\s+postanowie\w*\s+umowy|PPU\b|wzor\w*\s+umowy|postanowie\w*\s+umowy))'}
       - regex: {value: 4, pattern: '(?i:odwołani\w*)\s+(?i:od|wobec|na)\b[\s:.]*(?:1[.)]\s*)?(?i:(?:czynnoś\w*\s+(?:Zamawiającego\s+)?(?:polegając\w*\s+na\s+)?)?)(?i:(?:ustaleni\w*\s+)?(?:treści\s+|postanowie\w*\s+)?(?:specyfikac\w*|SWZ\b|dokument\w*\s+zamówienia|ogłoszeni\w*\s+o\s+zamówieniu))'}
+      # to samo, gdy czynność stoi za wtrętem: „odwołanie od/wobec czynności …, polegającej na niezgodnym z
+      # przepisami sformułowaniu treści SWZ” (Politechnika Poznańska), „… w zakresie: 1. ukształtowania treści SWZ”
+      # (PZU), „… polegające na: - nieuprawnionym ukształtowaniu przedmiotu zamówienia” (Bałtów). Tylko treść
+      # dokumentów zamówienia (4/11/12). Bez modeli (2026-11-22): 3/3 na web, 0 trafień na dane/ i syntetycznych.
+      - regex: {value: 11, pattern: '(?i:odwołani\w*)\s+(?i:od|wobec)\s+(?i:czynnoś\w*)[\s\S]{0,450}?(?i:polegając\w*\s+na|w\s+zakresie)[\s:–-]*(?:1[.)]\s*|-\s*)?(?i:(?:nieuprawnion\w*|niezgodn\w*\s+z\s+przepisami(?:\s+[\wąćęłńóśźż]+){0,4}?|nieprawidłow\w*|wadliw\w*)\s+)?(?i:(?:ukształtowani\w*|opisani\w*|opis\w*)\s+(?:opisu\s+)?przedmiotu\s+zamówienia)'}
+      - regex: {value: 12, pattern: '(?i:odwołani\w*)\s+(?i:od|wobec)\s+(?i:czynnoś\w*)[\s\S]{0,450}?(?i:polegając\w*\s+na|w\s+zakresie)[\s:–-]*(?:1[.)]\s*|-\s*)?(?i:(?:nieuprawnion\w*|niezgodn\w*\s+z\s+przepisami(?:\s+[\wąćęłńóśźż]+){0,4}?|nieprawidłow\w*|wadliw\w*)\s+)?(?i:ukształtowani\w*|sformułowani\w*|ustaleni\w*|określeni\w*|opisani\w*)\s+(?i:treści\s+)?(?i:projektowan\w*\s+postanowie\w*\s+umowy|wzor\w*\s+umowy|postanowie\w*\s+umowy)'}
+      - regex: {value: 4, pattern: '(?i:odwołani\w*)\s+(?i:od|wobec)\s+(?i:czynnoś\w*)[\s\S]{0,450}?(?i:polegając\w*\s+na|w\s+zakresie)[\s:–-]*(?:1[.)]\s*|-\s*)?(?i:(?:nieuprawnion\w*|niezgodn\w*\s+z\s+przepisami(?:\s+[\wąćęłńóśźż]+){0,4}?|nieprawidłow\w*|wadliw\w*)\s+)?(?i:ukształtowani\w*|sformułowani\w*|ustaleni\w*|określeni\w*|opisani\w*)\s+(?i:treści\s+)?(?i:specyfikac\w*|SWZ\b|dokument\w*\s+zamówienia|ogłoszeni\w*\s+o\s+zamówieniu)'}
       # osobna decyzja na krótkim wycinku: Basal myli się, gdy obok zdania o czynności widzi
       # treść zarzutów (w partii 01–39 „Zarzut nr 1” opisuje zwykle coś spoza słownika)
       - choice:
@@ -160,10 +170,17 @@ fields:
       - regex: '\bKRS\b{{PO_ETYKIECIE}}(?P<v>{{NR_KRS}})'
       - llm
   - path: Odwolujacy[].nazwa
-    type: string
+    type: org_name
     nullable: false
     compare: long_string
     description: "Pełna nazwa Odwołującego (przy konsorcjum: lidera)."
+    methods:
+      # pierwsza linia nazwy po etykiecie strony w jej segmencie (z drugą linią, gdy zaczyna się małą literą),
+      # z pominięciem adresu KIO w dwukolumnowym nagłówku; konsorcjum i „…, prowadząca działalność” → LLM.
+      # Bez modeli (2026-11-22): 0 błędnych na dane/ i syntetycznych (115 zgodnych), web 20/22 zgodnych;
+      # LLM brał kancelarię z papieru firmowego (Bałtów) albo dane Odwołującego jako Zamawiającego
+      - regex: '^[ \t„\"*•-]*Odwołując\w*[^\n:]{0,120}:[ \t]*(?:\n(?:[ \t]*(?:Do:?|Prezes\w*\s+Krajowej[^\n]*|Krajowa\s+Izba[^\n]*|ul\.\s*Postępu[^\n]*|\d{2}\s*[-–]\s*\d{3}\s+Warszawa[^\n]*)[ \t]*\n)*)?[ \t]*(?=\S)(?!(?i:konsorcj|wykonawc|lider|partner|członek|reprezent|ul\.|al\.|tel|e-?mail|KRS|NIP|REGON))(?P<v>(?:(?![ \t]+(?:z[ \t]+siedzib|(?:ul|al|pl|os)\.[ \t]))[^\n,]){3,150}(?:\n[ \t]*(?=[a-ząćęłńóśźż])(?!(?:ul|al|pl|os)\.|tel|e-?mail|z[ \t]+siedzib|[^\n]*@)(?:(?![ \t]+(?:z[ \t]+siedzib|(?:ul|al|pl|os)\.[ \t]))[^\n,]){1,80})?)(?![^\n]{0,80}(?i:prowadząc|działalnoś))'
+      - llm
   - path: Odwolujacy[].nip
     type: nip
     description: "NIP Odwołującego (lidera konsorcjum), 10 cyfr."
@@ -200,8 +217,14 @@ fields:
     type: person_name
     description: "Imię i nazwisko pierwszej osoby wymienionej jako reprezentant Odwołującego, w mianowniku, bez tytułów."
     null_unless: {equals: {field: "Odwolujacy[].przez-pelnomocnika", value: 1}}
+    methods:
+      # pierwsza osoba po „reprezentowany przez” w bloku Odwołującego (przed etykietą Zamawiającego); biernik
+      # i tytuły zdejmuje person_name. Bez modeli (2026-11-22): 105/105 zgodnych z referencją tam, gdzie trafia
+      # (dane/ 60, synthetic 14, synthetic_hard 23, web 8), 0 błędnych; LLM wybierał drugiego reprezentanta (Edenred)
+      - regex: {whole_text: true, pattern: '(?:^|\n)[ \t„\"*•-]*(?i:Odwołując\w*)[^\n:]{0,120}:(?:(?!\n[ \t„\"*•-]*(?i:Zamawiając\w*)[^\n:]{0,120}:)[\s\S]){0,700}?(?i:reprezentowan\w*|zastępowan\w*)\s+przez(?:\s+pełnomocnika)?[ \t]*:?\s*(?:(?i:adw\.|adwokat\w*|r\.\s?pr\.|radc\w*\s+prawn\w*|mec\.|apl\.\s*(?:adw|radc)\.)\s*)?(?P<v>[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźżA-ZĄĆĘŁŃÓŚŹŻ]+(?:-[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźżA-ZĄĆĘŁŃÓŚŹŻ]+)?(?:[ \t]+[A-ZĄĆĘŁŃÓŚŹŻ]\.)?(?:[ \t]+[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźżA-ZĄĆĘŁŃÓŚŹŻ]+(?:-[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźżA-ZĄĆĘŁŃÓŚŹŻ]+)?){1,2})'}
+      - llm
   - path: Odwolujacy[].pelnomocnik.nazwa
-    type: string
+    type: org_name
     compare: long_string
     description: "Nazwa kancelarii lub podmiotu zatrudniającego pełnomocnika (adres do korespondencji)."
     null_unless: {equals: {field: "Odwolujacy[].przez-pelnomocnika", value: 1}}
@@ -209,26 +232,42 @@ fields:
     type: email
     description: "Adres e-mail kontaktowy pełnomocnika."
     null_unless: {equals: {field: "Odwolujacy[].przez-pelnomocnika", value: 1}}
+    methods:
+      # pierwszy e-mail po „reprezentowany przez” w bloku Odwołującego: 104/104 zgodnych tam, gdzie trafia, 0 błędnych
+      - regex: {whole_text: true, pattern: '(?:^|\n)[ \t„\"*•-]*(?i:Odwołując\w*)[^\n:]{0,120}:(?:(?!\n[ \t„\"*•-]*(?i:Zamawiając\w*)[^\n:]{0,120}:)[\s\S]){0,700}?(?i:reprezentowan\w*|zastępowan\w*)\s+przez(?:\s+pełnomocnika)?[ \t]*:?\s*(?:(?!\n[ \t„\"*•-]*(?i:Zamawiając\w*)[^\n:]{0,120}:)[\s\S]){0,500}?(?P<v>[\w.+-]+@[\w-]+(?:\.[\w-]+)+)'}
+      - llm
 
   - path: Zamawiajacy[].krs
     type: krs
+    # numer Odwołującego nigdy nie należy do Zamawiającego (0/123 referencji); LLM wpisywał go przy
+    # dwukolumnowym nagłówku (Bałtów). Jednokierunkowo: numery Odwołującego daje regex w jego segmencie
+    differs_from: Odwolujacy[].krs
     description: "KRS Zamawiającego, jeśli jawnie podany przy Zamawiającym."
     methods:
       - regex: '\bKRS\b{{PO_ETYKIECIE}}(?P<v>{{NR_KRS}})'
       - llm
   - path: Zamawiajacy[].nazwa
-    type: string
+    type: org_name
     nullable: false
     compare: long_string
     description: "Pełna nazwa Zamawiającego."
+    methods:
+      # pierwsza linia nazwy po etykiecie strony w jej segmencie (z drugą linią, gdy zaczyna się małą literą),
+      # z pominięciem adresu KIO w dwukolumnowym nagłówku; konsorcjum i „…, prowadząca działalność” → LLM.
+      # Bez modeli (2026-11-22): 0 błędnych na dane/ i syntetycznych (115 zgodnych), web 20/22 zgodnych;
+      # LLM brał kancelarię z papieru firmowego (Bałtów) albo dane Odwołującego jako Zamawiającego
+      - regex: '^[ \t„\"*•-]*(?:\d+[).][ \t]*)?Zamawiając\w*[^\n:]{0,120}:[ \t]*(?:\n(?:[ \t]*(?:Do:?|Prezes\w*\s+Krajowej[^\n]*|Krajowa\s+Izba[^\n]*|ul\.\s*Postępu[^\n]*|\d{2}\s*[-–]\s*\d{3}\s+Warszawa[^\n]*)[ \t]*\n)*)?[ \t]*(?=\S)(?!(?i:konsorcj|wykonawc|lider|partner|członek|reprezent|ul\.|al\.|tel|e-?mail|KRS|NIP|REGON))(?P<v>(?:(?![ \t]+(?:z[ \t]+siedzib|(?:ul|al|pl|os)\.[ \t]))[^\n,]){3,150}(?:\n[ \t]*(?=[a-ząćęłńóśźż])(?!(?:ul|al|pl|os)\.|tel|e-?mail|z[ \t]+siedzib|[^\n]*@)(?:(?![ \t]+(?:z[ \t]+siedzib|(?:ul|al|pl|os)\.[ \t]))[^\n,]){1,80})?)(?![^\n]{0,80}(?i:prowadząc|działalnoś))'
+      - llm
   - path: Zamawiajacy[].nip
     type: nip
+    differs_from: Odwolujacy[].nip
     description: "NIP Zamawiającego, jeśli jawnie podany przy Zamawiającym."
     methods:
       - regex: '\bNIP\b{{PO_ETYKIECIE}}(?P<v>{{NR_NIP}})'
       - llm
   - path: Zamawiajacy[].regon
     type: regon
+    differs_from: Odwolujacy[].regon
     description: "REGON Zamawiającego, jeśli jawnie podany przy Zamawiającym."
     methods:
       - regex: '\bREGON\b{{PO_ETYKIECIE}}(?P<v>{{NR_REGON}})'

@@ -32,9 +32,15 @@ def join_spaced_capitals(text: str) -> str:
     return _SPACED.sub(lambda m: m.group(0).replace(" ", ""), text)
 
 
+# Warstwa tekstowa części PDF-ów wstawia spację po „ó” w środku słowa („Rzeszó w”, „głó wny”). Żadne polskie
+# słowo nie kończy się na „ó” przed słowem z małej litery; w dane/ i syntetycznych 0 trafień.
+_SPLIT_O = re.compile(r"(?<=[^\W\d_])ó (?=[a-ząćęłńśźż])")
+
+
 def normalize_text(text: str) -> str:
     text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\ufffe", "")
-    return join_spaced_capitals(unicodedata.normalize("NFC", text))
+    text = _SPLIT_O.sub("ó", unicodedata.normalize("NFC", text))
+    return join_spaced_capitals(text)
 
 
 def image_coverage(page: pdfium.PdfPage) -> float:

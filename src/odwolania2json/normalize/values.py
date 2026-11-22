@@ -30,7 +30,7 @@ MONTHS = {
 }  # fmt: skip
 
 _PERSON_TITLES = re.compile(
-    r"^(?:(?:adw\.|adwokat(?:a|owi)?|apl\.\s*adw\.|r\.\s*pr\.|radc(?:a|y|zy)\s+prawn(?:y|ego|emu)|"
+    r"^(?:(?:adw\.|adwokat(?:a|owi)?|apl\.\s*adw\.|r\.\s*pr\.|radc(?:a|y|zy|ę|ą)\s+prawn(?:y|ego|emu|ym)|aplikant\w*\s+(?:adwokack|radcowsk)\w*|"
     r"mec\.|mecenas|dr\s+hab\.|dr|prof\.|pan[iau]?|p\.)\s+)+",
     re.IGNORECASE,
 )
@@ -78,6 +78,60 @@ def clean_text(value: Any) -> str | None:
 # kropka kończąca zdanie po zwykłym słowie („… na lata 2025–2026.”), nie po skrócie („sp. z o.o.”,
 # „S.A.”, „r.”): na referencjach nie zmienia żadnej z 221 wartości zakończonych kropką
 _SENTENCE_DOT = re.compile(r"(?<=[^\s.]{4})\.$")
+
+
+# forma prawna w mianowniku → przypadki zależne (dopełniacz, biernik, narzędnik, miejscownik). W zdaniu
+# „Działając w imieniu Enel-Med spółki akcyjnej …” nazwa stoi w dopełniaczu, a wartość ma być w mianowniku.
+LEGAL_FORMS: dict[str, tuple[str, ...]] = {
+    "spółka z ograniczoną odpowiedzialnością": (
+        "spółki z ograniczoną odpowiedzialnością",
+        "spółkę z ograniczoną odpowiedzialnością",
+        "spółką z ograniczoną odpowiedzialnością",
+        "spółce z ograniczoną odpowiedzialnością",
+    ),
+    "spółka komandytowo-akcyjna": (
+        "spółki komandytowo-akcyjnej",
+        "spółkę komandytowo-akcyjną",
+        "spółką komandytowo-akcyjną",
+        "spółce komandytowo-akcyjnej",
+    ),
+    "spółka akcyjna": ("spółki akcyjnej", "spółkę akcyjną", "spółką akcyjną", "spółce akcyjnej"),
+    "spółka komandytowa": (
+        "spółki komandytowej",
+        "spółkę komandytową",
+        "spółką komandytową",
+        "spółce komandytowej",
+    ),
+    "spółka jawna": ("spółki jawnej", "spółkę jawną", "spółką jawną", "spółce jawnej"),
+    "spółka partnerska": (
+        "spółki partnerskiej",
+        "spółkę partnerską",
+        "spółką partnerską",
+        "spółce partnerskiej",
+    ),
+}
+
+
+_SPACED_DASH = re.compile(r"\b([A-ZĄĆĘŁŃÓŚŹŻ]\w+)\s+[–-]\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ]\w{0,3}\b)")
+
+
+def norm_org_name(value: Any) -> str | None:
+    """Nazwa podmiotu: forma prawna w przypadku zależnym na końcu → mianownik
+    („Centrum Medyczne Enel-Med spółki akcyjnej” → „… spółka akcyjna”); reszta nazwy bez zmian."""
+    text = norm_string(value)
+    if text is None:
+        return None
+    # „Enel – Med” → „Enel-Med”: łącznik otoczony spacjami przed krótkim członem (do 4 liter, jak w markach);
+    # „Gmina Wrocław - Szkoła Podstawowa” (dwa podmioty) zostaje bez zmian
+    text = _SPACED_DASH.sub(r"\1-", text)
+    low = text.lower()
+    for nominative, forms in LEGAL_FORMS.items():
+        for form in forms:
+            if low.endswith(form):
+                tail = text[len(text) - len(form) :]
+                new = nominative.upper() if tail.isupper() else nominative
+                return text[: len(text) - len(form)] + new
+    return text
 
 
 def norm_string(value: Any) -> str | None:
@@ -145,12 +199,178 @@ def _masc_noun_surname(token: str) -> str:
     return stem
 
 
+# biernik → mianownik („reprezentowana przez radcę prawnego Damiana Budzisa”, „adw. Katarzynę Buchowiecką”).
+# Imiona męskie z listy (biernik = dopełniacz). Formy, które są też żeńskim mianownikiem („Kamila”,
+# „Dominika”, „Jarosława”), zmieniamy tylko wtedy, gdy nazwisko też stoi w bierniku.
+_MASC_NAMES = [
+    "Adam",
+    "Adrian",
+    "Albert",
+    "Aleksander",
+    "Andrzej",
+    "Antoni",
+    "Arkadiusz",
+    "Artur",
+    "Bartłomiej",
+    "Bartosz",
+    "Bogdan",
+    "Bogusław",
+    "Borys",
+    "Cezary",
+    "Czesław",
+    "Damian",
+    "Daniel",
+    "Dariusz",
+    "Dawid",
+    "Dominik",
+    "Edward",
+    "Emil",
+    "Eryk",
+    "Eugeniusz",
+    "Fabian",
+    "Feliks",
+    "Filip",
+    "Franciszek",
+    "Gabriel",
+    "Grzegorz",
+    "Henryk",
+    "Hubert",
+    "Igor",
+    "Ignacy",
+    "Ireneusz",
+    "Jacek",
+    "Jakub",
+    "Jan",
+    "Janusz",
+    "Jarosław",
+    "Jerzy",
+    "Józef",
+    "Julian",
+    "Juliusz",
+    "Kacper",
+    "Kajetan",
+    "Kamil",
+    "Karol",
+    "Kazimierz",
+    "Konrad",
+    "Krystian",
+    "Krzysztof",
+    "Leszek",
+    "Lucjan",
+    "Łukasz",
+    "Maciej",
+    "Maksymilian",
+    "Marcin",
+    "Marek",
+    "Marian",
+    "Mariusz",
+    "Mateusz",
+    "Michał",
+    "Mikołaj",
+    "Miłosz",
+    "Mirosław",
+    "Norbert",
+    "Oskar",
+    "Patryk",
+    "Paweł",
+    "Piotr",
+    "Przemysław",
+    "Radosław",
+    "Rafał",
+    "Remigiusz",
+    "Robert",
+    "Roman",
+    "Ryszard",
+    "Sebastian",
+    "Sławomir",
+    "Stanisław",
+    "Stefan",
+    "Szymon",
+    "Tadeusz",
+    "Tomasz",
+    "Tymoteusz",
+    "Wacław",
+    "Waldemar",
+    "Wiesław",
+    "Wiktor",
+    "Witold",
+    "Władysław",
+    "Wojciech",
+    "Zbigniew",
+    "Zdzisław",
+    "Zenon",
+]
+
+
+def _masc_genitive(name: str) -> str:
+    low = name.lower()
+    if low.endswith(("ek", "eł")) and low not in {"henryk"}:  # Marek → Marka, Paweł → Pawła
+        return name[:-2] + name[-1] + "a"
+    if low.endswith(("i", "y")):  # Antoni → Antoniego, Jerzy → Jerzego
+        return name + "ego"
+    return name + "a"
+
+
+_MASC_ACC = {_masc_genitive(n).lower(): n for n in _MASC_NAMES}
+_FEM_NOMINATIVE_TOO = {
+    "kamila",
+    "dominika",
+    "daniela",
+    "gabriela",
+    "jana",
+    "juliana",
+    "mariana",
+    "huberta",
+}
+
+
+def _masc_acc_surname(token: str) -> str | None:
+    """„Kowalskiego” → „Kowalski”, „Budzisa” → „Budzis”, „Dudka” → „Dudek”, „Wardę” → „Warda”."""
+    if adj := _swap(token, (("skiego", "ski"), ("ckiego", "cki"), ("dzkiego", "dzki"))):
+        return adj
+    low = token.lower()
+    if low.endswith("ę") and len(token) > 3:
+        return token[:-1] + "a"
+    if low.endswith(("ska", "cka", "dzka")):  # żeńskie nazwisko w mianowniku
+        return None
+    if low.endswith("a") and len(token) > 3 and low[-2] not in "aąeęioóuy":
+        stem = token[:-1]
+        if (
+            stem[-1] in "kl" and stem[-2].lower() not in "aąeęioóuyl"
+        ):  # Dudka → Dudek, Wróbla → Wróbel
+            return stem[:-1] + "e" + stem[-1]
+        return stem
+    return None
+
+
+def _strong_masc_acc(token: str) -> bool:
+    """Biernik męski nie do pomylenia z mianownikiem żeńskim („Kowalskiego”, „Sikorę”)."""
+    return token.lower().endswith(("skiego", "ckiego", "dzkiego", "ę"))
+
+
+def _accusative(first: str, rest: list[str]) -> str | None:
+    low = first.lower()
+    if (
+        low.endswith("ę") and len(first) >= 3
+    ):  # żeńskie: Ewę, Katarzynę, Natalię; mianownik nie kończy się na „ę”
+        tail = [t[:-1] + "a" if t.lower().endswith(("ą", "ę")) and len(t) > 3 else t for t in rest]
+        return " ".join([first[:-1] + "a", *tail])
+    if low in _MASC_ACC:
+        tail = [_masc_acc_surname(t) for t in rest]
+        ambiguous = low in _FEM_NOMINATIVE_TOO or low.endswith("sława")
+        if not ambiguous or any(_strong_masc_acc(t) for t in rest):  # „Kamila Sikora” to mianownik
+            return " ".join([_MASC_ACC[low], *(n or t for n, t in zip(tail, rest, strict=True))])
+    return None
+
+
 def nominative(text: str) -> str:
-    """Imię i nazwisko w celowniku → mianownik; inne formy bez zmian."""
+    """Imię i nazwisko w celowniku albo bierniku → mianownik; inne formy bez zmian."""
     tokens = text.split()
     if len(tokens) < 2 or not all(t[:1].isupper() for t in tokens):
         return text
     first, rest = tokens[0], tokens[1:]
+    if (acc := _accusative(first, rest)) is not None:
+        return acc
     low = first.lower()
     if low in _MASC_FIRST_MOBILE_E or (low.endswith("owi") and len(first) > 5):
         head = _MASC_FIRST_MOBILE_E.get(low) or first[:-3]
@@ -367,6 +587,7 @@ NORMALIZERS: dict[str, Callable[[Any], Any]] = {
     "bzp_number": norm_bzp,
     "ted_number": norm_ted,
     "ref_id": norm_ref_id,
+    "org_name": norm_org_name,
     "enum": norm_string,
 }
 

@@ -12,7 +12,7 @@ import unicodedata
 from difflib import SequenceMatcher
 from typing import Any
 
-from .values import MONTHS, clean_text, digits
+from .values import LEGAL_FORMS, MONTHS, clean_text, digits
 
 _QUOTES = str.maketrans({"„": '"', "”": '"', "“": '"', "«": '"', "»": '"', "‘": "'", "’": "'"})
 _DASHES = str.maketrans({"–": "-", "—": "-", "­": ""})
@@ -34,42 +34,10 @@ LABEL_WINDOW = 60
 _SEP = r"[\s\-./]{0,4}"  # między cyframi: spacja, myślnik, kropka, koniec linii z wcięciem
 
 
-# forma prawna w mianowniku → przypadki zależne (dopełniacz, biernik, narzędnik, miejscownik). W zdaniu
-# „Działając w imieniu Enel-Med spółki akcyjnej …” nazwa stoi w dopełniaczu, a wartość ma być w mianowniku.
-_LEGAL_FORMS: dict[str, tuple[str, ...]] = {
-    "spółka z ograniczoną odpowiedzialnością": (
-        "spółki z ograniczoną odpowiedzialnością",
-        "spółkę z ograniczoną odpowiedzialnością",
-        "spółką z ograniczoną odpowiedzialnością",
-        "spółce z ograniczoną odpowiedzialnością",
-    ),
-    "spółka komandytowo-akcyjna": (
-        "spółki komandytowo-akcyjnej",
-        "spółkę komandytowo-akcyjną",
-        "spółką komandytowo-akcyjną",
-        "spółce komandytowo-akcyjnej",
-    ),
-    "spółka akcyjna": ("spółki akcyjnej", "spółkę akcyjną", "spółką akcyjną", "spółce akcyjnej"),
-    "spółka komandytowa": (
-        "spółki komandytowej",
-        "spółkę komandytową",
-        "spółką komandytową",
-        "spółce komandytowej",
-    ),
-    "spółka jawna": ("spółki jawnej", "spółkę jawną", "spółką jawną", "spółce jawnej"),
-    "spółka partnerska": (
-        "spółki partnerskiej",
-        "spółkę partnerską",
-        "spółką partnerską",
-        "spółce partnerskiej",
-    ),
-}
-
-
 def declined_legal_forms(name: str) -> list[str]:
     """Ta sama nazwa z formą prawną w przypadkach zależnych (gdy nazwa kończy się formą w mianowniku)."""
     low = name.lower()
-    for nominative, forms in _LEGAL_FORMS.items():
+    for nominative, forms in LEGAL_FORMS.items():
         if low.endswith(nominative):
             stem = name[: len(name) - len(nominative)]
             return [stem + f for f in forms]

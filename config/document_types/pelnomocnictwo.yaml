@@ -50,7 +50,7 @@ fields:
     type: krs
     description: "KRS mocodawcy będącego osobą prawną."
   - path: mocodawca[].data.nazwa
-    type: string
+    type: org_name
     nullable: false
     description: "Pełna nazwa mocodawcy (przy działalności gospodarczej: firma)."
   - path: mocodawca[].data.nip

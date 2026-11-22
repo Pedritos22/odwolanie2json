@@ -72,3 +72,42 @@ def test_transfer_title_stops_at_operation_kind():
         "wpis od odwołania Centrum MedyczneEnel-Med S.A. w postęp. Zarząd Pałacu Kultury i Nauki "
         "sp. z o.o., 312/2026"
     )
+
+
+def _field_regex(type_id: str, path: str) -> str:
+    f = next(f for f in REG.types[type_id].fields if f.path == path)
+    return expand_macros(f.methods[0].regex.pattern, REG.macros)
+
+
+APPEAL_TWO_REPS = """Zamawiający:
+Samodzielny Publiczny Zespół Zakładów Opieki Zdrowotnej w Sierpcu
+e-mail: przetargi@szpital.example
+Odwołujący:
+Edenred Polska sp. z o.o.
+KRS: 0000116438, NIP: 6641003662
+reprezentowany przez:
+Katarzynę Buchowiecką
+e-mail: k.buchowiecka@example.com
+Katarzynę Baran
+e-mail: k.baran@kancelaria.example
+⎯ adres siedziby pełnomocnika: adw. Katarzyna Baran, Kancelaria Adwokacka"""
+
+
+def test_first_representative_and_her_email():
+    from odwolania2json.normalize.values import normalize
+
+    name = re.search(
+        _field_regex("odwolanie", "Odwolujacy[].pelnomocnik.imie_nazwisko"), APPEAL_TWO_REPS
+    )
+    mail = re.search(_field_regex("odwolanie", "Odwolujacy[].pelnomocnik.mail"), APPEAL_TWO_REPS)
+    assert normalize("person_name", name.group("v")) == "Katarzyna Buchowiecka"
+    assert mail.group("v") == "k.buchowiecka@example.com"
+
+
+def test_representative_of_the_contracting_authority_is_ignored():
+    text = (
+        "Zamawiający:\nGmina X\nreprezentowana przez: Jan Kowalski\nOdwołujący:\nFirma sp. z o.o.\n"
+    )
+    assert (
+        re.search(_field_regex("odwolanie", "Odwolujacy[].pelnomocnik.imie_nazwisko"), text) is None
+    )
