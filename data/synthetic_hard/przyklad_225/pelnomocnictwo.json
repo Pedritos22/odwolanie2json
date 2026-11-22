@@ -1,0 +1,41 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9995431819",
+        "nazwa": "Orvena Systemy spółka z ograniczoną odpowiedzialnością",
+        "nip": "9996142212",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Joanna Szymańska"
+        }
+      ]
+    },
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9998864235",
+        "nazwa": "Brovan Energia spółka z ograniczoną odpowiedzialnością",
+        "nip": "9991618093",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Sebastian Kowalski"
+        },
+        {
+          "imie_nazwisko": "Agnieszka Górska"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Mateusz Lewandowski",
+      "pesel": null
+    }
+  ]
+}

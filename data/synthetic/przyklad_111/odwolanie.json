@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-05-28",
+    "czynnosc_dzien": "2026-05-20",
+    "czynnosc_powod_id": 9,
+    "czynnosc_opis": "Decyzja o unieważnieniu postępowania",
+    "miejscowosc": "Lublin"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9994069563",
+      "nazwa": "Cenvia Logistyka Spółka Akcyjna",
+      "nip": "9991439545",
+      "regon": "999618077",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Mateusz Pawlak",
+        "nazwa": "Pawlak & Nowak Adwokaci i Radcowie Prawni s.c.",
+        "mail": "m.pawlak@prawo.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": "9994664122",
+      "nazwa": "Przedsiębiorstwo Wodociągów i Kanalizacji w Wrzosowie sp. z o.o.",
+      "nip": "9990284856",
+      "regon": "999258029",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": null,
+    "numer_postepowania": "ZOZ/ZP/35/26",
+    "numer_ted": "999368-2026",
+    "tytul": "Odbiór i transport odpadów komunalnych z terenu Gminy Wrzosowo"
+  }
+}

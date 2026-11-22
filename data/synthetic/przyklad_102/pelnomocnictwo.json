@@ -1,0 +1,28 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9992264686",
+        "nazwa": "Ultrex Medical Spółka Akcyjna",
+        "nip": "9994776473",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Monika Nowak"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Kamil Sikora",
+      "pesel": "86110822804"
+    },
+    {
+      "imie_nazwisko": "Joanna Czarnecka",
+      "pesel": "94111864239"
+    }
+  ]
+}

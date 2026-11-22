@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-05-11",
+    "czynnosc_dzien": "2026-05-07",
+    "czynnosc_powod_id": 1,
+    "czynnosc_opis": "Decyzja o odrzuceniu oferty",
+    "miejscowosc": "Gdańsk"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9995360518",
+      "nazwa": "Cordis Ekologia sp. z o.o.",
+      "nip": "9992156387",
+      "regon": "999032667",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Barbara Kaczmarek",
+        "nazwa": "Kancelaria Radcy Prawnego Barbara Kaczmarek",
+        "mail": "b.kaczmarek@adwokaci.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": "9990009494",
+      "nazwa": "Zakład Gospodarki Komunalnej w Sokolnikach Nowych sp. z o.o.",
+      "nip": "9991418069",
+      "regon": "999304143",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999758",
+    "numer_postepowania": "ZP.271.53.2026",
+    "numer_ted": null,
+    "tytul": "Dostawa materiałów eksploatacyjnych do drukarek i urządzeń wielofunkcyjnych z podziałem na części"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-09-12",
+    "czynnosc_dzien": "2026-09-05",
+    "czynnosc_powod_id": 5,
+    "czynnosc_opis": "Modyfikacja treści SWZ",
+    "miejscowosc": "Lublin"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9991369848",
+      "nazwa": "Inveco Systemy spółka akcyjna",
+      "nip": "9995789331",
+      "regon": "999331246",
+      "przez-pelnomocnika": 0,
+      "pelnomocnik": {
+        "imie_nazwisko": null,
+        "nazwa": null,
+        "mail": null
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Gmina Wrzosowo",
+      "nip": "9997125902",
+      "regon": "999548900",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999028",
+    "numer_postepowania": "ZP.271.5.2026",
+    "numer_ted": null,
+    "tytul": "Dostawa materiałów eksploatacyjnych do drukarek i urządzeń wielofunkcyjnych z podziałem na części"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-08-26",
+    "czynnosc_dzien": "2026-08-22",
+    "czynnosc_powod_id": 4,
+    "czynnosc_opis": "Publikacja specyfikacji warunków zamówienia (SWZ)",
+    "miejscowosc": "Wrocław"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9992910686",
+      "nazwa": "Gravis Technologie spółka z ograniczoną odpowiedzialnością",
+      "nip": "9998906412",
+      "regon": "999003795",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Robert Lewandowski",
+        "nazwa": "Kancelaria Prawna Lewandowski & Partnerzy",
+        "mail": "r.lewandowski@kancelaria.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Gmina Jarzębinów",
+      "nip": "9997212067",
+      "regon": "999105248",
+      "prowadzacy_postepowanie": 1
+    },
+    {
+      "krs": "9994260506",
+      "nazwa": "Zakład Gospodarki Komunalnej w Wrzosowie sp. z o.o.",
+      "nip": "9999801690",
+      "regon": "999671060",
+      "prowadzacy_postepowanie": 0
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999282",
+    "numer_postepowania": "ZP.271.12.2026",
+    "numer_ted": null,
+    "tytul": "Odbiór i zagospodarowanie odpadów komunalnych z terenu Gminy Jarzębinów w roku 2027"
+  }
+}

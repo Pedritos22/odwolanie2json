@@ -1,0 +1,27 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9992805377",
+        "nazwa": "Rombex Logistyka spółka akcyjna",
+        "nip": null,
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Jan Wróblewski"
+        },
+        {
+          "imie_nazwisko": "Anna Szymańska"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Krzysztof Kaczmarek",
+      "pesel": null
+    }
+  ]
+}

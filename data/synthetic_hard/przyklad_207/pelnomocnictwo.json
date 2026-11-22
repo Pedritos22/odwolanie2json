@@ -1,0 +1,24 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9995366306",
+        "nazwa": "Zentra Energia spółka z ograniczoną odpowiedzialnością",
+        "nip": null,
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Natalia Nowicka"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Karolina Czarnecka",
+      "pesel": null
+    }
+  ]
+}

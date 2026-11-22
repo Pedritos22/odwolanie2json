@@ -1,0 +1,45 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-09-17",
+    "czynnosc_dzien": "2026-09-10",
+    "czynnosc_powod_id": 12,
+    "czynnosc_opis": "Projektowane postanowienia umowy",
+    "miejscowosc": "Łódź"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9993137215",
+      "nazwa": "Orvena Ekologia spółka akcyjna",
+      "nip": "9998159010",
+      "regon": "999396240",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Kamil Krawczyk",
+        "nazwa": "Kancelaria Radcy Prawnego Kamil Krawczyk",
+        "mail": "k.krawczyk@adwokaci.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Szpital Powiatowy w Jaworzynie Małej",
+      "nip": "9993933634",
+      "regon": "999387502",
+      "prowadzacy_postepowanie": 1
+    },
+    {
+      "krs": null,
+      "nazwa": "Ośrodek Sportu i Rekreacji w Lipowcu Wielkim",
+      "nip": "9997353796",
+      "regon": "999907516",
+      "prowadzacy_postepowanie": 0
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999825",
+    "numer_postepowania": "GOS.50.5.2026",
+    "numer_ted": null,
+    "tytul": "Świadczenie usług ratownictwa wodnego na pływalni krytej w Jaworzynie Małej"
+  }
+}

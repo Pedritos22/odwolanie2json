@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-07-16",
+    "czynnosc_dzien": "2026-07-12",
+    "czynnosc_powod_id": 9,
+    "czynnosc_opis": "Decyzja o unieważnieniu postępowania",
+    "miejscowosc": "Poznań"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9997414356",
+      "nazwa": "Orvena Technologie spółka z ograniczoną odpowiedzialnością",
+      "nip": "9994331647",
+      "regon": "999620424",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Tomasz Baran",
+        "nazwa": "Kancelaria Radcy Prawnego Tomasz Baran",
+        "mail": "t.baran@lex.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": "9997858270",
+      "nazwa": "Zakład Gospodarki Komunalnej w Jarzębinowie sp. z o.o.",
+      "nip": "9990634925",
+      "regon": "999228324",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999288",
+    "numer_postepowania": "365/2026",
+    "numer_ted": null,
+    "tytul": "Świadczenie usług ratownictwa wodnego na pływalni krytej w Jarzębinowie"
+  }
+}

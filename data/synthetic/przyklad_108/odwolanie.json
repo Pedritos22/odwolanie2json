@@ -1,0 +1,45 @@
+{
+  "OdwolanieKIO": {
+    "data": null,
+    "czynnosc_dzien": "2026-09-28",
+    "czynnosc_powod_id": 4,
+    "czynnosc_opis": "Publikacja specyfikacji warunków zamówienia (SWZ)",
+    "miejscowosc": null
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9990801000",
+      "nazwa": "Marvik Medical sp. z o.o.",
+      "nip": "9995200700",
+      "regon": "999091701",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Krzysztof Baran",
+        "nazwa": "Baran & Krawczyk Adwokaci i Radcowie Prawni s.c.",
+        "mail": "biuro@baran-lex.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Szpital Powiatowy w Kamiennej Strudze",
+      "nip": "9993830041",
+      "regon": "999030042",
+      "prowadzacy_postepowanie": 1
+    },
+    {
+      "krs": null,
+      "nazwa": "Centrum Usług Wspólnych Gminy Lipowiec Wielki",
+      "nip": "9995529305",
+      "regon": "999126701",
+      "prowadzacy_postepowanie": 0
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999122",
+    "numer_postepowania": "ZOZ/ZP/44/26",
+    "numer_ted": "999832-2026",
+    "tytul": "Dostawa produktów leczniczych i wyrobów medycznych – 9 pakietów"
+  }
+}

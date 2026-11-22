@@ -1,0 +1,45 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-07-15",
+    "czynnosc_dzien": "2026-07-09",
+    "czynnosc_powod_id": 11,
+    "czynnosc_opis": "Opis przedmiotu zamówienia (OPZ)",
+    "miejscowosc": "Katowice"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9995431819",
+      "nazwa": "Orvena Systemy spółka z ograniczoną odpowiedzialnością",
+      "nip": "9996142212",
+      "regon": "999665668",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Mateusz Lewandowski",
+        "nazwa": "Kancelaria Radcy Prawnego Mateusz Lewandowski",
+        "mail": "m.lewandowski@legal.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Ośrodek Sportu i Rekreacji w Topolinie",
+      "nip": "9994269411",
+      "regon": "999998499",
+      "prowadzacy_postepowanie": 1
+    },
+    {
+      "krs": "9994159150",
+      "nazwa": "Zakład Gospodarki Komunalnej w Kamiennej Strudze sp. z o.o.",
+      "nip": "9990727489",
+      "regon": "999079893",
+      "prowadzacy_postepowanie": 0
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999730",
+    "numer_postepowania": "AD/ZP/83/26",
+    "numer_ted": null,
+    "tytul": "Świadczenie usług medycznych dla pracowników Zamawiającego i członków ich rodzin"
+  }
+}

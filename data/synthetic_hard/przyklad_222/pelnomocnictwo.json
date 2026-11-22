@@ -1,0 +1,31 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9998415644",
+        "nazwa": "Kortex Energia spółka akcyjna",
+        "nip": null,
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Agnieszka Sikora"
+        },
+        {
+          "imie_nazwisko": "Robert Jasiński"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Piotr Wróblewski",
+      "pesel": null
+    },
+    {
+      "imie_nazwisko": "Natalia Nowicka",
+      "pesel": null
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-05-02",
+    "czynnosc_dzien": "2026-04-28",
+    "czynnosc_powod_id": 12,
+    "czynnosc_opis": "Projektowane postanowienia umowy",
+    "miejscowosc": "Warszawa"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9993981559",
+      "nazwa": "Gravis Ekologia spółka akcyjna",
+      "nip": "9993561196",
+      "regon": "999237790",
+      "przez-pelnomocnika": 0,
+      "pelnomocnik": {
+        "imie_nazwisko": null,
+        "nazwa": null,
+        "mail": null
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Szpital Powiatowy w Topolinie",
+      "nip": "9997921792",
+      "regon": "999613306",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999952",
+    "numer_postepowania": "ZP.271.7.2026",
+    "numer_ted": null,
+    "tytul": "Odbiór i zagospodarowanie odpadów komunalnych z terenu Gminy Topolin w roku 2027"
+  }
+}

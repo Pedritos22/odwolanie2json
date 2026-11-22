@@ -1,0 +1,24 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": null,
+        "nazwa": "Kortex Systemy spółka z ograniczoną odpowiedzialnością",
+        "nip": null,
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": []
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Andrzej Michalak",
+      "pesel": null
+    },
+    {
+      "imie_nazwisko": "Paulina Kowalska",
+      "pesel": null
+    }
+  ]
+}

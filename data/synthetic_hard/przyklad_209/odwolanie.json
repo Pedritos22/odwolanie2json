@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-03-12",
+    "czynnosc_dzien": "2026-03-05",
+    "czynnosc_powod_id": 11,
+    "czynnosc_opis": "Opis przedmiotu zamówienia (OPZ)",
+    "miejscowosc": "Warszawa"
+  },
+  "Odwolujacy": [
+    {
+      "krs": null,
+      "nazwa": "CENVIA-BUD Iwona Michalak",
+      "nip": "9995564052",
+      "regon": "999440550",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Dorota Wiśniewska",
+        "nazwa": "Wiśniewska i Wspólnicy Kancelaria Adwokacka sp.k.",
+        "mail": "d.wisniewska@adwokaci.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Zespół Szkół nr 2 w Topolinie",
+      "nip": "9997089313",
+      "regon": "999942607",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999290",
+    "numer_postepowania": "DZP.382.PN.23.2026",
+    "numer_ted": null,
+    "tytul": "Dostawa materiałów eksploatacyjnych do drukarek i urządzeń wielofunkcyjnych z podziałem na części"
+  }
+}

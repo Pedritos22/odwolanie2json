@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-03-02",
+    "czynnosc_dzien": "2026-02-25",
+    "czynnosc_powod_id": 11,
+    "czynnosc_opis": "Opis przedmiotu zamówienia (OPZ)",
+    "miejscowosc": "Rzeszów"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9994057300",
+      "nazwa": "Vertano Logistyka spółka akcyjna",
+      "nip": "9994431478",
+      "regon": "999125771",
+      "przez-pelnomocnika": 0,
+      "pelnomocnik": {
+        "imie_nazwisko": null,
+        "nazwa": null,
+        "mail": null
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Zespół Szkół nr 2 w Topolinie",
+      "nip": "9995941767",
+      "regon": "999738500",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999866",
+    "numer_postepowania": "AD/ZP/33/26",
+    "numer_ted": null,
+    "tytul": "Odbiór i zagospodarowanie odpadów komunalnych z terenu Gminy Topolin w roku 2027"
+  }
+}

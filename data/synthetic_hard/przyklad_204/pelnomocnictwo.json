@@ -1,0 +1,24 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": null,
+        "nazwa": "Belcor Logistyka spółka akcyjna",
+        "nip": null,
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": []
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Joanna Czarnecka",
+      "pesel": null
+    },
+    {
+      "imie_nazwisko": "Agnieszka Czarnecka",
+      "pesel": null
+    }
+  ]
+}

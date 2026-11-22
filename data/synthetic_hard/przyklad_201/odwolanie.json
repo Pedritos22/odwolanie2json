@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-05-08",
+    "czynnosc_dzien": "2026-05-01",
+    "czynnosc_powod_id": 11,
+    "czynnosc_opis": "Opis przedmiotu zamówienia (OPZ)",
+    "miejscowosc": "Kraków"
+  },
+  "Odwolujacy": [
+    {
+      "krs": null,
+      "nazwa": "ULTREX-SERWIS Magdalena Nowak",
+      "nip": "9998301666",
+      "regon": "999131866",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Karolina Górska",
+        "nazwa": "Kancelaria Prawna Górska & Partnerzy",
+        "mail": "k.gorska@kancelaria.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": "9991390996",
+      "nazwa": "Cordis Porty Lotnicze sp. z o.o.",
+      "nip": "9992462813",
+      "regon": "999948219",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999813",
+    "numer_postepowania": "DZP.382.PN.38.2026",
+    "numer_ted": null,
+    "tytul": "Wykonanie instalacji centralnego ogrzewania w budynku zabytkowym przy ul. Rynek 22"
+  }
+}

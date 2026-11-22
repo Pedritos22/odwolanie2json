@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-03-05",
+    "czynnosc_dzien": "2026-02-26",
+    "czynnosc_powod_id": 7,
+    "czynnosc_opis": "Zaniechanie odrzucenia oferty",
+    "miejscowosc": "Kielce"
+  },
+  "Odwolujacy": [
+    {
+      "krs": null,
+      "nazwa": "DELMARA-TECH Sebastian Michalak",
+      "nip": "9998797302",
+      "regon": "999911417",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Magdalena Michalak",
+        "nazwa": "Michalak Kowalski i Wspólnicy Kancelaria Prawna sp.k.",
+        "mail": "m.michalak@legal.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Gmina Sokolniki Nowe",
+      "nip": "9995364554",
+      "regon": "999681510",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": null,
+    "numer_postepowania": "IR.271.126.2026",
+    "numer_ted": "999525-2026",
+    "tytul": "Dostawa i wdrożenie systemu elektronicznego obiegu dokumentów"
+  }
+}

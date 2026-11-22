@@ -1,0 +1,28 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9992485272",
+        "nazwa": "Belcor Transport Sp. z o.o.",
+        "nip": "9992022698",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Ewa Kamińska"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Anna Dąbrowska",
+      "pesel": "85020684009"
+    },
+    {
+      "imie_nazwisko": "Tomasz Wójcik",
+      "pesel": "64101715247"
+    }
+  ]
+}

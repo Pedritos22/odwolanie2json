@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-05-09",
+    "czynnosc_dzien": "2026-04-30",
+    "czynnosc_powod_id": 2,
+    "czynnosc_opis": "Ogłoszenie wyboru oferty",
+    "miejscowosc": "Szczecin"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9996750957",
+      "nazwa": "Rombex Ekologia spółka z ograniczoną odpowiedzialnością",
+      "nip": "9990183167",
+      "regon": "999586897",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Sebastian Szymański",
+        "nazwa": "Kancelaria Radcy Prawnego Sebastian Szymański",
+        "mail": "s.szymanski@adwokaci.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": "9997679958",
+      "nazwa": "Gravis Energetyka Cieplna sp. z o.o.",
+      "nip": "9995551486",
+      "regon": "999214581",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999727",
+    "numer_postepowania": "310/2026",
+    "numer_ted": null,
+    "tytul": "Świadczenie usług ratownictwa wodnego na pływalni krytej w Brzezinowie"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-10-16",
+    "czynnosc_dzien": "2026-10-10",
+    "czynnosc_powod_id": 6,
+    "czynnosc_opis": "Odpowiedzi/wyjaśnienia do SWZ",
+    "miejscowosc": "Kielce"
+  },
+  "Odwolujacy": [
+    {
+      "krs": null,
+      "nazwa": "FEROPLAN SERWIS Dorota Lewandowska",
+      "nip": "9992952925",
+      "regon": "999074252",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Ewa Baran",
+        "nazwa": "Kancelaria Radcy Prawnego Ewa Baran",
+        "mail": "e.baran@prawo.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Szpital Powiatowy w Dębogórze",
+      "nip": "9991763458",
+      "regon": "999260641",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999556",
+    "numer_postepowania": "ZP.271.4.2026",
+    "numer_ted": null,
+    "tytul": "Świadczenie usług ochrony fizycznej osób i mienia"
+  }
+}

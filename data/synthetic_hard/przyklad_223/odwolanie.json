@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-03-14",
+    "czynnosc_dzien": "2026-03-07",
+    "czynnosc_powod_id": 2,
+    "czynnosc_opis": "Ogłoszenie wyboru oferty",
+    "miejscowosc": "Wrocław"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9992150742",
+      "nazwa": "Nordal Logistyka S.A.",
+      "nip": "9994113123",
+      "regon": "999748816",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Adam Zieliński",
+        "nazwa": "Kancelaria Radcy Prawnego Adam Zieliński",
+        "mail": "a.zielinski@legal.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Ośrodek Sportu i Rekreacji w Wrzosowie",
+      "nip": "9998323886",
+      "regon": "999310103",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999239",
+    "numer_postepowania": "DZP.382.PN.8.2026",
+    "numer_ted": null,
+    "tytul": "Świadczenie usług ratownictwa wodnego na pływalni krytej w Wrzosowie"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-04-20",
+    "czynnosc_dzien": "2026-04-16",
+    "czynnosc_powod_id": 1,
+    "czynnosc_opis": "Decyzja o odrzuceniu oferty",
+    "miejscowosc": "Wrocław"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9994658409",
+      "nazwa": "Vertano Medical spółka z ograniczoną odpowiedzialnością",
+      "nip": "9995140582",
+      "regon": "999322371",
+      "przez-pelnomocnika": 0,
+      "pelnomocnik": {
+        "imie_nazwisko": null,
+        "nazwa": null,
+        "mail": null
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": "9993518857",
+      "nazwa": "Zakład Gospodarki Komunalnej w Jarzębinowie sp. z o.o.",
+      "nip": "9991966718",
+      "regon": "999483750",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999035",
+    "numer_postepowania": "AD/ZP/69/26",
+    "numer_ted": null,
+    "tytul": "Usługi restauracyjne na rzecz uczniów Szkoły Podstawowej nr 10 w Jarzębinowie w latach 2027–2028"
+  }
+}

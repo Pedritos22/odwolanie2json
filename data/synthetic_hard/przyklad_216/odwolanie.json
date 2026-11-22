@@ -1,0 +1,45 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-03-30",
+    "czynnosc_dzien": "2026-03-22",
+    "czynnosc_powod_id": 3,
+    "czynnosc_opis": "Decyzja o wykluczeniu wykonawcy",
+    "miejscowosc": "Poznań"
+  },
+  "Odwolujacy": [
+    {
+      "krs": null,
+      "nazwa": "ROMBEX-MED Michał Sadowski",
+      "nip": "9995836378",
+      "regon": "999453601",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Paulina Zielińska",
+        "nazwa": "Kancelaria Prawna Zielińska & Partnerzy",
+        "mail": "p.zielinska@kancelaria.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Ośrodek Sportu i Rekreacji w Lipowcu Wielkim",
+      "nip": "9997732559",
+      "regon": "999366931",
+      "prowadzacy_postepowanie": 1
+    },
+    {
+      "krs": null,
+      "nazwa": "Zespół Szkół nr 2 w Jaworzynie Małej",
+      "nip": "9996983213",
+      "regon": "999818468",
+      "prowadzacy_postepowanie": 0
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999836",
+    "numer_postepowania": "DZP.382.PN.20.2026",
+    "numer_ted": null,
+    "tytul": "Usługi restauracyjne na rzecz uczniów Szkoły Podstawowej nr 14 w Lipowcu Wielkim w latach 2027–2028"
+  }
+}

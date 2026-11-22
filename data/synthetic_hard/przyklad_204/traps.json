@@ -1,0 +1,13 @@
+{
+ "odwolanie": [
+  "czyn_date",
+  "two_lawyers",
+  "czyn:5"
+ ],
+ "pelnomocnictwo": [
+  "esign"
+ ],
+ "przelew": [
+  "title_then_field"
+ ]
+}

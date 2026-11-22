@@ -1,0 +1,45 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-05-28",
+    "czynnosc_dzien": "2026-05-19",
+    "czynnosc_powod_id": 5,
+    "czynnosc_opis": "Modyfikacja treści SWZ",
+    "miejscowosc": "Kielce"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9992805377",
+      "nazwa": "Rombex Logistyka spółka akcyjna",
+      "nip": "9993567359",
+      "regon": "999010163",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Krzysztof Kaczmarek",
+        "nazwa": "Kaczmarek i Wspólnicy Kancelaria Adwokacka sp.k.",
+        "mail": "k.kaczmarek@kancelaria.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Gmina Wrzosowo",
+      "nip": "9996335359",
+      "regon": "999644732",
+      "prowadzacy_postepowanie": 1
+    },
+    {
+      "krs": null,
+      "nazwa": "Gmina Brzezinowo",
+      "nip": "9990350725",
+      "regon": "999624014",
+      "prowadzacy_postepowanie": 0
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999599",
+    "numer_postepowania": "ZP.271.54.2026",
+    "numer_ted": null,
+    "tytul": "Wykonanie instalacji centralnego ogrzewania w budynku zabytkowym przy ul. Rynek 7"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": "Łukasz Szymański",
+        "krs": null,
+        "nazwa": "ARVENTO-MED Łukasz Szymański",
+        "nip": "9991828896",
+        "typ": "osoba_fizyczna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Łukasz Szymański"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Tomasz Górski",
+      "pesel": null
+    }
+  ]
+}

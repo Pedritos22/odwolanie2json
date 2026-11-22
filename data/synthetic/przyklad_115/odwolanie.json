@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-01-31",
+    "czynnosc_dzien": "2026-01-27",
+    "czynnosc_powod_id": 6,
+    "czynnosc_opis": "Odpowiedzi/wyjaśnienia do SWZ",
+    "miejscowosc": "Łódź"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9994195708",
+      "nazwa": "Inveco Technologie sp. z o.o. sp.k.",
+      "nip": "9993409838",
+      "regon": "999943943",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Grzegorz Jasiński",
+        "nazwa": "Kancelaria Radcy Prawnego Grzegorz Jasiński",
+        "mail": "biuro@jasinski-legal.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Gmina Topolin",
+      "nip": "9997014781",
+      "regon": "999499201",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": null,
+    "numer_postepowania": "ZOZ/ZP/3/26",
+    "numer_ted": "999318-2026",
+    "tytul": "Dostawa sprzętu komputerowego i oprogramowania dla jednostek organizacyjnych"
+  }
+}

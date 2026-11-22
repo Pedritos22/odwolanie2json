@@ -1,0 +1,45 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-08-03",
+    "czynnosc_dzien": "2026-07-30",
+    "czynnosc_powod_id": 11,
+    "czynnosc_opis": "Opis przedmiotu zamówienia (OPZ)",
+    "miejscowosc": "Warszawa"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9995892042",
+      "nazwa": "Brovan Systemy IT sp. z o.o.",
+      "nip": "9990468792",
+      "regon": "999011257",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Ewa Wróblewska",
+        "nazwa": "Kancelaria Prawa Zamówień Publicznych Wróblewska sp. z o.o.",
+        "mail": "e.wroblewska@legal.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Zespół Szkół Technicznych w Olszance Górnej",
+      "nip": "9999794866",
+      "regon": "999402673",
+      "prowadzacy_postepowanie": 1
+    },
+    {
+      "krs": "9995969030",
+      "nazwa": "Miejskie Przedsiębiorstwo Komunikacyjne w Sokolnikach Nowych sp. z o.o.",
+      "nip": "9997489917",
+      "regon": "999979510",
+      "prowadzacy_postepowanie": 0
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999204",
+    "numer_postepowania": "IR.271.37.2026",
+    "numer_ted": null,
+    "tytul": "Wdrożenie zintegrowanego systemu informatycznego klasy ERP wraz z usługą utrzymania"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9992458033",
+        "nazwa": "Tecmar Medical spółka z ograniczoną odpowiedzialnością",
+        "nip": "9999658399",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Andrzej Kamiński"
+        }
+      ]
+    },
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9998473873",
+        "nazwa": "Gravis Serwis spółka akcyjna",
+        "nip": "9998918993",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Jakub Kamiński"
+        },
+        {
+          "imie_nazwisko": "Łukasz Pawlak"
+        },
+        {
+          "imie_nazwisko": "Łukasz Mazur"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Katarzyna Górska",
+      "pesel": null
+    }
+  ]
+}

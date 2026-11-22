@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-04-05",
+    "czynnosc_dzien": "2026-03-28",
+    "czynnosc_powod_id": 1,
+    "czynnosc_opis": "Decyzja o odrzuceniu oferty",
+    "miejscowosc": "Gdańsk"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9997785973",
+      "nazwa": "Jasmar Farmacja S.A.",
+      "nip": "9991715844",
+      "regon": "999683502",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Iwona Jankowska",
+        "nazwa": "Jankowska Ostrowska i Wspólnicy Kancelaria Prawna sp.k.",
+        "mail": "i.jankowska@adwokaci.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": "9991703136",
+      "nazwa": "Miejskie Przedsiębiorstwo Komunikacyjne w Wrzosowie sp. z o.o.",
+      "nip": "9992493274",
+      "regon": "999960309",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999841",
+    "numer_postepowania": "DZP/21/2026",
+    "numer_ted": null,
+    "tytul": "Dostawa odczynników laboratoryjnych wraz z dzierżawą analizatorów"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": "9995892042",
+        "nazwa": "Brovan Systemy IT sp. z o.o.",
+        "nip": "9990468792",
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Dariusz Jankowski"
+        },
+        {
+          "imie_nazwisko": "Andrzej Sikora"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Ewa Wróblewska",
+      "pesel": null
+    }
+  ]
+}

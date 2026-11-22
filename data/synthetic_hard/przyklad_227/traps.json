@@ -1,0 +1,13 @@
+{
+ "odwolanie": [
+  "czyn_date",
+  "short_name",
+  "czyn:4"
+ ],
+ "pelnomocnictwo": [
+  "esign"
+ ],
+ "przelew": [
+  "wrapped_title"
+ ]
+}

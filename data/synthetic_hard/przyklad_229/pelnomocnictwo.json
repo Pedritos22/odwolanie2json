@@ -1,0 +1,27 @@
+{
+  "mocodawca": [
+    {
+      "data": {
+        "imie_nazwisko": null,
+        "krs": null,
+        "nazwa": "Brovan Serwis spółka z ograniczoną odpowiedzialnością",
+        "nip": null,
+        "typ": "osoba_prawna"
+      },
+      "podpisujacy": [
+        {
+          "imie_nazwisko": "Katarzyna Wróblewska"
+        },
+        {
+          "imie_nazwisko": "Katarzyna Zielińska"
+        }
+      ]
+    }
+  ],
+  "pelnomocnicy": [
+    {
+      "imie_nazwisko": "Grzegorz Pawlak",
+      "pesel": null
+    }
+  ]
+}

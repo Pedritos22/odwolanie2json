@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": "2026-02-03",
+    "czynnosc_dzien": "2026-01-30",
+    "czynnosc_powod_id": 4,
+    "czynnosc_opis": "Publikacja specyfikacji warunków zamówienia (SWZ)",
+    "miejscowosc": "Poznań"
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9995385503",
+      "nazwa": "Altimo Energia sp. z o.o.",
+      "nip": "9995182103",
+      "regon": "999565518",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Grzegorz Nowak",
+        "nazwa": "Nowak i Wspólnicy Kancelaria Adwokacka sp.k.",
+        "mail": "g.nowak@legal.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Szpital Powiatowy w Jaworzynie Małej",
+      "nip": "9991334042",
+      "regon": "999612979",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999069",
+    "numer_postepowania": "AD/ZP/18/26",
+    "numer_ted": null,
+    "tytul": "Świadczenie usług medycznych dla pracowników Zamawiającego i członków ich rodzin"
+  }
+}

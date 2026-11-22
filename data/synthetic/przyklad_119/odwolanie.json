@@ -1,0 +1,38 @@
+{
+  "OdwolanieKIO": {
+    "data": null,
+    "czynnosc_dzien": "2026-01-25",
+    "czynnosc_powod_id": 2,
+    "czynnosc_opis": "Ogłoszenie wyboru oferty",
+    "miejscowosc": null
+  },
+  "Odwolujacy": [
+    {
+      "krs": "9996480761",
+      "nazwa": "Holtera Farmacja S.A.",
+      "nip": "9993420774",
+      "regon": "999941654",
+      "przez-pelnomocnika": 1,
+      "pelnomocnik": {
+        "imie_nazwisko": "Dariusz Jankowski",
+        "nazwa": "Kancelaria Adwokacka adw. Dariusz Jankowski",
+        "mail": "d.jankowski@kancelaria.example"
+      }
+    }
+  ],
+  "Zamawiajacy": [
+    {
+      "krs": null,
+      "nazwa": "Zarząd Dróg Powiatowych w Dębogórze",
+      "nip": "9994433299",
+      "regon": "999430304",
+      "prowadzacy_postepowanie": null
+    }
+  ],
+  "ZamowieniePubliczne": {
+    "numer_bzp": "2026/BZP00999802",
+    "numer_postepowania": "ZOZ/ZP/13/26",
+    "numer_ted": null,
+    "tytul": "Dostawa produktów leczniczych i wyrobów medycznych – 4 pakietów"
+  }
+}
