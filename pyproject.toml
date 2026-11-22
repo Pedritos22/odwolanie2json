@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "odwolania2json"
 version = "0.1.0"
-description = "Klasyfikacja dokumentów sprawy odwoławczej KIO i ekstrakcja danych do JSON"
+description = "DOCładny: klasyfikacja dokumentów sprawy odwoławczej KIO i ekstrakcja danych do JSON"
 readme = "README.md"
 requires-python = ">=3.13"
 # Zależności są w requirements.txt (wymóg organizatora). Ten plik opisuje pakiet,

@@ -1,4 +1,6 @@
-# Odwołania2JSON
+# DOCładny
+
+**DOCładny** to nasz projekt na zadanie **Odwołania2JSON** (HackNation 2026, wyzwanie UZP); repozytorium nazywa się `odwolanie2json`, a pakiet Pythona `odwolania2json` (nazwa techniczna w kodzie i komendach).
 
 Aplikacja, która bierze pliki PDF ze sprawy odwoławczej KIO, **rozpoznaje rodzaj każdego dokumentu** (odwołanie, pełnomocnictwo, potwierdzenie przelewu albo „nie nasz dokument”) i **wyciąga z niego dane do JSON** w schemacie organizatora.
 
