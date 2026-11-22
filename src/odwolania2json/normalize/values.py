@@ -459,6 +459,20 @@ def norm_ref_id(value: Any) -> str | None:
     return text
 
 
+_CASE_SEP = re.compile(r"\s*([/.\-])\s*")
+
+
+def norm_case_number(value: Any) -> str | None:
+    """Znak postępowania bez spacji przy separatorach: OCR i łamanie linii dają „ZP/ 134/2026”,
+    „WID. 271.24.2026”; w referencjach 0 numerów ma spację przy „/ . -”. Spacja między członami
+    („ZP 7/2026”) zostaje."""
+    text = clean_text(value)
+    if text is None:
+        return None
+    text = _CASE_SEP.sub(r"\1", text).strip(" ,;:")
+    return text or None
+
+
 def digits(value: Any) -> str:
     return re.sub(r"\D", "", str(value)) if value is not None else ""
 
@@ -588,6 +602,7 @@ NORMALIZERS: dict[str, Callable[[Any], Any]] = {
     "ted_number": norm_ted,
     "ref_id": norm_ref_id,
     "org_name": norm_org_name,
+    "case_number": norm_case_number,
     "enum": norm_string,
 }
 

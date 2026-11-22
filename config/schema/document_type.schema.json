@@ -388,6 +388,15 @@
           "default": null,
           "title": "Segment"
         },
+        "foreign_segments": {
+          "default": [],
+          "description": "segmenty innych stron: numer NIP/REGON/KRS, który w tekście stoi tylko w nich, nie należy do elementu tej listy",
+          "items": {
+            "type": "string"
+          },
+          "title": "Foreign Segments",
+          "type": "array"
+        },
         "min_items": {
           "default": 1,
           "minimum": 0,

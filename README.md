@@ -769,6 +769,21 @@ Dane publiczne (3.6, konfiguracja `wp10-public-data`, raporty `reports/2026-11-2
 
 **Prawdziwe odwołania (2026-11-22, `accuracy-fixes`, druga tura).** `web` (19 plików) **0.901 → 0.963** (UZP-like 0.967, pełnomocnictwa 17/17). Zmiany, każda sprawdzona najpierw bez modeli na `dane/`, `synthetic` i `synthetic_hard` (0 błędnych trafień): pierwszy reprezentant i jego e-mail z regexu po „reprezentowany przez” w bloku Odwołującego (LLM brał drugą osobę, Edenred); nazwy Odwołującego i Zamawiającego z pierwszej linii po etykiecie strony, z pominięciem adresu KIO w dwukolumnowym nagłówku (Bałtów: LLM brał kancelarię z papieru firmowego), konsorcja i JDG nadal LLM; Q10 także dla „odwołanie wobec czynności …, polegającej na sformułowaniu treści SWZ” i „… w zakresie: 1. ukształtowania treści SWZ”; numery KRS/NIP/REGON Zamawiającego różne od numerów Odwołującego (`differs_from`, 0/123 referencji ma wspólny numer); data czynności „termin liczony od dnia opublikowania ogłoszenia … w dniu …” z dalszych stron; biernik imion i typ `org_name`; scalenie „ó” rozdzielonego spacją w warstwie tekstowej („Pieró g”). Kontrola regresji na próbkach (8 spraw `dane/`, 6 `synthetic_hard`, 4 `synthetic`): te same błędy co przed zmianami, jedna różnica (`dane/` 44: LLM wpisał KRS Zamawiającego Odwołującemu) to zmienność modelu. Reguły dopasowane na tych sprawach, więc `web` nie jest już dla nich niezależnym testem. Zostały: wątpliwe referencje (nazwa kancelarii w 3 sprawach, Gmina czy Szkoła we Wrocławiu), rodzaj czynności spoza słownika (Edenred: tajemnica przedsiębiorstwa, Tronus: zaniechanie przedłużenia terminu) i tytuł przelewu łamany co 35 znaków.
 
+**Ślepy test 2 i reguły ogólne (2026-11-22, gałąź `generalize-extraction`).** Nowy split `--split blind2`
+(`data/web/blind2_cases/`): 179 PDF-ów z 21 przetargów z `fetch_appeals` nieużytych w `fresh`/`blind` (23 odwołania,
+11 pełnomocnictw, 23 przelewy, 122 negatywy z tych samych paczek), referencje pisane z tekstu i obrazu strony przed
+pierwszym przebiegiem, uwagi w `UWAGI.md`. F1 ścisłe na `blind2` (pomiar na `accuracy-fixes` do `c460bf9`, przed drugą turą powyżej): `main` 0.843, `accuracy-fixes` 0.853, z tymi regułami **0.861**. Połączenia z drugą turą nie mierzyliśmy.
+Reguły z analizy błędów na skanach UZP, `fresh` i `blind`, każda sprawdzona na referencjach strojonych zbiorów
+(żadna nie zmienia poprawnej wartości): numer transakcji tylko przy etykiecie (106/106 numerów ma etykietę, 0/8
+fałszywych ze skanów); NIP/KRS/REGON stojący tylko w bloku drugiej strony odpada (`lists.<lista>.foreign_segments`,
+gdy oba bloki są znalezione; 708/708); numer TED w formacie eForms na dalszych stronach (11 trafień, 0 błędnych);
+data i miejscowość w nagłówku bez przecinka; numer postępowania po etykiecie przed LLM i bez spacji przy separatorach
+(typ `case_number`; 88 trafień, 0 błędnych); obcięty rachunek uzupełniany, gdy w tekście jest dokładnie jeden pełny.
+Prompt LLM bez zmian (`PROMPT_TYPE`). Skany UZP 0.940 → 0.956, `blind` 0.908 → 0.917, `fresh` 0.952 → 0.955 (te zbiory
+posłużyły do analizy, więc zysk jest zawyżony), `web`, `neg`, `synthetic_hard` bez regresji. Nie mierzone: `dev`,
+pełny `holdout`, scan-sim. Odłożone: pełnomocnik jako pierwsza osoba po „reprezentowany przez” (biernik, spójny wybór
+maila i kancelarii).
+
 ## 9. Pakiety pracy dla agentów
 
 Jeden agent albo osoba bierze jeden WP. Kolumna „Właściciel”: „Kris” = WP2 i WP11, „my” = zespół ekstrakcji (WP0, WP1, WP3–WP7), „do ustalenia” = jeszcze bez właściciela. Ścieżki w kolumnie „Własność” zmienia tylko właściciel WP. Inni zgłaszają potrzebę zmiany (sekcja 10).

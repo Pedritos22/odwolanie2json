@@ -75,6 +75,11 @@ def llm_schema(dt: DocType, registry: Registry) -> dict[str, Any] | None:
     return walk(build_tree(dt.fields))
 
 
+# typy, które różnią się tylko normalizacją po odpowiedzi LLM: w prompcie zwykły napis (LLM nic z nich
+# nie ma, a zmiana promptu unieważnia cache odpowiedzi dla każdego dokumentu typu)
+PROMPT_TYPE = {"case_number": "string"}
+
+
 def field_guide(dt: DocType, registry: Registry) -> str:
     """Opis pól dla promptu: ścieżka, typ, opis z YAML, opcje i słowniki."""
     lines = []
@@ -85,7 +90,7 @@ def field_guide(dt: DocType, registry: Registry) -> str:
         if not llm_kind(f):
             continue
         desc = " ".join((f.description or "").split())
-        lines.append(f"- {f.path} [{f.type}]: {desc}")
+        lines.append(f"- {f.path} [{PROMPT_TYPE.get(f.type, f.type)}]: {desc}")
         if f.options:
             lines.extend(f"    {k} = {v}" for k, v in f.options.items())
         if f.dictionary:
