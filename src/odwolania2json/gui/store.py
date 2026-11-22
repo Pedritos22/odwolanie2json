@@ -161,31 +161,53 @@ class FileStore:
         return True
 
     def batch_zip(self, batch: str) -> bytes | None:
-        """ZIP z JSON-ami paczki; ścieżki jak w folderze wejściowym (``output/`` odwzorowuje ``input/``).
+        """JSON-y jednej paczki (folderu) w ZIP-ie; ``None``, gdy paczka nie istnieje."""
+        return self.zip_results(batch=batch)
 
-        ``None``, gdy paczka nie istnieje. Pliki jeszcze nieprzetworzone albo bez JSON-a
-        pomijamy, a ich listę zapisujemy w ``BRAKI.txt``.
+    def zip_results(self, *, batch: str | None = None, full: bool = False) -> bytes | None:
+        """Wyniki w ZIP-ie, ścieżki jak w folderze wejściowym (``output/`` odwzorowuje ``input/``).
+
+        ``full=False``: same JSON-y. ``full=True``: układ jak z CLI (README 4, 5):
+        ``output/…/*.json``, ``traces/…/<plik>.trace.json`` i ``traces/run_summary.json``.
+        ``batch``: tylko pliki tej paczki. ``None``, gdy nie ma żadnego pliku. Pliki jeszcze
+        nieprzetworzone albo bez JSON-a pomijamy, a ich listę zapisujemy w ``BRAKI.txt``.
         """
-        entries = [e for e in self.entries() if e.batch == batch]
+        entries = [e for e in self.entries() if batch is None or e.batch == batch]
         if not entries:
             return None
+        out_dir, trace_dir = ("output/", "traces/") if full else ("", "")
         buf = io.BytesIO()
         used: set[str] = set()
         missing: list[str] = []
+        summaries: list[dict[str, Any]] = []
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
             for e in entries:
                 out = self.output_path(e) if e.state == "done" else None
+                display = e.display or e.name
                 if out is None or not out.is_file():
-                    missing.append(e.display or e.name)
+                    missing.append(display)
                     continue
-                folder = (e.display or e.name).rpartition("/")[0]
-                arc = f"{folder}/{out.name}" if folder else out.name
-                stem, dot, ext = arc.rpartition(".")
-                n = 2
-                while arc in used:  # ta sama nazwa w tym samym folderze
-                    arc, n = f"{stem}_{n}{dot}{ext}", n + 1
-                used.add(arc)
-                zf.write(out, arc)
+                folder, _, src_name = display.rpartition("/")
+                prefix = f"{folder}/" if folder else ""
+                stem, dot, ext = out.name.rpartition(".")
+                rel, suffix, n = prefix + out.name, "", 2
+                while rel in used:  # ta sama nazwa w tym samym folderze (wgrana dwa razy)
+                    suffix, n = f"_{n}", n + 1
+                    rel = f"{prefix}{stem}{suffix}{dot}{ext}"
+                used.add(rel)
+                zf.write(out, out_dir + rel)
+                if not full:
+                    continue
+                trace = self.workdir / e.id / "trace.json"
+                if trace.is_file():
+                    zf.write(trace, f"{trace_dir}{prefix}{src_name}{suffix}.trace.json")
+                if e.summary is not None:
+                    summaries.append({**asdict(e.summary), "input": display, "output": rel})
+            if full:
+                zf.writestr(
+                    f"{trace_dir}run_summary.json",
+                    json.dumps(summaries, ensure_ascii=False, indent=2) + "\n",
+                )
             if missing:
                 zf.writestr("BRAKI.txt", "Bez JSON-a (w trakcie albo błąd):\n" + "\n".join(missing))
         return buf.getvalue()

@@ -82,17 +82,30 @@ def create_app(store: FileStore, *, info: dict[str, Any] | None = None) -> FastA
             raise HTTPException(413, f"plik większy niż {MAX_UPLOAD_BYTES // 2**20} MB")
         return store.add(name, data, batch).public()
 
-    @app.get("/api/batches/{batch}/zip")
-    def batch_zip(batch: str, name: str = Query(default="wyniki")) -> Response:
-        data = store.batch_zip(batch)
-        if data is None:
-            raise HTTPException(404, "nie ma takiej paczki")
+    def zip_response(data: bytes, name: str) -> Response:
         filename = (safe_name(name).rsplit(".", 1)[0] or "wyniki") + ".zip"
         return Response(
             data,
             media_type="application/zip",
             headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
         )
+
+    @app.get("/api/batches/{batch}/zip")
+    def batch_zip(batch: str, name: str = Query(default="wyniki")) -> Response:
+        data = store.batch_zip(batch)
+        if data is None:
+            raise HTTPException(404, "nie ma takiej paczki")
+        return zip_response(data, name)
+
+    @app.get("/api/download/{kind}")
+    def download_all(kind: str) -> Response:
+        """``jsons``: same JSON-y; ``output``: układ jak z CLI (output/, traces/, run_summary)."""
+        if kind not in {"jsons", "output"}:
+            raise HTTPException(404, "dostępne: jsons, output")
+        data = store.zip_results(full=kind == "output")
+        if data is None:
+            raise HTTPException(404, "brak plików")
+        return zip_response(data, kind)
 
     @app.get("/api/files/{fid}")
     def get_file(fid: str) -> dict[str, Any]:

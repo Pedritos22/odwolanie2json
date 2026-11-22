@@ -194,3 +194,44 @@ def test_display_name_is_gui_only(gui):
     assert store.registry.types[tid] is reg.types[tid]
     empty = client.put("/api/settings", json={"types": [{"id": tid, "name": " "}]})
     assert empty.status_code == 422
+
+
+def test_download_all_jsons_and_output(gui):
+    import io
+    import zipfile
+
+    client, store, _, _ = gui
+    assert client.get("/api/download/jsons").status_code == 404  # brak plików
+    pdf = text_pdf(["\n".join(TEXT)])
+    for name in ["sprawa/a.pdf", "sprawa/a.pdf", "luzem.pdf"]:  # ta sama ścieżka dwa razy
+        upload(client, name, pdf)
+    upload(client, "inny.pdf", text_pdf(["Zupelnie inny dokument o pogodzie."]))
+    store.drain()
+
+    res = client.get("/api/download/jsons")
+    assert res.status_code == 200 and "jsons.zip" in res.headers["content-disposition"]
+    names = sorted(zipfile.ZipFile(io.BytesIO(res.content)).namelist())
+    assert names == ["inny.json", "luzem.json", "sprawa/a.json", "sprawa/a_2.json"]
+
+    zf = zipfile.ZipFile(io.BytesIO(client.get("/api/download/output").content))
+    assert sorted(zf.namelist()) == [
+        "output/inny.json",
+        "output/luzem.json",
+        "output/sprawa/a.json",
+        "output/sprawa/a_2.json",
+        "traces/inny.pdf.trace.json",
+        "traces/luzem.pdf.trace.json",
+        "traces/run_summary.json",
+        "traces/sprawa/a.pdf.trace.json",
+        "traces/sprawa/a.pdf_2.trace.json",
+    ]
+    assert json.loads(zf.read("output/inny.json")) == {}  # negatyw (ADR-6)
+    rows = json.loads(zf.read("traces/run_summary.json"))
+    assert {r["output"] for r in rows if r["input"] == "sprawa/a.pdf"} == {
+        "sprawa/a.json",
+        "sprawa/a_2.json",
+    }
+    assert next(r for r in rows if r["input"] == "inny.pdf")["status"] == "no_type_match"
+    trace = json.loads(zf.read("traces/sprawa/a.pdf.trace.json"))
+    assert trace["classification"]["scores"]
+    assert client.get("/api/download/inne").status_code == 404

@@ -33,7 +33,16 @@ async function api(path, opts = {}) {
 }
 
 async function loadInfo() {
-  state.labels = (await api("/info")).labels ?? {};
+  const info = await api("/info");
+  state.labels = info.labels ?? {};
+  // bez LLM pola bez regexu zostają null: to nie jest wynik, który mierzymy (README 5)
+  const warn = !info.use_api
+    ? "Tryb bez API (--no-api): typ ze słów kluczowych, pola wyciągane przez LLM będą puste (null)."
+    : !info.llm
+      ? "LLM wyłączony (--no-llm): pola wyciągane przez LLM będą puste (null). Pełne wyniki: gui.bat bez flag."
+      : "";
+  $("#mode-warning").textContent = warn;
+  $("#mode-warning").hidden = !warn;
 }
 
 // --- wgrywanie ------------------------------------------------------------------------
@@ -186,7 +195,6 @@ function moreHtml(e) {
   ].join("");
   return `${rows}${notes}
     <div class="acts">
-      ${s.output ? `<a class="link" href="/api/files/${e.id}/output" download>pobierz JSON</a>` : ""}
       <a class="link" href="/api/files/${e.id}/source" target="_blank" rel="noopener">otwórz PDF</a>
       ${unsure(e) ? `<button class="link" data-act="review">${e.reviewed ? "cofnij „sprawdzone”" : "oznacz jako sprawdzone"}</button>` : ""}
       <button class="link" data-act="rerun">przetwórz ponownie</button>
@@ -225,7 +233,13 @@ async function fillJson(e, pre) {
 
 function makeCard(id) {
   const el = document.createElement("article");
-  el.innerHTML = `<div class="head"></div><div class="more"></div><pre class="json"></pre>`;
+  el.innerHTML = `<div class="head"></div><div class="more"></div>
+    <div class="json-box" hidden>
+      <a class="icon dl" download title="Pobierz JSON" aria-label="Pobierz JSON">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 20h14"/></svg>
+      </a>
+      <pre class="json"></pre>
+    </div>`;
   el.addEventListener("click", async (ev) => {
     const act = ev.target.closest("[data-act]")?.dataset.act
       ?? (ev.target.closest(".head") && !ev.target.closest("a") ? "toggle" : null);
@@ -261,22 +275,11 @@ function rank(e) {
   return busy(e) ? 1 : 2;
 }
 
-function renderBatches() {
-  const box = $("#batches");
-  const batches = new Map();
-  for (const e of state.files) {
-    if (!e.batch) continue;
-    const b = batches.get(e.batch) ?? { name: e.display.split("/")[0] || "wyniki", total: 0, done: 0 };
-    b.total += 1;
-    if (!busy(e)) b.done += 1;
-    batches.set(e.batch, b);
-  }
-  box.innerHTML = [...batches].map(([id, b]) => {
-    const ready = b.done === b.total;
-    return `<a class="btn" href="/api/batches/${id}/zip?name=${encodeURIComponent(b.name)}" download
-      aria-disabled="${!ready}">${ready ? "↓" : '<span class="spin"></span>'} ${esc(b.name)}.zip
-      ${ready ? "" : `<span class="muted">${b.done}/${b.total}</span>`}</a>`;
-  }).join("");
+// ZIP-y wszystkich wyników: aktywne dopiero, gdy nic nie czeka w kolejce
+function renderToolbar() {
+  $("#toolbar").hidden = state.files.length === 0;
+  const ready = !state.files.some(busy);
+  for (const id of ["#dl-output", "#dl-jsons"]) $(id).setAttribute("aria-disabled", String(!ready));
 }
 
 function render() {
@@ -301,15 +304,18 @@ function render() {
       $(".head", el).innerHTML = headHtml(e);
       $(".more", el).innerHTML = moreHtml(e);
       const pre = $(".json", el);
+      const hasJson = !busy(e) && Boolean(e.summary.output);
       pre.textContent = "";
-      if (!busy(e) && e.summary.output) fillJson(e, pre);
+      $(".json-box", el).hidden = !hasJson;
+      $(".dl", el).href = `/api/files/${e.id}/output`;
+      if (hasJson) fillJson(e, pre);
     }
     box.appendChild(card.el);
   }
   for (const [id, card] of state.cards) {
     if (!seen.has(id)) { card.el.remove(); state.cards.delete(id); }
   }
-  renderBatches();
+  renderToolbar();
   return state.files.some(busy);
 }
 

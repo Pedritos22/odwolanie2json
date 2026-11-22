@@ -64,8 +64,13 @@ pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; fon
 .drop #upload-msg { margin-top: 8px; min-height: 1.2em; }
 .drop.over { border-color: var(--accent); background: var(--code-bg); }
 
-.batches { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
-.batches:empty { display: none; }
+.mode-warning {
+  margin: 14px 0 0; padding: 8px 12px; border-radius: 8px;
+  background: var(--warn-bg); color: var(--warn); font-size: 13px;
+}
+.mode-warning[hidden] { display: none; }
+.toolbar { display: flex; justify-content: flex-end; gap: 8px; margin: 14px 0 0; }
+.toolbar[hidden] { display: none; }
 
 .cards { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
 
@@ -98,12 +103,20 @@ pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; fon
 .note.warn { color: var(--warn); }
 .acts { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 12.5px; }
 
+.json-box {
+  position: relative; margin: 0 14px 14px;
+  border: 1px solid #eceef1; border-radius: 8px; background: var(--code-bg);
+}
+.json-box[hidden] { display: none; }
 .json {
-  margin: 0; padding: 10px 14px; border-top: 1px solid var(--line);
-  background: var(--code-bg); border-radius: 0 0 10px 10px;
+  margin: 0; padding: 10px 56px 10px 12px;
   max-height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
 }
-.json:empty { display: none; }
+.dl {
+  position: absolute; top: 6px; right: 20px; z-index: 1;
+  display: grid; place-items: center; text-decoration: none;
+}
+.dl:hover { background: var(--card); color: var(--accent); }
 .json .k { color: #2f5fd0; }
 .json .s { color: #1f7a4d; }
 .json .n { color: #b35c00; }
@@ -125,7 +138,7 @@ pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; fon
 .dialog-head, .dialog-foot { display: flex; align-items: center; gap: 10px; padding: 12px 16px; }
 .dialog-head h2 { flex: 1; }
 .dialog-body { padding: 0 16px; overflow: auto; }
-.type { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 12px 0; }
+fieldset.type { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 12px 0; }
 .type-head { display: flex; align-items: center; gap: 8px; padding: 0; margin-bottom: 6px; width: 100%; }
 .type-name { font-weight: 600; }
 .type-label {
@@ -133,8 +146,8 @@ pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; fon
   font: inherit; font-weight: 600; padding: 2px 0;
 }
 .type-label:focus { outline: none; border-bottom-color: var(--accent); }
-.type.off textarea, .type.off .type-label { opacity: .45; }
-.type textarea {
+fieldset.type.off textarea, fieldset.type.off .type-label { opacity: .45; }
+fieldset.type textarea {
   width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px;
   background: var(--bg); color: var(--text); font: inherit; font-size: 13px; resize: vertical;
 }

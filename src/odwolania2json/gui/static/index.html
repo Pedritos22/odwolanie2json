@@ -31,7 +31,12 @@
       <p id="upload-msg" class="muted small" aria-live="polite"></p>
     </section>
 
-    <div id="batches" class="batches"></div>
+    <p id="mode-warning" class="mode-warning" hidden></p>
+
+    <div id="toolbar" class="toolbar" hidden>
+      <a class="btn" id="dl-output" href="/api/download/output" download title="output/ z JSON-ami, traces/ ze śladami i run_summary.json (jak z CLI)">Download output</a>
+      <a class="btn" id="dl-jsons" href="/api/download/jsons" download title="Same JSON-y w strukturze folderów">Download jsons</a>
+    </div>
     <div id="cards" class="cards"></div>
   </main>
 
