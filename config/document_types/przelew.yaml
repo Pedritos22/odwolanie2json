@@ -14,6 +14,13 @@ classification:                 # konsumuje WP2
   not_this: "Faktura, wezwanie do zapłaty, ogłoszenie o zamówieniu, wyciąg z KRS, broszura podatkowa."
   keywords: ["potwierdzenie", "przelew", "rachunek odbiorcy", "kwota", "tytuł przelewu"]
 
+  # dowód typu: numer rachunku (26 cyfr, z „PL” lub bez, w grupach lub ciągiem) i kwota, albo nagłówek
+  # „Potwierdzenie wykonania przelewu/operacji/transakcji” (gdy bank maskuje rachunek). Na danych
+  # (2026-11-22): 112/112 przelewów z warstwą tekstową i 10/10 skanów UZP po OCR, 0/75 negatywów.
+  require_any:
+    - '(?is)\A(?=.*?(?<![\d])(?:PL)?\s?\d{2}(?:[ ]?\d{4}){6}(?!\d))(?=.*?(?:\b(?:kwot\w*|kwocie|warto[śs][ćc]|PLN|zł)\b|\d,\d{2}\b))'
+    - '(?i)\bpotwierdzeni\w*\s+(?:wykonania\s+|realizacji\s+)?(?:polecenia\s+)?(?:przelewu|operacji|transakcji)\b'
+
 text:
   pages: [1, 2]
 
@@ -36,7 +43,7 @@ fields:
       - regex: '(?i:\bna[ \t]+rachunek|\brachunek[ \t]+(?:odbiorcy|beneficjenta|uznawany|kontrahenta|adresata))\b{{PO_ETYKIECIE_RACHUNKU}}(?P<v>{{RACHUNEK}})'
       - llm
   - path: przelew_bankowy.numer_transakcji
-    type: string
+    type: ref_id                # jeden token z cyframi; zdanie z tytułu odpada
     description: "Numer referencyjny lub identyfikator transakcji."
   - path: przelew_bankowy.tytul
     type: string
@@ -50,8 +57,8 @@ fields:
       # (po OCR także za pustą linią); wartość nie zaczyna się od kolejnej etykiety („Rachunek odbiorcy:”);
       # „Tytuł operacji” w PekaoBiznes24, gdzie „Opis kodu operacji” to rodzaj przelewu, nie tytuł
       # i ciągnie się przez kolejne linie aż do pustej linii, kresek, linii WIELKIMI LITERAMI
-      # albo następnej etykiety
-      - regex: '(?m)^[ \t]*(?i:tytu[łl](?:em)?(?:[ \t]+(?:przelewu|operacji))?|opis(?![ \t]+kodu))\b[ \t.:]*(?:\n[ \t]*){0,2}[„"]?(?P<v>(?!(?i:identyfikator|numer|nr|kwota|data|rachunek|nazwa|odbiorca|nadawca|status|waluta|tytu[łl])\b)\S[^\n]*(?:\n(?![ \t]*(?:$|[-*=_]{3}|[A-ZĄĆĘŁŃÓŚŹŻ][A-ZĄĆĘŁŃÓŚŹŻ ]+(?:\\.{2,}|:|$)|(?i:nr|numer|kwota|warto[śs][ćc]|data|status|typ|identyfikator|bank|kana[łl]|waluta|rachunek|nadawca|odbiorca|adresat|p[łl]atnik|zrealizowano|op[łl]ata|referencj\w*)\b))[^\n]*)*)'
+      # albo następnej etykiety (także „Rodzaj operacji”, „Klucz identyfikacyjny” po „Tytuł operacji” w Millennium)
+      - regex: '(?m)^[ \t]*(?i:tytu[łl](?:em)?(?:[ \t]+(?:przelewu|operacji))?|opis(?![ \t]+kodu))\b[ \t.:]*(?:\n[ \t]*){0,2}[„"]?(?P<v>(?!(?i:identyfikator|numer|nr|kwota|data|rachunek|nazwa|odbiorca|nadawca|status|waluta|tytu[łl])\b)\S[^\n]*(?:\n(?![ \t]*(?:$|[-*=_]{3}|[A-ZĄĆĘŁŃÓŚŹŻ][A-ZĄĆĘŁŃÓŚŹŻ ]+(?:\\.{2,}|:|$)|(?i:nr|numer|kwota|warto[śs][ćc]|data|status|typ|identyfikator|bank|kana[łl]|waluta|rachunek|nadawca|odbiorca|adresat|p[łl]atnik|zrealizowano|op[łl]ata|referencj\w*|rodzaj|spos[óo]b|klucz|dzienny|dodatkowy)\b))[^\n]*)*)'
       - llm
   - path: przelew_bankowy.z_rachunku
     type: account_number

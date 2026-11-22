@@ -21,6 +21,15 @@ from odwolania2json.normalize.values import checksum_ok, normalize
         ("amount", "50,00 PLN", 50.0),
         ("amount", "1.234,56", 1234.56),
         ("amount", 200, 200.0),
+        ("amount", "-7 500,00 PLN", 7500.0),  # obciążenie rachunku w potwierdzeniu
+        ("amount", -17.0, 17.0),
+        ("person_name", "DAMIAN BUDZIS", "Damian Budzis"),
+        ("person_name", "radca prawny JOANNA PRESZ-KRÓL", "Joanna Presz-Król"),
+        ("ref_id", "CEN2604016344389", "CEN2604016344389"),
+        ("ref_id", "PB-4822-811457", "PB-4822-811457"),
+        ("ref_id", "20260512/123456.", "20260512/123456"),
+        ("ref_id", "PRZEZ ZENTRA ENERGIA SP. Z O.O. WS. ODW. DZP.382.PN.20.2026", None),
+        ("ref_id", "TXN", None),
         ("nip", "PL 999-928-40-65", "9999284065"),
         ("nip", "123", None),
         ("krs", "123456", "0000123456"),
@@ -173,3 +182,14 @@ def test_email_repair_uses_names_and_common_words_only_for_changed_tokens():
     )
     # słowo, które stoi w treści dokumentu, nie jest błędem OCR
     assert repair_email("jan.nowak@nowak.pl", ["Jan Nowacki"], {"nowak"}) == "jan.nowak@nowak.pl"
+
+
+def test_company_name_grounded_when_legal_form_is_declined():
+    text = (
+        "Działając w imieniu Centrum Medyczne Enel-Med spółki akcyjnej z siedzibą w Warszawie oraz "
+        "Rombex Serwis spółki z ograniczoną odpowiedzialnością niniejszym udzielam pełnomocnictwa"
+    )
+    index = TextIndex(text)
+    assert grounded(index, "string", "Centrum Medyczne Enel-Med spółka akcyjna")
+    assert grounded(index, "string", "Rombex Serwis spółka z ograniczoną odpowiedzialnością")
+    assert not grounded(index, "string", "Orvena Technologie spółka akcyjna")

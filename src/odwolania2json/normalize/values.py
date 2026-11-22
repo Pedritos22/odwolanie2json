@@ -100,6 +100,10 @@ def norm_person(value: Any) -> str | None:
         return None
     text = _PERSON_SEPARATORS.split(text)[0]
     text = _PERSON_TITLES.sub("", text).strip(" ,;")
+    if text.isupper():  # „DAMIAN BUDZIS”, „JOANNA PRESZ-KRÓL” z nagłówka pełnomocnictwa
+        text = "-".join(
+            " ".join(w.capitalize() for w in part.split(" ")) for part in text.split("-")
+        )
     text = nominative(text)
     # samo nazwisko albo słowo z adresu e-mail („malkusz”) to nie jest imię i nazwisko
     if len(text.split()) < 2:
@@ -191,10 +195,11 @@ def norm_date(value: Any) -> str | None:
 
 
 def norm_amount(value: Any) -> float | None:
+    """Kwota bez znaku: „-7 500,00 PLN” w potwierdzeniu to obciążenie rachunku, a nie kwota ujemna."""
     if isinstance(value, bool):
         return None
     if isinstance(value, int | float):
-        return float(value)
+        return abs(float(value))
     text = clean_text(value)
     if text is None:
         return None
@@ -214,9 +219,24 @@ def norm_amount(value: Any) -> float | None:
         whole, _, frac = num.rpartition(".")
         num = whole.replace(".", "") + ("." + frac if len(frac) <= 2 else frac)
     try:
-        return round(float(num), 2)
+        return abs(round(float(num), 2))
     except ValueError:
         return None
+
+
+_REF_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9/._-]{3,59}")
+
+
+def norm_ref_id(value: Any) -> str | None:
+    """Identyfikator transakcji: jeden token z co najmniej 4 cyframi („CEN2604016344389”,
+    „PB-4822-811457”, „20260512/123456”). Zdanie (np. fragment innego pola) odpada."""
+    text = clean_text(value)
+    if text is None:
+        return None
+    text = text.strip(" .,;:")
+    if not _REF_ID.fullmatch(text) or sum(c.isdigit() for c in text) < 4:
+        return None
+    return text
 
 
 def digits(value: Any) -> str:
@@ -346,6 +366,7 @@ NORMALIZERS: dict[str, Callable[[Any], Any]] = {
     "person_name": norm_person,
     "bzp_number": norm_bzp,
     "ted_number": norm_ted,
+    "ref_id": norm_ref_id,
     "enum": norm_string,
 }
 

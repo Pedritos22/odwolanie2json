@@ -34,6 +34,48 @@ LABEL_WINDOW = 60
 _SEP = r"[\s\-./]{0,4}"  # między cyframi: spacja, myślnik, kropka, koniec linii z wcięciem
 
 
+# forma prawna w mianowniku → przypadki zależne (dopełniacz, biernik, narzędnik, miejscownik). W zdaniu
+# „Działając w imieniu Enel-Med spółki akcyjnej …” nazwa stoi w dopełniaczu, a wartość ma być w mianowniku.
+_LEGAL_FORMS: dict[str, tuple[str, ...]] = {
+    "spółka z ograniczoną odpowiedzialnością": (
+        "spółki z ograniczoną odpowiedzialnością",
+        "spółkę z ograniczoną odpowiedzialnością",
+        "spółką z ograniczoną odpowiedzialnością",
+        "spółce z ograniczoną odpowiedzialnością",
+    ),
+    "spółka komandytowo-akcyjna": (
+        "spółki komandytowo-akcyjnej",
+        "spółkę komandytowo-akcyjną",
+        "spółką komandytowo-akcyjną",
+        "spółce komandytowo-akcyjnej",
+    ),
+    "spółka akcyjna": ("spółki akcyjnej", "spółkę akcyjną", "spółką akcyjną", "spółce akcyjnej"),
+    "spółka komandytowa": (
+        "spółki komandytowej",
+        "spółkę komandytową",
+        "spółką komandytową",
+        "spółce komandytowej",
+    ),
+    "spółka jawna": ("spółki jawnej", "spółkę jawną", "spółką jawną", "spółce jawnej"),
+    "spółka partnerska": (
+        "spółki partnerskiej",
+        "spółkę partnerską",
+        "spółką partnerską",
+        "spółce partnerskiej",
+    ),
+}
+
+
+def declined_legal_forms(name: str) -> list[str]:
+    """Ta sama nazwa z formą prawną w przypadkach zależnych (gdy nazwa kończy się formą w mianowniku)."""
+    low = name.lower()
+    for nominative, forms in _LEGAL_FORMS.items():
+        if low.endswith(nominative):
+            stem = name[: len(name) - len(nominative)]
+            return [stem + f for f in forms]
+    return []
+
+
 def _label_type(label: str) -> str:
     return "krs" if label.lower().startswith("krajow") else label.lower()
 
@@ -158,6 +200,8 @@ def grounded(index: TextIndex, value_type: str, value: Any, *, long_string: bool
         return index.has_name(text) or index.similar(text)
     cleaned = clean_text(text) or ""
     if index.has_text(cleaned):
+        return True
+    if any(index.has_text(v) for v in declined_legal_forms(cleaned)):
         return True
     if long_string and index.word_coverage(cleaned) >= 0.9:
         return True

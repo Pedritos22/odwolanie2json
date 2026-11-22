@@ -16,7 +16,8 @@ Pułapki (źródło w nawiasie):
   ``uppercase``, ``krs_pod_nr`` (e-Zamówienia);
 - przelew: ``wrapped_title``, ``title_then_field`` (e-Zamówienia).
 
-Konwencje referencji jak w ``data/web/sprawy/UWAGI.md``: numer BZP bez sufiksu ``/01``, pełnomocnik to
+Konwencje referencji jak w README (3.4, Q10): numer BZP jak w dokumencie (z ``/01``, jeśli jest),
+``czynnosc_powod_id`` według pierwszej pozycji po „odwołanie wobec …”, pełnomocnik to
 pierwsza wymieniona osoba z jej własnym e-mailem, ``przez-pelnomocnika`` = 0 przy działaniu przez organ,
 ``podpisujacy`` puste, gdy podpis jest tylko elektroniczny, nazwy w mianowniku.
 """
@@ -90,8 +91,8 @@ TITLES = [
 ]
 # id: (zdanie wstępu „wnoszę odwołanie wobec …”, zarzut nr 1)
 CZYN_TEXT = {
-    11: ("treści Specyfikacji Warunków Zamówienia, w szczególności opisu przedmiotu zamówienia stanowiącego "
-         "Załącznik nr 1 do SWZ",
+    # pierwsza pozycja po „wobec” rozstrzyga (README Q10), więc OPZ stoi na początku, nie „treść SWZ”
+    11: ("opisu przedmiotu zamówienia stanowiącego Załącznik nr 1 do SWZ",
          "art. 99 ust. 1 i 4 Pzp w zw. z art. 16 pkt 1 Pzp – poprzez opisanie przedmiotu zamówienia w sposób "
          "niejednoznaczny i utrudniający uczciwą konkurencję (pkt 3.2–3.7 OPZ)"),
     12: ("projektowanych postanowień umowy stanowiących Załącznik nr 4 do SWZ",
@@ -424,7 +425,8 @@ def write_odwolanie(g: Gen, c: dict, out: Path, font: Path) -> dict:
         "Zamawiajacy": [{"krs": z["krs"], "nazwa": z["nazwa"], "nip": z["nip"], "regon": z["regon"],
                          "prowadzacy_postepowanie": (1 if k == c["lider"] else 0) if two else None}
                         for k, z in enumerate(c["zams"])],
-        "ZamowieniePubliczne": {"numer_bzp": c["bzp"].replace(" ", ""), "numer_postepowania": c["ref_no"],
+        # numer jak w dokumencie, z sufiksem „/01”, jeśli dokument go podaje (konwencja zespołu, README 3.4)
+        "ZamowieniePubliczne": {"numer_bzp": bzp_txt.replace(" ", ""), "numer_postepowania": c["ref_no"],
                                 "numer_ted": None, "tytul": c["title"]},
     }  # fmt: skip
 

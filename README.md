@@ -422,11 +422,15 @@ Wzorce i makra (`SEP`, `DATE`) powyżej są **przykładem formatu**, a nie spraw
 | `methods` | `[]` | metody w kolejności priorytetu z YAML-a (np. `llm` przed zapasowym `regex`; bez `methods` sam LLM). **Pole bez metod wyciąga LLM** według `description`: schemat odpowiedzi i opis pól powstają z YAML-a, więc nowe pole to jeden wpis bez zmian w kodzie. Pole tylko z `regex` nie trafia do LLM |
 
 **Typy wartości** (`type`). Wbudowane normalizatory i walidatory to kod generyczny, niezależny od dokumentów:
-- `string`, `int`, `date`, `amount`,
+- `string`, `int`, `date`, `amount` (kwota bez znaku: „-7 500,00 PLN” w potwierdzeniu to obciążenie rachunku),
+  (`string`: nazwa zakończona formą prawną w mianowniku, np. „… spółka akcyjna”, jest zakotwiczona także wtedy, gdy
+  dokument podaje ją w przypadku zależnym: „Działając w imieniu … spółki akcyjnej”),
 - `nip`, `regon`, `krs`, `pesel`, `account_number`, `email`,
   (`nip`, `regon`, `krs`, `pesel`: kandydat jest ważny tylko wtedy, gdy najbliższa etykieta numeru przed wartością, w 60 znakach, jest jego typu. Bez tego LLM wpisuje NIP w pole KRS, gdy podmiot nie ma KRS, a regex z luźnym odstępem łapie „NIP: brak, KRS: …”. Na referencjach warunek spełnia 553/553 wartości obecnych w tekście. `account_number`: zapis z „PL”, jeśli dokument go podaje),
 - `person_name` (mianownik, bez tytułów `adw.`, `r. pr.`),
 - `bzp_number`, `ted_number`,
+- `ref_id` (identyfikator transakcji: jeden token z co najmniej 4 cyframi; zdanie, np. fragment tytułu, odpada; na
+  referencjach 100/100 niepustych numerów to jeden token),
 - `enum`.
 
 Nowy typ wartości to zmiana w kodzie (WP6): wpis w `VALUE_TYPES` (`registry.py`) i implementacja w `normalize/`. Nowe pole istniejącego typu to tylko YAML.
@@ -506,7 +510,7 @@ entries:
     aliases: ["…"]               # inne zapisy tej samej wartości; nie trafiają do wyjścia
 ```
 
-**Reguły typu** (`classification` w pliku typu): `require_any` (typ możliwy tylko z dowodem w tekście), `reject_if` (cecha innego dokumentu wyklucza typ) i `accept_if` (wszystkie wzorce naraz wybierają typ bez względu na próg modelu, chyba że `reject_if`). `accept_if` pełnomocnictwa: tytuł „PEŁNOMOCNICTWO” w osobnej linii i „udzielam … pełnomocnictwa”, 54/65 pełnomocnictw i 0/796 negatywów; Basal odrzucał pełnomocnictwo z nagłówkiem kancelarii (do uzgodnienia z Kris, WP2).
+**Reguły typu** (`classification` w pliku typu): `require_any` (typ możliwy tylko z dowodem w tekście), `reject_if` (cecha innego dokumentu wyklucza typ) i `accept_if` (wszystkie wzorce naraz wybierają typ bez względu na próg modelu, chyba że `reject_if`). `accept_if` pełnomocnictwa: tytuł „PEŁNOMOCNICTWO” w osobnej linii i „udzielam … pełnomocnictwa”, 54/65 pełnomocnictw i 0/796 negatywów; Basal odrzucał pełnomocnictwo z nagłówkiem kancelarii (do uzgodnienia z Kris, WP2). `require_any` pełnomocnictwa (tytuł w osobnej linii albo udzielenie/ustanowienie pełnomocnictwa) i przelewu (26-cyfrowy rachunek z kwotą albo nagłówek „Potwierdzenie wykonania przelewu/operacji”): na danych z 2026-11-22 107/107 pełnomocnictw i 112/112 przelewów z warstwą tekstową, 10/10 + 10/10 skanów UZP po OCR, 0/75 negatywów. Razem z `require_any` odwołania wyklucza to każdy typ dla wszystkich 75 negatywów, także gdy Basal nie odpowiada i decydują słowa kluczowe.
 
 **Makra** (`patterns.yaml`): `macros: {NAZWA: regex}`. Nazwa jest WIELKIMI_LITERAMI, makro może używać innych makr.
 
