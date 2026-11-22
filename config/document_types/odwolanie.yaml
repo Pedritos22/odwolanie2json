@@ -104,11 +104,19 @@ fields:
     nullable: false
     dictionary: czynnosc_powod
     description: >
-      Rodzaj czynności lub zaniechania zamawiającego, którego dotyczy PIERWSZY zarzut odwołania.
-      Gdy odwołanie ma ponumerowane zarzuty ('Zarzut nr 1', '1) …'), decyduje treść pierwszego
-      zarzutu, np. zarzut zaniechania odrzucenia oferty to 7, nawet jeśli zaskarżono wybór oferty.
-      Gdy zarzuty nie są ponumerowane, decyduje zdanie o zaskarżonej czynności ('Zamawiający w dniu …').
+      Rodzaj pierwszej zaskarżonej czynności lub zaniechania zamawiającego: pierwsza pozycja listy
+      'wnoszę odwołanie wobec: 1. …' albo zdanie o zaskarżonej czynności ('Zamawiający w dniu …').
+      Referencje UZP do 10 skanów idą za tą pozycją, a nie za pierwszym zarzutem z listy
+      'zarzucam naruszenie: 1) …' (README Q10). Przy zaniechaniu decyduje nagłówek 'Zarzut nr 1'.
     methods:
+      # odwołanie od treści dokumentów zamówienia: pierwsza pozycja zaraz po „odwołanie od/wobec/na”
+      # rozstrzyga regułą, bo Basal mylił je na prawdziwych odwołaniach (5, 11, 12 zamiast 4).
+      # Trafia 10/10 zgodnie z referencjami (skany UZP 0001/0005/0009/0010, web, fresh), 0 razy na dane/.
+      - regex: {value: 5, pattern: '(?i:odwołani\w*)\s+(?i:od|wobec|na)\b[\s:.]*(?:1[.)]\s*)?(?i:(?:czynnoś\w*\s+(?:Zamawiającego\s+)?(?:polegając\w*\s+na\s+)?)?)(?i:(?:czynnoś\w*\s+)?modyfikac\w*)'}
+      - regex: {value: 6, pattern: '(?i:odwołani\w*)\s+(?i:od|wobec|na)\b[\s:.]*(?:1[.)]\s*)?(?i:(?:czynnoś\w*\s+(?:Zamawiającego\s+)?(?:polegając\w*\s+na\s+)?)?)(?i:(?:treści\s+)?(?:wyjaśnie\w*|odpowiedzi\s+na\s+pytani\w*))'}
+      - regex: {value: 11, pattern: '(?i:odwołani\w*)\s+(?i:od|wobec|na)\b[\s:.]*(?:1[.)]\s*)?(?i:(?:czynnoś\w*\s+(?:Zamawiającego\s+)?(?:polegając\w*\s+na\s+)?)?)(?i:(?:treści\s+|postanowie\w*\s+)?(?:opis\w*\s+przedmiotu\s+zamówienia|S?OPZ\b))'}
+      - regex: {value: 12, pattern: '(?i:odwołani\w*)\s+(?i:od|wobec|na)\b[\s:.]*(?:1[.)]\s*)?(?i:(?:czynnoś\w*\s+(?:Zamawiającego\s+)?(?:polegając\w*\s+na\s+)?)?)(?i:(?:treści\s+)?(?:projektowan\w*\s+postanowie\w*\s+umowy|PPU\b|wzor\w*\s+umowy|postanowie\w*\s+umowy))'}
+      - regex: {value: 4, pattern: '(?i:odwołani\w*)\s+(?i:od|wobec|na)\b[\s:.]*(?:1[.)]\s*)?(?i:(?:czynnoś\w*\s+(?:Zamawiającego\s+)?(?:polegając\w*\s+na\s+)?)?)(?i:(?:ustaleni\w*\s+)?(?:treści\s+)?(?:specyfikac\w*|SWZ\b|dokument\w*\s+zamówienia|ogłoszeni\w*\s+o\s+zamówieniu))'}
       # osobna decyzja na krótkim wycinku: Basal myli się, gdy obok zdania o czynności widzi
       # treść zarzutów (w partii 01–39 „Zarzut nr 1” opisuje zwykle coś spoza słownika)
       - choice:
