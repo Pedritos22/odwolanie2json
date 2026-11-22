@@ -456,3 +456,92 @@ def test_regex_value_gives_a_constant_on_match(tmp_path):
     cands = extract(doc, reg.types["zaswiadczenie"], app, Clients(KeywordDecisionClient()), reg)
     [c] = cands["dokument.czy_naglowek"]
     assert (c.method, c.value, c.valid) == ("regex", 1, True)
+
+
+def _two_dates(t: dict[str, Any]) -> None:
+    t["fields"][1:1] = [
+        {"path": "dokument.data", "type": "date", "description": "Data pisma."},
+        {
+            "path": "dokument.data_zdarzenia",
+            "type": "date",
+            "description": "Data zdarzenia.",
+            "differs_from": "dokument.data",
+            "methods": ["llm", {"regex": r"zdarzenie\s+(?P<v>\d{4}-\d{2}-\d{2})"}],
+        },
+    ]
+
+
+def test_methods_follow_config_order_and_differs_from_skips_equal_value(tmp_path):
+    from odwolania2json.models import Candidate, Document
+    from odwolania2json.normalize import resolve
+
+    _, reg = load(make_config(tmp_path, doctype=mutate(_two_dates)))
+    dt = reg.types["zaswiadczenie"]
+    doc = Document(tmp_path, tmp_path, "", "application/pdf", [], frozenset())
+    c = lambda v, m: Candidate(v, v, m, None, True, ())  # noqa: E731
+    pismo = {"dokument.data": [c("2026-10-13", "llm")]}
+
+    # llm stoi przed regex w configu, więc wygrywa, gdy jest inną datą niż data pisma
+    cands = {**pismo, "dokument.data_zdarzenia": [c("2026-10-01", "regex"), c("2026-10-08", "llm")]}
+    values = {r.path: r for r in resolve(cands, dt, doc)}
+    assert values["dokument.data_zdarzenia"].value == "2026-10-08"
+
+    # llm podał datę pisma: odpada z notatką, wygrywa regex
+    cands = {**pismo, "dokument.data_zdarzenia": [c("2026-10-01", "regex"), c("2026-10-13", "llm")]}
+    values = {r.path: r for r in resolve(cands, dt, doc)}
+    assert values["dokument.data_zdarzenia"].value == "2026-10-01"
+    rejected = values["dokument.data_zdarzenia"].rejected
+    assert any("równa polu dokument.data" in n for r in rejected for n in r.notes)
+
+    # sama data pisma: lepiej null niż błędna wartość
+    cands = {**pismo, "dokument.data_zdarzenia": [c("2026-10-13", "llm")]}
+    assert {r.path: r.value for r in resolve(cands, dt, doc)}["dokument.data_zdarzenia"] is None
+
+
+def test_differs_from_needs_a_known_other_field(tmp_path):
+    from odwolania2json.registry import ConfigError
+
+    bad = mutate(lambda t: (_two_dates(t), t["fields"][2].update(differs_from="dokument.brak")))
+    with pytest.raises(ConfigError) as exc:
+        load(make_config(tmp_path, doctype=bad))
+    assert any("differs_from: nieznane pole 'dokument.brak'" in e for e in exc.value.errors)
+
+
+def test_differs_from_a_list_rejects_any_of_its_values(tmp_path):
+    from odwolania2json.models import Candidate, Document
+    from odwolania2json.normalize import resolve
+
+    # jak podpisujący ≠ pełnomocnicy[]: inna lista, więc porównanie ze wszystkimi jej elementami
+    doctype = mutate(
+        lambda t: next(f for f in t["fields"] if f["path"] == "dokument.numer").update(
+            differs_from="osoby[].imie_nazwisko"
+        )
+    )
+    _, reg = load(make_config(tmp_path, doctype=doctype))
+    ok = lambda v: [Candidate(v, v, "llm", None, True, ())]  # noqa: E731
+    cands = {
+        "osoby[0].imie_nazwisko": ok("Jan Kowalski"),
+        "osoby[1].imie_nazwisko": ok("Anna Nowak"),
+        "dokument.numer": [*ok("Anna Nowak"), *ok("17")],  # pierwszy kandydat odpada
+    }
+    doc = Document(tmp_path, tmp_path, "", "application/pdf", [], frozenset())
+    values = {r.path: r.value for r in resolve(cands, reg.types["zaswiadczenie"], doc)}
+    assert values["dokument.numer"] == "17"
+
+
+def test_regex_scope_whole_text_and_all_pages(tmp_path):
+    from odwolania2json.extract import _regex_candidates
+    from odwolania2json.normalize.grounding import TextIndex
+
+    doctype = mutate(
+        lambda t: next(f for f in t["fields"] if f["path"] == "dokument.numer").update(
+            methods=[{"regex": {"pattern": r"Nr\s+(?P<v>\d+)", "all_pages": True}}]
+        )
+    )
+    _, reg = load(make_config(tmp_path, doctype=doctype))
+    f = next(x for x in reg.types["zaswiadczenie"].fields if x.path == "dokument.numer")
+    first = "Strona 1 bez numeru"
+    whole = first + "\n\nStrona 5: Nr 42"
+    found = _regex_candidates(f, first, reg, TextIndex(first), full=(whole, TextIndex(whole)))
+    assert [c.value for c in found] == ["42"] and found[0].span is None
+    assert _regex_candidates(f, first, reg, TextIndex(first)) == []  # bez pełnego tekstu nic

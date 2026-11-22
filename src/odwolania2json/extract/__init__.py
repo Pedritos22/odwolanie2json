@@ -122,14 +122,30 @@ def _regex_candidates(
     registry: Registry,
     index: TextIndex,
     windows: list[Span] | None = None,
+    element: int | None = None,
+    full: tuple[str, TextIndex] | None = None,
 ) -> list[Candidate]:
-    """Kandydaci z metod ``regex``; ``windows`` zawęża szukanie do zakresów (segment)."""
+    """Kandydaci z metod ``regex``; ``windows`` zawęża szukanie do zakresów (segment).
+
+    Metoda z ``whole_text`` szuka w całym tekście; w polu listy tylko dla elementu 0.
+    """
     out = []
     for m in f.methods:
         if m.regex is None:
             continue
         pattern = re.compile(expand_macros(m.regex.pattern, registry.macros), re.MULTILINE)
-        ranges = windows if windows is not None else [(0, len(text))]
+        if m.regex.all_pages:  # cały dokument: własny tekst i indeks, bez offsetów w śladzie
+            if full is None:
+                continue
+            for h in pattern.finditer(full[0]):
+                out.append(_candidate(f, h.group(m.regex.group), "regex", full[1]))
+                if m.regex.occurrence != "all":
+                    break
+            continue
+        if m.regex.whole_text:
+            ranges = [(0, len(text))] if element in (None, 0) else []
+        else:
+            ranges = windows if windows is not None else [(0, len(text))]
         hits = [h for s, e in ranges for h in pattern.finditer(text, s, e)]
         if m.regex.reject_line:
             reject = re.compile(m.regex.reject_line)
@@ -255,18 +271,30 @@ def extract(
     candidates: dict[str, list[Candidate]] = {}
     spans = find_segments(dt.spec.segments, text, registry.macros)
 
+    full = None
+    if any(m.regex and m.regex.all_pages for f in dt.fields for m in f.methods):
+        whole = "\n\n".join(p.text.strip() for p in doc.pages if p.text.strip())
+        full = (whole, TextIndex(whole, fuzzy=index.fuzzy))
     for f in dt.fields:
         if "[]" not in f.path:
             windows = spans.get(f.segment, []) if f.segment else None
-            found = _regex_candidates(f, text, registry, index, windows)
+            found = _regex_candidates(f, text, registry, index, windows, full=full)
             if found:
                 candidates.setdefault(f.path, []).extend(found)
             continue
-        elements = _list_elements(f, dt, spans)
-        for i, window in enumerate(elements or []):
+        elements = _list_elements(f, dt, spans) or []
+        n = len(elements)
+        if (
+            not n
+            and f.path.count("[]") == 1
+            and any(m.regex and m.regex.whole_text for m in f.methods)
+        ):
+            n = 1  # brak segmentu, ale metoda z całego tekstu może dać wartość elementu 0
+        for i in range(n):
             path = f.path.replace("[]", f"[{i}]", 1)
             instance = path.rsplit(".", 1)[0]
-            for c in _regex_candidates(f, text, registry, index, [window]):
+            windows = [elements[i]] if i < len(elements) else []
+            for c in _regex_candidates(f, text, registry, index, windows, element=i):
                 candidates.setdefault(path, []).append(
                     Candidate(**{**c.__dict__, "instance": instance})
                 )

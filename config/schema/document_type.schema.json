@@ -325,6 +325,19 @@
           ],
           "default": null
         },
+        "differs_from": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ścieżka innego pola; kandydat równy jego wartości odpada i wygrywa następny",
+          "title": "Differs From"
+        },
         "compare": {
           "default": "exact",
           "description": "tylko dla ewaluacji (README 8.3)",
@@ -617,6 +630,18 @@
               "default": null,
               "description": "stała wartość przy trafieniu (np. 1 dla „Lider”); wtedy wzorzec nie potrzebuje grupy",
               "title": "Value"
+            },
+            "whole_text": {
+              "default": false,
+              "description": "szukaj w całym tekście zamiast w segmencie pola; w polu listy tylko dla elementu 0",
+              "title": "Whole Text",
+              "type": "boolean"
+            },
+            "all_pages": {
+              "default": false,
+              "description": "szukaj we wszystkich stronach dokumentu, nie tylko w text.pages (pole spoza list)",
+              "title": "All Pages",
+              "type": "boolean"
             }
           },
           "required": [

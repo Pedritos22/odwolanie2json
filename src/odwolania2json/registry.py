@@ -121,6 +121,14 @@ class RegexMethod(_Strict):
         default=None,
         description="stała wartość przy trafieniu (np. 1 dla „Lider”); wtedy wzorzec nie potrzebuje grupy",
     )
+    whole_text: bool = Field(
+        default=False,
+        description="szukaj w całym tekście zamiast w segmencie pola; w polu listy tylko dla elementu 0",
+    )
+    all_pages: bool = Field(
+        default=False,
+        description="szukaj we wszystkich stronach dokumentu, nie tylko w text.pages (pole spoza list)",
+    )
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: Any, handler: Any) -> dict[str, Any]:
@@ -284,6 +292,10 @@ class FieldSpec(_Strict):
     options: dict[int | str, str] | None = None
     dictionary: str | None = None
     null_unless: NullUnless | None = None
+    differs_from: str | None = Field(
+        default=None,
+        description="ścieżka innego pola; kandydat równy jego wartości odpada i wygrywa następny",
+    )
     compare: Literal["exact", "long_string"] = Field(
         default="exact", description="tylko dla ewaluacji (README 8.3)"
     )
@@ -911,6 +923,11 @@ def _check_doctype(
         eq = f.null_unless.equals if f.null_unless is not None else None
         if eq is not None and eq.field not in {x.path for x in spec.fields}:
             yield f"{where}: null_unless.equals: nieznane pole {eq.field!r}"
+        if f.differs_from is not None:
+            if f.differs_from not in {x.path for x in spec.fields}:
+                yield f"{where}: differs_from: nieznane pole {f.differs_from!r}"
+            elif f.differs_from == f.path:
+                yield f"{where}: differs_from wskazuje to samo pole"
 
         kinds = [m.kind for m in f.methods]
         for m in f.methods:
@@ -926,6 +943,8 @@ def _check_doctype(
                     _, err = _compile(m.regex.reject_line, macros, f"{where}: reject_line")
                     if err:
                         yield err
+            if m.regex is not None and m.regex.all_pages and "[]" in f.path:
+                yield f"{where}: regex.all_pages działa tylko w polu spoza list"
             if m.llm is not None and not f.description:
                 yield f"{where}: metoda llm wymaga description"
             if m.choice is not None:
