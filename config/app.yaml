@@ -43,7 +43,7 @@ ocr:                            # OCR stron-skanów (README 5.2, ADR-2)
   enabled: true
   backend: tesseract            # tesseract: lokalnie na CPU | endpoint: model VLM za API zgodnym z OpenAI
   cache_dir: .cache/ocr
-  concurrency: 4                # strony OCR-owane równolegle
+  concurrency: 2                # strony OCR-owane równolegle (VM oceny: 2 vCPU)
   dpi: 300                      # render strony PDF dla OCR
   max_side_px: 3508             # A4 w 300 DPI; zdjęcia i duże skany są skalowane do tego boku
   min_chars_per_page: 100
