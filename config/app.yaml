@@ -42,6 +42,9 @@ llm:                            # generatywny LLM (ADR-1): Bielik na naszym endp
 ocr:                            # OCR stron-skanów (README 5.2, ADR-2)
   enabled: true
   backend: tesseract            # tesseract: lokalnie na CPU | endpoint: model VLM za API zgodnym z OpenAI
+  # przy backend: endpoint OCR lokalny jako zapas: pusta odpowiedź → ta strona lokalnie, awaria endpointu
+  # (sieć, timeout po ponowieniach) → reszta przebiegu lokalnie
+  fallback: tesseract
   cache_dir: .cache/ocr
   concurrency: 4                # strony OCR-owane równolegle
   dpi: 300                      # render strony PDF dla OCR
@@ -70,12 +73,17 @@ ocr:                            # OCR stron-skanów (README 5.2, ADR-2)
     data_sha256: 179e91afb3232949288a4e186de44eb0beffb6a295283bebf4af35a36b380b3c
     psm: 3                      # automatyczna segmentacja strony
   endpoint:                     # nieużywany przy backend: tesseract
-    base_url: null
+    base_url: ${OCR_BASE_URL}   # z .env (adres poza repo, jak przy LLM)
     api_key_env: OCR_API_KEY
-    model: lightonai/LightOnOCR-2-1B
-    revision: be7c41313c30e940fe5571de59e5fabc779e00c8
+    # LightOnOCR-3-1B (architektura 2-1B) na naszym serwerze (Ollama, GGUF BF16); 3-4B myślał zamiast
+    # przepisywać (pusta treść), 2-1B/3-1B lokalnie na scan-sim: CER 2,8% / błąd cyfr 0,04% (Tesseract 6,2% / 2,7%)
+    model: lightonocr-3-1b:latest
+    revision: b6457f4912f0dbbe9ab8dd7288dc58facf9841cb6d902fec380340fc88d2cf31   # digest modelu w Ollamie
     params_billion: 1.0
     license: Apache-2.0
+    timeout_s: 300              # 2026-11-22: 66–282 s na stronę na wspólnym GPU
+    max_retries: 1
+    max_side_px: 1540           # karta modelu; render 300 DPI zostaje dla Tesseracta jako zapasu
     max_tokens: 4096
     temperature: 0.2
     top_p: 0.9

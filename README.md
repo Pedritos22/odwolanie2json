@@ -336,6 +336,14 @@ Skanem jest też strona bez żadnego znaku, ale z jakimkolwiek obrazem. Warunek 
 
 **Wyjście Tesseracta** to zwykły tekst (normalizujemy końce linii i NFC). **Wyjście modeli VLM** to Markdown. Zamieniamy je na zwykły tekst o układzie zbliżonym do warstwy tekstowej, żeby te same regexy działały na obu źródłach: bez znaczników `#` i `**`, tabele HTML jako wiersze z komórkami rozdzielonymi dwiema spacjami, encje HTML rozwinięte, Unicode w NFC.
 
+**Endpoint z zapasem (2026-11-22).** `ocr.backend: endpoint` z `ocr.fallback: tesseract`: obraz dla modelu VLM zmniejszany
+w kliencie do `ocr.endpoint.max_side_px` (1540 px, karta LightOnOCR; render 300 DPI zostaje dla Tesseracta), pusta odpowiedź →
+ta strona przez Tesseracta, awaria endpointu (sieć, timeout po ponowieniach) → reszta przebiegu już tylko Tesseractem. Adres
+w `.env` (`OCR_BASE_URL`), bez niego od razu Tesseract. Model: LightOnOCR-3-1B (architektura 2-1B) w Ollamie. Pomiar
+2026-11-22: lokalnie na scan-sim (21 stron, LightOnOCR-2-1B) CER 2,8% i błąd cyfr 0,04% wobec 6,2% i 2,7% Tesseracta;
+3-1B na 13 stronach co najmniej tak dobry jak 2-1B; przez nasz endpoint 38–282 s na stronę (wspólne GPU), Tesseract ok. 4 s.
+LightOnOCR-3-4B w Ollamie odpowiadał trybem rozumowania (pusta treść). Domyślnie `tesseract`, dopóki endpoint nie przyspieszy.
+
 **Cache** (`ocr.cache_dir`): klucz to skrót obrazu strony, backend i jego parametry (dla Tesseracta: język, suma pliku języka, `psm`, DPI). Powtórna ewaluacja nie liczy OCR od nowa.
 
 ## 6. Konfiguracja typów dokumentów
