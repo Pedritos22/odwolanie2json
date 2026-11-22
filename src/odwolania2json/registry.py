@@ -44,6 +44,7 @@ VALUE_TYPES: frozenset[str] = frozenset(
         "ted_number",
         "ref_id",
         "org_name",
+        "case_number",
         "enum",
     }
 )
@@ -111,6 +112,11 @@ class SegmentSpec(_Strict):
 
 class ListSpec(_Strict):
     segment: str | None = None
+    foreign_segments: tuple[str, ...] = Field(
+        default=(),
+        description="segmenty innych stron: numer NIP/REGON/KRS, który w tekście stoi tylko w nich, "
+        "nie należy do elementu tej listy",
+    )
     min_items: int = Field(default=1, ge=0)
     max_items: int | None = Field(default=None, ge=1)
     description: str | None = None
@@ -869,6 +875,9 @@ def _check_doctype(
             yield f"{src}: lists.{lp}: min_items > max_items"
         if ls.segment is not None and ls.segment not in spec.segments:
             yield f"{src}: lists.{lp}: nieznany segment {ls.segment!r}"
+        for fs in ls.foreign_segments:
+            if fs not in spec.segments:
+                yield f"{src}: lists.{lp}.foreign_segments: nieznany segment {fs!r}"
 
     # zakresy stron
     for where, pages in [("text.pages", spec.text.pages)] + [

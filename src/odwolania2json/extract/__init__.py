@@ -22,7 +22,13 @@ from ..models import (
     LLMUnavailable,
     Option,
 )
-from ..normalize.grounding import TextIndex, account_as_written, grounded, labelled
+from ..normalize.grounding import (
+    TextIndex,
+    account_as_written,
+    complete_account,
+    grounded,
+    labelled,
+)
 from ..normalize.values import checksum_ok, normalize
 from ..registry import (
     AppConfig,
@@ -65,9 +71,12 @@ def _candidate(
     f: FieldSpec, raw: Any, method: str, index: TextIndex, instance: str | None = None
 ) -> Candidate:
     value = normalize(f.type, raw)
+    notes: list[str] = []
+    if f.type == "account_number" and value is None and (full := complete_account(index, raw)):
+        value = full  # LLM obciął rachunek z tabeli (skany UZP 0001, 0006): jedyny pełny w tekście
+        notes.append(f"rachunek uzupełniony z tekstu: {raw!r}")
     if f.type == "account_number" and value is not None:
         value = account_as_written(index, value)
-    notes: list[str] = []
     valid = value is not None
     if raw is not None and value is None:
         notes.append(f"niepoprawny format {f.type}: {raw!r}")
@@ -321,8 +330,51 @@ def extract(
             for c in _choice_candidates(f, text, registry, clients, index, spans):
                 candidates.setdefault(f.path, []).append(c)
 
+    _drop_foreign(candidates, dt, spans, text)
     _derive(dt, registry, candidates, index)
     return candidates
+
+
+_PARTY_ID_TYPES = frozenset({"nip", "regon", "krs"})
+_DIGIT_SEP = r"[\s\-./]{0,4}"
+
+
+def _drop_foreign(
+    candidates: dict[str, list[Candidate]],
+    dt: DocType,
+    spans: dict[str, list[Span]],
+    text: str,
+) -> None:
+    """Odrzuca NIP/REGON/KRS elementu listy, gdy numer stoi w tekście tylko w segmentach innej strony.
+
+    LLM wpisywał Odwołującemu NIP Zamawiającego (Budimex: „Zamawiający: … NIP: 973-05-88-281”),
+    a regex z luźnym oknem łapał KRS kancelarii. Numer, którego nie ma nigdzie poza blokiem innej
+    strony (``lists.<lista>.foreign_segments``), do elementu tej listy nie należy. Numer spoza
+    bloków (papier firmowy, okładka) zostaje: fbserwis ma NIP Odwołującego tylko w nagłówku.
+    """
+    by_path = {f.path: f for f in dt.fields}
+    for prefix, ls in dt.spec.lists.items():
+        foreign = [sp for sid in ls.foreign_segments for sp in spans.get(sid, [])]
+        # tylko gdy jest też własny blok: bez jego etykiety (OCR zgubił „Zamawiający:”, skan UZP 0009)
+        # blok drugiej strony rozlewa się na ten element i obejmuje jego numery
+        if not foreign or not spans.get(ls.segment or ""):
+            continue
+        own = re.compile(re.escape(prefix[:-2]) + r"\[\d+\]\.")
+        for path, cands in candidates.items():
+            f = by_path.get(re.sub(r"\[\d+\]", "[]", path))
+            if f is None or f.type not in _PARTY_ID_TYPES or not own.match(path):
+                continue
+            for k, c in enumerate(cands):
+                d = re.sub(r"\D", "", str(c.value)) if c.valid and c.value is not None else ""
+                if not d:
+                    continue
+                number = re.compile(r"(?<!\d)" + _DIGIT_SEP.join(d) + r"(?!\d)")
+                hits = [m.start() for m in number.finditer(text)]
+                if hits and all(any(s <= h < e for s, e in foreign) for h in hits):
+                    note = f"{f.type.upper()} stoi tylko w bloku innej strony"
+                    cands[k] = Candidate(
+                        **{**c.__dict__, "valid": False, "notes": (*c.notes, note)}
+                    )
 
 
 CHOICE_CONTEXT_CHARS = 3000

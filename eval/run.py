@@ -49,7 +49,9 @@ WEB = Path("data/web/sprawy")
 FRESH = Path("data/web/fresh_cases")
 # ślepy test: referencje pisane przed uruchomieniem pipeline'u, bez poprawek pod te sprawy
 BLIND = Path("data/web/blind_cases")
-SPLIT_ROOTS = {"web": WEB, "fresh": FRESH, "blind": BLIND}
+# ślepy test 2: przetargi z fetch_appeals nieużyte w fresh/blind, referencje przed pierwszym przebiegiem (UWAGI.md)
+BLIND2 = Path("data/web/blind2_cases")
+SPLIT_ROOTS = {"web": WEB, "fresh": FRESH, "blind": BLIND, "blind2": BLIND2}
 
 
 def cases(split: str, root: Path = DATA) -> list[Path]:
@@ -157,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument(
         "--split",
-        choices=["dev", "holdout", "all", "skany", "neg", "web", "fresh", "blind"],
+        choices=["dev", "holdout", "all", "skany", "neg", "web", "fresh", "blind", "blind2"],
         default="dev",
     )
     ap.add_argument(

@@ -31,6 +31,15 @@ _ID_LABEL = re.compile(
     r"\b(NIP|REGON|KRS|PESEL|Krajow\w*\s+Rejestr\w*\s+Sądow\w*)\b", re.IGNORECASE
 )
 LABEL_WINDOW = 60
+# identyfikator transakcji też stoi przy etykiecie („Nr transakcji”, „Identyfikator transakcji/EndToEndId”,
+# „Referencje banku”, „Numer referencyjny”). Bez niej LLM bierze fragment tytułu („PN/58/2026/DOS”), numer
+# postępowania albo nazwę pliku wydruku („pkr_trans_details_…”). Na referencjach dane/, skany, web, fresh,
+# blind i synthetic: 106/106 numerów ma etykietę w LABEL_WINDOW przed sobą, 0/8 fałszywych ze skanów UZP.
+_REF_LABEL = re.compile(
+    r"\bnr\b|\bnumer\w*|identyfikator\w*|\bid\b|referencj\w*|reference|end\s*-?\s*to\s*-?\s*end\w*"
+    r"|klucz\w*|transakcj\w*|\bref\b",
+    re.IGNORECASE,
+)
 _SEP = r"[\s\-./]{0,4}"  # między cyframi: spacja, myślnik, kropka, koniec linii z wcięciem
 
 
@@ -117,6 +126,12 @@ def labelled(index: TextIndex, value_type: str, value: Any) -> bool:
     Typy spoza ``ID_TYPES`` zawsze przechodzą. Cyfry mogą być rozdzielone spacją, myślnikiem,
     kropką albo końcem linii („999-295-65-50”, „526 - 10 - 40 - 828”).
     """
+    if value_type == "ref_id" and value is not None:
+        token = re.compile(r"(?<![\w])" + re.escape(str(value)) + r"(?![\w])")
+        return any(
+            _REF_LABEL.search(index.raw, max(0, m.start() - LABEL_WINDOW), m.start())
+            for m in token.finditer(index.raw)
+        )
     d = digits(str(value)) if value is not None else ""
     if value_type not in ID_TYPES or not d:
         return True
@@ -139,6 +154,24 @@ def account_as_written(index: TextIndex, value: str) -> str:
         return value
     number = re.compile(r"(?<![A-Za-z\d])PL\s{0,3}" + r"\s{0,3}".join(d) + r"(?!\d)")
     return f"PL{d}" if number.search(index.raw) else d
+
+
+_ACCOUNT_SPAN = re.compile(r"(?<![\d])(?:PL\s?)?\d{2}(?:[ \t]?\d{4}){6}(?![\d])")
+
+
+def complete_account(index: TextIndex, raw: Any) -> str | None:
+    """Pełny 26-cyfrowy rachunek z tekstu, gdy LLM podał jego fragment („PL62” obcięte w tabeli).
+
+    Zwraca rachunek tylko wtedy, gdy w tekście jest dokładnie jeden taki, który zawiera podane cyfry
+    (co najmniej 10). Inaczej ``None``: zgadywanie między dwoma rachunkami dokumentu byłoby gorsze
+    od pustego pola.
+    """
+    d = digits(raw) if raw is not None else ""
+    if not 10 <= len(d) < 26:
+        return None
+    full = {digits(m.group(0)) for m in _ACCOUNT_SPAN.finditer(index.raw)}
+    hits = [n for n in full if d in n]
+    return hits[0] if len(hits) == 1 else None
 
 
 def grounded(index: TextIndex, value_type: str, value: Any, *, long_string: bool = False) -> bool:
@@ -166,6 +199,11 @@ def grounded(index: TextIndex, value_type: str, value: Any, *, long_string: bool
         return index.has_text(text) or index.similar(text)
     if value_type == "person_name":
         return index.has_name(text) or index.similar(text)
+    if (
+        value_type == "case_number"
+    ):  # tekst ma „ZP/ 134/2026”, wartość jest bez spacji przy separatorach
+        squeezed = re.sub(r"\s*([/.\-])\s*", r"\1", index.flat)
+        return _fold(text) in squeezed or index.similar(text)
     cleaned = clean_text(text) or ""
     if index.has_text(cleaned):
         return True
