@@ -31,9 +31,29 @@ MONTHS = {
 
 _PERSON_TITLES = re.compile(
     r"^(?:(?:adw\.|adwokat(?:a|owi)?|apl\.\s*adw\.|r\.\s*pr\.|radc(?:a|y|zy)\s+prawn(?:y|ego|emu)|"
-    r"mec\.|mecenas|dr\s+hab\.|dr|prof\.|pan[ia]?|p\.)\s+)+",
+    r"mec\.|mecenas|dr\s+hab\.|dr|prof\.|pan[iau]?|p\.)\s+)+",
     re.IGNORECASE,
 )
+
+
+# zaślepki, które LLM wpisuje zamiast null („nie podano” w skanie UZP 0009)
+PLACEHOLDERS = frozenset(
+    {
+        "nie podano",
+        "brak",
+        "brak danych",
+        "nie dotyczy",
+        "nie wskazano",
+        "nieznany",
+        "n/a",
+        "-",
+        "—",
+    }
+)
+
+
+# samodzielne znaki interpunkcji na końcu, oddzielone spacją (nie „sp. j.”, nie „o.o.”)
+_TRAILING_MARKS = re.compile(r"(?:\s+[.,:;])+$")
 
 
 def clean_text(value: Any) -> str | None:
@@ -47,11 +67,27 @@ def clean_text(value: Any) -> str | None:
         text = text[:-1].rstrip()
     while len(text) >= 2 and text[0] in "\"'„“”«" and text[-1] in "\"'”“»":
         text = text[1:-1].strip()
+    text = _TRAILING_MARKS.sub("", text)  # OCR: „… 2026 .”, „… CEN123 : .”
+    if text.lower().strip(" .") in PLACEHOLDERS:  # LLM wpisuje zaślepkę zamiast null
+        return None
+    if _PERSON_TITLES.fullmatch(text + " "):  # sam tytuł („r.pr.”) jako nazwa kancelarii
+        return None
     return text or None
 
 
+# kropka kończąca zdanie po zwykłym słowie („… na lata 2025–2026.”), nie po skrócie („sp. z o.o.”,
+# „S.A.”, „r.”): na referencjach nie zmienia żadnej z 221 wartości zakończonych kropką
+_SENTENCE_DOT = re.compile(r"(?<=[^\s.]{4})\.$")
+
+
 def norm_string(value: Any) -> str | None:
-    return clean_text(value)
+    text = clean_text(value)
+    if text is None:
+        return None
+    last = text.rsplit(None, 1)[-1]
+    if "." not in last[:-1]:
+        text = _SENTENCE_DOT.sub("", text)
+    return text or None
 
 
 _PERSON_SEPARATORS = re.compile(r"\s*(?:[,;]|\s(?:i|oraz)\s)\s*")
@@ -64,7 +100,66 @@ def norm_person(value: Any) -> str | None:
         return None
     text = _PERSON_SEPARATORS.split(text)[0]
     text = _PERSON_TITLES.sub("", text).strip(" ,;")
-    return text or None
+    text = nominative(text)
+    # samo nazwisko albo słowo z adresu e-mail („malkusz”) to nie jest imię i nazwisko
+    if len(text.split()) < 2:
+        return None
+    return text
+
+
+# celownik → mianownik („udziela pełnomocnictwa Wojciechowi Karwackiemu”, „Ewelinie Toborek”).
+# Tylko formy, których żadne imię ani nazwisko w referencjach nie ma (311 nazwisk: 0 trafień).
+_MASC_FIRST_MOBILE_E = {
+    "markowi": "Marek", "jackowi": "Jacek", "pawłowi": "Paweł", "leszkowi": "Leszek",
+    "bartkowi": "Bartek", "przemkowi": "Przemek", "wojtkowi": "Wojtek", "tomkowi": "Tomek",
+    "zbyszkowi": "Zbyszek", "franciszkowi": "Franciszek", "józefowi": "Józef",
+}  # fmt: skip
+# „-ie” tylko po spółgłoskach, po których polskie imię żeńskie ma „-a” (Ewelinie, Ewie, Teresie),
+# żeby obce „Marie”, „Julie” zostały bez zmian
+_FEM_FIRST = (("cie", "ta"), ("rze", "ra"), ("dze", "ga"), ("ce", "ka"), ("ii", "ia"), ("ji", "ja"),
+              ("li", "la"), ("nie", "na"), ("wie", "wa"), ("sie", "sa"), ("mie", "ma"),
+              ("bie", "ba"), ("pie", "pa"), ("fie", "fa"), ("zie", "za"))  # fmt: skip
+_ADJ_SURNAME = (("skiemu", "ski"), ("ckiemu", "cki"), ("dzkiemu", "dzki"), ("skiej", "ska"),
+                ("ckiej", "cka"), ("dzkiej", "dzka"))  # fmt: skip
+
+
+def _swap(token: str, pairs: tuple[tuple[str, str], ...]) -> str | None:
+    low = token.lower()
+    for old, new in pairs:
+        if low.endswith(old) and len(token) > len(old) + 1:
+            return token[: len(token) - len(old)] + new
+    return None
+
+
+def _masc_noun_surname(token: str) -> str:
+    """„Nowakowi” → „Nowak”, „Dudkowi” → „Dudek” (ruchome e po spółgłosce), „Wilkowi” → „Wilk”."""
+    if not token.lower().endswith("owi") or len(token) <= 5:
+        return token
+    stem = token[:-3]
+    if stem[-1] == "k" and stem[-2].lower() not in "aąeęioóuyl":
+        return stem[:-1] + "ek"
+    return stem
+
+
+def nominative(text: str) -> str:
+    """Imię i nazwisko w celowniku → mianownik; inne formy bez zmian."""
+    tokens = text.split()
+    if len(tokens) < 2 or not all(t[:1].isupper() for t in tokens):
+        return text
+    first, rest = tokens[0], tokens[1:]
+    low = first.lower()
+    if low in _MASC_FIRST_MOBILE_E or (low.endswith("owi") and len(first) > 5):
+        head = _MASC_FIRST_MOBILE_E.get(low) or first[:-3]
+        tail = []
+        for t in rest:  # nazwisko męskie: „Karwackiemu” → „Karwacki”, „Nowakowi” → „Nowak”
+            adj = _swap(t, _ADJ_SURNAME[:3])
+            tail.append(adj or _masc_noun_surname(t))
+        return " ".join([head, *tail])
+    if not low.endswith("a") and (fem := _swap(first, _FEM_FIRST)) and fem.lower().endswith("a"):
+        # nazwisko żeńskie przymiotnikowe się odmienia („Kowalskiej”), rzeczownikowe nie („Toborek”)
+        tail = [_swap(t, _ADJ_SURNAME[3:]) or t for t in rest]
+        return " ".join([fem, *tail])
+    return text
 
 
 def norm_date(value: Any) -> str | None:
@@ -74,7 +169,11 @@ def norm_date(value: Any) -> str | None:
     low = text.lower()
     patterns: list[tuple[str, Callable[[re.Match[str]], tuple[int, int, int]]]] = [
         (r"\b(\d{4})-(\d{1,2})-(\d{1,2})\b", lambda m: (int(m[1]), int(m[2]), int(m[3]))),
-        (r"\b(\d{1,2})[./-](\d{1,2})[./-](\d{4})\b", lambda m: (int(m[3]), int(m[2]), int(m[1]))),
+        # OCR wstawia spacje przy kropkach („11.05. 2026”, „11 .05.2026”)
+        (
+            r"\b(\d{1,2})\s?[./-]\s?(\d{1,2})\s?[./-]\s?(\d{4})\b",
+            lambda m: (int(m[3]), int(m[2]), int(m[1])),
+        ),
         (r"\b(\d{4})[./](\d{1,2})[./](\d{1,2})\b", lambda m: (int(m[1]), int(m[2]), int(m[3]))),
         (
             r"\b(\d{1,2})\s+([a-ząćęłńóśźż]+)\.?\s+(\d{4})\b",
@@ -144,14 +243,18 @@ norm_account = _fixed_digits((26,))
 
 
 _OCR_AT = re.compile(r"([a-z0-9._+-])\s*(?:\(\s*[aG@]?\s*|[©®]\s*|G\s+)(?=[\w-]+\.[\w-])")
+# „Q” albo „G” wklejone w miejsce „@” między małymi literami („biuroQbiuro.example”, „biuroG'kontakt…”)
+_OCR_AT_GLUED = re.compile(r"([a-z0-9._+-])[QG]['’`]?(?=[a-z0-9-]+\.[a-z0-9-])")
 
 
 def norm_email(value: Any) -> str | None:
     text = clean_text(value)
     if text is None:
         return None
-    if "@" not in text:  # OCR czyta „@” jako „(a”, „(G”, „(”, „©”
+    if "@" not in text:  # OCR czyta „@” jako „(a”, „(G”, „(”, „©”, „Q”, „G”
         text = _OCR_AT.sub(r"\1@", text, count=1)
+    if "@" not in text:
+        text = _OCR_AT_GLUED.sub(r"\1@", text, count=1)
     m = re.search(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", text)
     return m.group(0) if m else None
 
@@ -170,11 +273,50 @@ def norm_ted(value: Any) -> str | None:
     text = clean_text(value)
     if text is None:
         return None
-    m = re.search(r"(\d{4})\s*/\s*S\s*\d{1,3}\s*[-–]\s*(\d{6})", text, re.IGNORECASE)
+    m = re.search(r"(\d{4})\s*/\s*S\s*\d{1,3}\s*[-–]\s*(\d{5,6})", text, re.IGNORECASE)
     if m:
         return f"{m[2]}-{m[1]}"
-    m = re.search(r"\b(\d{6})\s*[-–]\s*(\d{4})\b", text)
+    m = re.search(r"\b(\d{5,6})\s*[-–]\s*(\d{4})\b", text)
     return f"{m[1]}-{m[2]}" if m else None
+
+
+# słowa w adresach e-mail, które OCR przekręca („kancglaria”, „exammę”)
+EMAIL_WORDS = ("kancelaria", "kancelarii", "adwokaci", "adwokacka", "prawna", "prawni", "legal",
+               "biuro", "sekretariat", "kontakt", "office", "example", "poczta")  # fmt: skip
+_ASCII = str.maketrans("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ", "acelnoszzACELNOSZZ")
+
+
+def _distance(a: str, b: str) -> int:
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
+
+
+def repair_email(email: str, names: list[str], text_words: set[str]) -> str:
+    """Poprawia fragmenty e-maila po OCR do nazwiska z dokumentu albo typowego słowa.
+
+    Fragment (litery między „.”, „@”, „-”, „_”) zmienia się tylko o 1–2 litery, gdy nie występuje
+    w tekście jako osobne słowo, a przy 2 literach musi się zgadzać początek albo koniec.
+    """
+    vocab = {w.lower().translate(_ASCII) for n in names for w in n.split() if len(w) >= 4}
+    vocab |= set(EMAIL_WORDS)
+
+    def fix(m: re.Match[str]) -> str:
+        tok = m.group(0)
+        low = tok.lower()
+        if len(low) < 4 or low in vocab or low in text_words:
+            return tok
+        best = min(vocab, key=lambda w: _distance(low, w))
+        d = _distance(low, best)
+        if d == 1 or (d == 2 and len(best) >= 5 and (low[:2] == best[:2] or low[-2:] == best[-2:])):
+            return best
+        return tok
+
+    return re.sub(r"[^\W\d_]+", fix, email)
 
 
 def norm_int(value: Any) -> int | None:
@@ -228,6 +370,8 @@ def checksum_ok(value_type: str, value: str) -> bool | None:
     if value_type == "pesel" and len(value) == 11:
         s = sum(int(c) * w for c, w in zip(value, (1, 3, 7, 9, 1, 3, 7, 9, 1, 3), strict=False))
         return (10 - s % 10) % 10 == int(value[10])
-    if value_type == "account_number" and len(value) == 26:
-        return int(value[2:] + "2521" + value[:2]) % 97 == 1  # PL = 25 21
+    if value_type == "account_number":
+        value = value.removeprefix("PL")  # zapis jak w dokumencie (account_as_written)
+        if len(value) == 26:
+            return int(value[2:] + "2521" + value[:2]) % 97 == 1  # PL = 25 21
     return None

@@ -98,6 +98,23 @@ def _attempt(img: Image.Image, client: OCRClient, cfg: OcrConfig) -> _Attempt:
     return _Attempt(text, _mean([r.confidence for r in parts]), looped, True, calls)
 
 
+def _good(quality: float, confidence: float | None, cfg: OcrConfig) -> bool:
+    """Strona nie wymaga prób obrotu: tekst ma sens i (jeśli znamy) pewność OCR nie jest niska.
+
+    Sama „jakość” tekstu nie wystarcza: odwrócona strona daje śmieci, które ją przechodzą
+    (scan-sim: jakość 0.50–0.64 przy pewności 0.24–0.34).
+    """
+    low_conf = confidence is not None and confidence < cfg.rotation_confidence
+    return quality >= cfg.min_quality and not low_conf
+
+
+def _better(quality: float, conf: float | None, best_q: float, best_conf: float | None) -> bool:
+    """Lepsza próba: wyraźnie inna pewność OCR decyduje, a przy podobnej pewności jakość tekstu."""
+    if conf is not None and best_conf is not None and abs(conf - best_conf) > 0.05:
+        return conf > best_conf
+    return quality > best_q
+
+
 def ocr_image(img: Image.Image, client: OCRClient, cfg: OcrConfig) -> PageOCR:
     """OCR strony.
 
@@ -110,7 +127,7 @@ def ocr_image(img: Image.Image, client: OCRClient, cfg: OcrConfig) -> PageOCR:
     calls = first.calls
     best = (text_quality(first.text, words), 0, first)
 
-    if cfg.try_rotations and best[0] < cfg.min_quality:
+    if cfg.try_rotations and not _good(best[0], first.confidence, cfg):
         for degrees in ROTATIONS:
             try:
                 attempt = _attempt(images.rotate(img, degrees), client, cfg)
@@ -118,9 +135,9 @@ def ocr_image(img: Image.Image, client: OCRClient, cfg: OcrConfig) -> PageOCR:
                 break
             calls += attempt.calls
             quality = text_quality(attempt.text, words)
-            if quality > best[0]:
+            if _better(quality, attempt.confidence, best[0], best[2].confidence):
                 best = (quality, degrees, attempt)
-            if best[0] >= cfg.min_quality:
+            if _good(best[0], best[2].confidence, cfg):
                 break
 
     quality, degrees, chosen = best

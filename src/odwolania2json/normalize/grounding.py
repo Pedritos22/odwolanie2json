@@ -21,6 +21,21 @@ _NUMBER_SPAN = re.compile(r"(?:PL)?\d[\d  \-./\n]*\d|\d")  # numer bywa złaman
 
 DIGIT_TYPES = frozenset({"nip", "regon", "krs", "pesel", "account_number"})
 UNGROUNDED_TYPES = frozenset({"int", "enum"})  # decyzje, nie cytaty
+# numer identyfikacyjny stoi przy swojej etykiecie („KRS: …”, „NIP …”): najbliższa etykieta numeru
+# przed wartością (w 60 znakach) musi być jej typu. Bez tego LLM wpisuje NIP w pole KRS, gdy podmiot
+# nie ma KRS, także w układzie „KRS: …, NIP: …” innej strony. Na referencjach dane/, skany i web
+# warunek spełnia każda wartość obecna w tekście (README 6.2).
+ID_TYPES = frozenset({"nip", "regon", "krs", "pesel"})
+# „Krajowego Rejestru Sądowego pod numerem 0000001764” (pełnomocnictwo Budimex) to etykieta KRS
+_ID_LABEL = re.compile(
+    r"\b(NIP|REGON|KRS|PESEL|Krajow\w*\s+Rejestr\w*\s+Sądow\w*)\b", re.IGNORECASE
+)
+LABEL_WINDOW = 60
+_SEP = r"[\s\-./]{0,4}"  # między cyframi: spacja, myślnik, kropka, koniec linii z wcięciem
+
+
+def _label_type(label: str) -> str:
+    return "krs" if label.lower().startswith("krajow") else label.lower()
 
 
 def _fold(text: str) -> str:
@@ -42,6 +57,7 @@ class TextIndex:
     """
 
     def __init__(self, text: str, fuzzy: float | None = None):
+        self.raw = text
         self.flat = _fold(text)
         self.words = set(_WORD.findall(self.flat))
         self.numbers = {digits(m.group(0)) for m in _NUMBER_SPAN.finditer(text)}
@@ -83,6 +99,36 @@ class TextIndex:
         if not words:
             return False
         return all(any(t.startswith(_stem(w)) for t in self.words) for w in words)
+
+
+def labelled(index: TextIndex, value_type: str, value: Any) -> bool:
+    """Czy numer identyfikacyjny występuje w tekście z etykietą swojego typu jako najbliższą przed sobą.
+
+    Typy spoza ``ID_TYPES`` zawsze przechodzą. Cyfry mogą być rozdzielone spacją, myślnikiem,
+    kropką albo końcem linii („999-295-65-50”, „526 - 10 - 40 - 828”).
+    """
+    d = digits(str(value)) if value is not None else ""
+    if value_type not in ID_TYPES or not d:
+        return True
+    number = re.compile(r"(?<!\d)" + _SEP.join(d) + r"(?!\d)")
+    for m in number.finditer(index.raw):
+        labels = list(_ID_LABEL.finditer(index.raw, max(0, m.start() - LABEL_WINDOW), m.start()))
+        if labels and _label_type(labels[-1].group(1)) == value_type:
+            return True
+    return False
+
+
+def account_as_written(index: TextIndex, value: str) -> str:
+    """Rachunek w zapisie z dokumentu: z prefiksem „PL”, gdy dokument go podaje przy tym numerze.
+
+    Ustalenie z organizatorami (2026-11-21): numer rachunku ma być taki jak w dokumencie;
+    brak „PL” w części wzorcowych JSON-ów to błąd, którego nie ma w zbiorze oceny (README 3.4).
+    """
+    d = digits(value)
+    if not d:
+        return value
+    number = re.compile(r"(?<![A-Za-z\d])PL\s{0,3}" + r"\s{0,3}".join(d) + r"(?!\d)")
+    return f"PL{d}" if number.search(index.raw) else d
 
 
 def grounded(index: TextIndex, value_type: str, value: Any, *, long_string: bool = False) -> bool:

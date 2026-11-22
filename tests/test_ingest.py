@@ -128,8 +128,11 @@ def test_mixed_pdf_routes_per_page(tmp_path, app):
 
 def test_needs_ocr_rules(app):
     page = lambda chars, cov, text=GOOD, objects=True: pdf.PageInfo(0, text, chars, cov, objects)  # noqa: E731
-    reocr = app.ocr
+    reocr = app.ocr.model_copy(update={"scanned_page_policy": "reocr"})
     keep = app.ocr.model_copy(update={"scanned_page_policy": "keep_text_layer"})
+    assert (
+        app.ocr.scanned_page_policy == "keep_text_layer"
+    )  # domyślnie dobra warstwa tekstu zostaje
     assert not ingest.needs_ocr(page(500, 0.0), reocr)  # zwykła strona z tekstem
     assert not ingest.needs_ocr(page(30, 0.2), reocr)  # mało tekstu, mały obraz (podpis, logo)
     assert ingest.needs_ocr(page(0, 0.0), reocr)  # brak tekstu, ale coś jest (np. tekst w krzywych)
@@ -199,7 +202,10 @@ def test_text_layer_survives_ocr_failure(tmp_path, app):
     def down(img):
         raise OCRUnavailable("timeout")
 
-    doc = ingest.load(path, root, app, FakeOCR(down))
+    reocr = app.model_copy(
+        update={"ocr": app.ocr.model_copy(update={"scanned_page_policy": "reocr"})}
+    )
+    doc = ingest.load(path, root, reocr, FakeOCR(down))
     assert doc.pages[0].source == "text_layer" and "wyboru oferty" in doc.pages[0].text
     assert doc.pages[0].flags == {"OCR_NIEDOSTEPNY"}
     assert ingest.unreadable_message(doc) is None
@@ -215,6 +221,17 @@ def test_upside_down_scan_is_rotated(app):
     assert out.text == GOOD
     assert out.flags == {"OCR_OBROT_180"}
     assert len(client.sizes) == 2  # bez zbędnych prób 90° i 270°
+
+
+def test_low_confidence_page_is_rotated_even_when_text_looks_fine(app):
+    # odwrócona strona: tekst przechodzi próg „jakości”, ale pewność OCR jest niska (scan-sim)
+    upside_down = images.rotate(page_image(), 180)
+    client = FakeOCR(
+        lambda img: result(GOOD) if is_upright(img) else result(GOOD + " zzz", confidence=0.25)
+    )
+    out = ocr_image(upside_down, client, app.ocr)
+    assert out.text == GOOD
+    assert out.flags == {"OCR_OBROT_180"}
 
 
 def test_rotations_can_be_disabled(app):

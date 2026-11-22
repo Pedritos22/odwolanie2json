@@ -305,6 +305,14 @@
           "title": "Try Rotations",
           "type": "boolean"
         },
+        "rotation_confidence": {
+          "default": 0.5,
+          "description": "pewność OCR strony poniżej progu → próbuj obrotów (odwrócona strona daje śmieci o wysokiej „jakości”)",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Rotation Confidence",
+          "type": "number"
+        },
         "split_on_loop": {
           "default": true,
           "title": "Split On Loop",
@@ -733,6 +741,7 @@
         "scan_image_coverage": 0.6,
         "scanned_page_policy": "reocr",
         "try_rotations": true,
+        "rotation_confidence": 0.5,
         "split_on_loop": true,
         "low_confidence": 0.8,
         "quality": {

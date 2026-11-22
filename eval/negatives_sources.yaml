@@ -1,0 +1,345 @@
+# Negatywy z publicznych źródeł (WP10, README 3.2 i 8.1): dokumenty, które NIE są odwołaniem,
+# pełnomocnictwem ani potwierdzeniem przelewu, więc pipeline ma dla nich zapisać `{}`.
+#
+#   python -m eval.fetch_negatives              # pobiera do data/negatives/ (data/ jest w .gitignore)
+#   python -m eval.run --split neg              # odsetek fałszywie rozpoznanych
+#
+# Pliki nie trafiają do repo: zawierają nazwy firm i osób. W repo jest tylko ta lista.
+# `sha256` jest tylko przy źródłach, które zwracają za każdym razem ten sam plik; orzeczenia KIO
+# i ogłoszenia BZP są generowane przy pobraniu, więc sprawdzamy u nich liczbę stron.
+# `scan_of`: skan bez warstwy tekstowej zrobiony lokalnie z innego negatywu (eval.simulate_scans).
+# Rodzaje celowo różne od 11 negatywów organizatora, żeby klasyfikator nie nauczył się konkretnych plików.
+scan_sim:
+  seed: 20261121
+  dpi: 200
+items:
+  - file: "kio_postanowienie/KIO_957-24.pdf"
+    kind: "kio_postanowienie"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/23315?Kind=KIO"
+    pages: 3
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "kio_wyrok/KIO_3250-24.pdf"
+    kind: "kio_wyrok"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/20430?Kind=KIO"
+    pages: 6
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "kio_postanowienie/postanowienie_prezesa_KIO_2024-11-15.pdf"
+    kind: "kio_postanowienie"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/21301?Kind=KIO"
+    pages: 1
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "kio_postanowienie/KIO_2763-24.pdf"
+    kind: "kio_postanowienie"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/21855?Kind=KIO"
+    pages: 2
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "kio_wyrok/KIO_3021-23.pdf"
+    kind: "kio_wyrok"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/19673?Kind=KIO"
+    pages: 15
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "kio_postanowienie/KIO_208-23.pdf"
+    kind: "kio_postanowienie"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/19033?Kind=KIO"
+    pages: 2
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "kio_wyrok/KIO_3306-24.pdf"
+    kind: "kio_wyrok"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/20480?Kind=KIO"
+    pages: 16
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "kio_postanowienie/KIO_2803-24.pdf"
+    kind: "kio_postanowienie"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/21871?Kind=KIO"
+    pages: 4
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "kio_postanowienie/KIO_240-25.pdf"
+    kind: "kio_postanowienie"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/24898?Kind=KIO"
+    pages: 1
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "kio_wyrok/KIO_2070-23.pdf"
+    kind: "kio_wyrok"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/26482?Kind=KIO"
+    pages: 26
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "kio_wyrok/KIO_2232-23.pdf"
+    kind: "kio_wyrok"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/26376?Kind=KIO"
+    pages: 3
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "kio_postanowienie/KIO_2649-23.pdf"
+    kind: "kio_postanowienie"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/26318?Kind=KIO"
+    pages: 2
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "kio_wyrok/KIO_3667-23.pdf"
+    kind: "kio_wyrok"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/28431?Kind=KIO"
+    pages: 10
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "kio_wyrok/KIO_3716-25.pdf"
+    kind: "kio_wyrok"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/30878?Kind=KIO"
+    pages: 3
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "kio_wyrok/KIO_3725-23.pdf"
+    kind: "kio_wyrok"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/24445?Kind=KIO"
+    pages: 12
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "kio_wyrok/KIO_4917-25.pdf"
+    kind: "kio_wyrok"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/32145?Kind=KIO"
+    pages: 5
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "kio_wyrok/KIO_1289-26.pdf"
+    kind: "kio_wyrok"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/34187?Kind=KIO"
+    pages: 4
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "kio_postanowienie/KIO_5638-25.pdf"
+    kind: "kio_postanowienie"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/32717?Kind=KIO"
+    pages: 2
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "kio_postanowienie/KIO_676-26.pdf"
+    kind: "kio_postanowienie"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/33388?Kind=KIO"
+    pages: 2
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "kio_wyrok/KIO_4442-26.pdf"
+    kind: "kio_wyrok"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/37063?Kind=KIO"
+    pages: 4
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "kio_wyrok/KIO_4104-25.pdf"
+    kind: "kio_wyrok"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/31520?Kind=KIO"
+    pages: 13
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "kio_postanowienie/KIO_1625-26.pdf"
+    kind: "kio_postanowienie"
+    url: "https://orzeczenia.uzp.gov.pl/Home/PdfContent/34377?Kind=KIO"
+    pages: 1
+    note: "PDF generowany przy pobraniu, bez sha256"
+  - file: "bzp/2025_BZP_00257444_01.pdf"
+    kind: "bzp_ogloszenie"
+    url: "https://ezamowienia.gov.pl/mo-board/api/v1/Board/GetNoticePdfById?noticeId=08dda1a3-e7e1-5799-eaaa-350001a4f51d"
+    pages: 4
+    note: "ContractNotice; PDF generowany przy pobraniu"
+  - file: "bzp/2026_BZP_00472155_01.pdf"
+    kind: "bzp_ogloszenie"
+    url: "https://ezamowienia.gov.pl/mo-board/api/v1/Board/GetNoticePdfById?noticeId=08df237b-592e-4cac-647d-de0001694847"
+    pages: 3
+    note: "ContractNotice; PDF generowany przy pobraniu"
+  - file: "bzp/2025_BZP_00257339_01.pdf"
+    kind: "bzp_ogloszenie"
+    url: "https://ezamowienia.gov.pl/mo-board/api/v1/Board/GetNoticePdfById?noticeId=08dda19f-1a87-803b-eaaa-350001a4f485"
+    pages: 3
+    note: "TenderResultNotice; PDF generowany przy pobraniu"
+  - file: "bzp/2026_BZP_00471840_01.pdf"
+    kind: "bzp_ogloszenie"
+    url: "https://ezamowienia.gov.pl/mo-board/api/v1/Board/GetNoticePdfById?noticeId=08df236f-d610-49e0-647d-de00016946a6"
+    pages: 3
+    note: "TenderResultNotice; PDF generowany przy pobraniu"
+  - file: "bzp/2025_BZP_00257246_01.pdf"
+    kind: "bzp_ogloszenie"
+    url: "https://ezamowienia.gov.pl/mo-board/api/v1/Board/GetNoticePdfById?noticeId=08dda194-ffac-58cb-eaaa-350001a4f11f"
+    pages: 1
+    note: "NoticeUpdateNotice; PDF generowany przy pobraniu"
+  - file: "bzp/2026_BZP_00471904_01.pdf"
+    kind: "bzp_ogloszenie"
+    url: "https://ezamowienia.gov.pl/mo-board/api/v1/Board/GetNoticePdfById?noticeId=08df2372-5a96-87ff-647d-de00016946fc"
+    pages: 2
+    note: "NoticeUpdateNotice; PDF generowany przy pobraniu"
+  - file: "bzp/2025_BZP_00257275_01.pdf"
+    kind: "bzp_ogloszenie"
+    url: "https://ezamowienia.gov.pl/mo-board/api/v1/Board/GetNoticePdfById?noticeId=08dda19a-01b8-cb43-eaaa-350001a4f14e"
+    pages: 2
+    note: "ContractPerformingNotice; PDF generowany przy pobraniu"
+  - file: "bzp/2026_BZP_00471862_01.pdf"
+    kind: "bzp_ogloszenie"
+    url: "https://ezamowienia.gov.pl/mo-board/api/v1/Board/GetNoticePdfById?noticeId=08df2370-9907-baaa-647d-de00016946c4"
+    pages: 2
+    note: "ContractPerformingNotice; PDF generowany przy pobraniu"
+  - file: "bzp/2025_BZP_00259208_01.pdf"
+    kind: "bzp_ogloszenie"
+    url: "https://ezamowienia.gov.pl/mo-board/api/v1/Board/GetNoticePdfById?noticeId=08dda269-b311-0f7a-eaaa-350001a5007f"
+    pages: 2
+    note: "AgreementIntentionNotice; PDF generowany przy pobraniu"
+  - file: "bzp/2026_BZP_00473113_01.pdf"
+    kind: "bzp_ogloszenie"
+    url: "https://ezamowienia.gov.pl/mo-board/api/v1/Board/GetNoticePdfById?noticeId=08df2397-8ec8-cf9a-647d-de0001694d2e"
+    pages: 4
+    note: "AgreementIntentionNotice; PDF generowany przy pobraniu"
+  - file: "ted/215-2025_can-desg.pdf"
+    kind: "ted_ogloszenie"
+    url: "https://ted.europa.eu/pl/notice/215-2025/pdf"
+    pages: 3
+    sha256: "610f2a19aac69648a5d95c648253765c0da4d30fbea6bd0ce6a5a177b4193a4c"
+  - file: "ted/353-2025_can-modif.pdf"
+    kind: "ted_ogloszenie"
+    url: "https://ted.europa.eu/pl/notice/353-2025/pdf"
+    pages: 6
+    sha256: "cd8f1aa6b60f08b2e3173f5e8b4401e425775213984e9b94b176cc2582588b40"
+  - file: "ted/569-2025_can-social.pdf"
+    kind: "ted_ogloszenie"
+    url: "https://ted.europa.eu/pl/notice/569-2025/pdf"
+    pages: 9
+    sha256: "23ad6cf2cc95aba7de0f03c32ed7bbcd0b4882837a00208e3de39d2d37207c47"
+  - file: "ted/397-2025_can-standard.pdf"
+    kind: "ted_ogloszenie"
+    url: "https://ted.europa.eu/pl/notice/397-2025/pdf"
+    pages: 9
+    sha256: "27cea3a440aa77eefcb1014366ea540197770cca271de5c30117c394567188cf"
+  - file: "ted/804-2025_cn-standard.pdf"
+    kind: "ted_ogloszenie"
+    url: "https://ted.europa.eu/pl/notice/804-2025/pdf"
+    pages: 9
+    sha256: "6769a9683d50504045443e29b65a52b760e9ae94dc977801c5ee3d08e7d9b236"
+  - file: "ted/589-2025_pin-buyer.pdf"
+    kind: "ted_ogloszenie"
+    url: "https://ted.europa.eu/pl/notice/589-2025/pdf"
+    pages: 2
+    sha256: "78f8544883311a06b17fe38b800d7243c717d31edeee3e096dd96ea4072447a7"
+  - file: "ted/690-2025_pin-only.pdf"
+    kind: "ted_ogloszenie"
+    url: "https://ted.europa.eu/pl/notice/690-2025/pdf"
+    pages: 4
+    sha256: "4bd22e91ee5dca0c8880ce8ade204ccf9b590aab990661dbed5e48a9c71c8ef4"
+  - file: "ted/388-2025_pin-tran.pdf"
+    kind: "ted_ogloszenie"
+    url: "https://ted.europa.eu/pl/notice/388-2025/pdf"
+    pages: 3
+    sha256: "9265c012f728d2881b051a9a4212bafa528a696b495212886deda9402ddcab54"
+  - file: "dokument_postepowania/zawiadomienie_o_wyborze_PKN_WAD.26.2.2025.pdf"
+    kind: "dokument_postepowania"
+    url: "https://bip.pkn.pl/files/zamowienia/2025/WAD_2/Zawiadomienie%20o%20wyborze%20oferty%20najkorzystniejszej_WAD2622025.pdf"
+    pages: 4
+    sha256: "850cf21270d89b1c069cfb7ede4294dbad20570bdd436bfa19c4c75a56c6cdb9"
+  - file: "dokument_postepowania/zawiadomienie_o_wyborze_IBE_umowa_ramowa.pdf"
+    kind: "dokument_postepowania"
+    url: "https://bip.ibe.edu.pl/attachments/article/2829/Rozstrzygni%C4%99cie%20dla%20post%C4%99powania%20wykonawczego%20nr%207.pdf"
+    pages: 1
+    sha256: "e36254b11748287a33744767e5476ffd47b766373c353d23f11d80029a09d77b"
+  - file: "dokument_postepowania/zawiadomienie_o_wyborze_WIIH_Wroclaw.pdf"
+    kind: "dokument_postepowania"
+    url: "https://www.gov.pl/attachment/204b3434-854e-4ad6-a0d6-ffb5ffa20fc9"
+    pages: 2
+    sha256: "0b338d7b7ff201f2d076d83f7c97a0466b0eb30ba6cf9b3d2657eaefe73a385f"
+  - file: "dokument_postepowania/informacja_o_wyborze_PO_Zielona_Gora.pdf"
+    kind: "dokument_postepowania"
+    url: "https://www.gov.pl/attachment/dc361a3a-7579-4bad-849b-0ca06091e082"
+    pages: 2
+    sha256: "d1a01824bc6f5ba23ab245caf0b87d712a3717b3e4d1166e8a080a264b961177"
+  - file: "dokument_postepowania/informacja_z_otwarcia_ofert_GDDKiA.pdf"
+    kind: "dokument_postepowania"
+    url: "https://www.gov.pl/attachment/2dc12093-e59f-4ce8-a4ed-39745aebb919"
+    pages: 2
+    sha256: "ab50cb7eac6f11f9d9bc9f6f8250f62bfa4804bbb6caec7e7a8e2e5a487df139"
+  - file: "dokument_postepowania/informacja_z_otwarcia_ofert_ZER_MSWiA.pdf"
+    kind: "dokument_postepowania"
+    url: "https://www.gov.pl/attachment/989fc4ad-3048-4f58-afcf-54e2e43371da"
+    pages: 1
+    sha256: "fdf72c107244bf951324271b5b336d7a7c536bcd5714e14cacddefda69cdc19d"
+  - file: "dokument_postepowania/informacja_z_otwarcia_ofert_Lipsko.pdf"
+    kind: "dokument_postepowania"
+    url: "https://samorzad.gov.pl/attachment/1fcdc7b5-6c20-4e48-b171-4f69f7f39e1a"
+    pages: 2
+    sha256: "8950cc947df9f49fa0505db69eeb57ba73735393184e1920ac8881b7d2d84dc2"
+  - file: "dokument_postepowania/SWZ_ABM-ZP-4-2024.pdf"
+    kind: "dokument_postepowania"
+    url: "https://abm.gov.pl/download/2/1101/SWZ-sig.pdf"
+    pages: 81
+    sha256: "ce9d238f296f9c5397c8797c280c6cc39d1fa02ea90f98e33e081dd005e0bece"
+  - file: "dokument_postepowania/wezwanie_do_przylaczenia_sie_do_protestu_IPN.pdf"
+    kind: "dokument_postepowania"
+    url: "https://bip.ipn.gov.pl/download/4/448/3WEZWANIEDOPRZYLACZENIASIEDOPROTESTU.pdf"
+    pages: 1
+    sha256: "6ea9ed8352664ba2771f7b782d7b89f250e2fc5f325099c3338c389b5e003d33"
+  - file: "pismo_odwolawcze/odpowiedz_na_odwolanie_wzor.pdf"
+    kind: "pismo_odwolawcze"
+    url: "https://www.apexnet.com.pl/edustrefa/pobierz-plik/?id=3441"
+    pages: 3
+    sha256: "dc78f4ab8ff2331ac44d567dd109841c1b09816e8241070a3fcf0518365c9f8d"
+  - file: "sad_wyrok/SO_Warszawa-Praga_IV_Ca_11273-16.pdf"
+    kind: "sad_wyrok"
+    url: "https://www.gov.pl/attachment/d280e0c8-2c6e-4d09-90c8-81d04b8087ad"
+    pages: 13
+    sha256: "82bc92a5cb9ed52ad2ac2ae978f237f59753c0c95cf7dbe962270bdfbe598188"
+  - file: "material_uzp/UZP_odwolanie_informacja.pdf"
+    kind: "material_uzp"
+    url: "https://www.gov.pl/attachment/436ac6a5-400f-47c8-a818-f417b8d9cfee"
+    pages: 6
+    sha256: "47312c50e40d49b6af589644b1463236473e3b2653a9aaac89e6d7949c852cb6"
+  - file: "material_uzp/UZP_podstawowe_informacje_postepowanie_odwolawcze_2026.pdf"
+    kind: "material_uzp"
+    url: "https://www.gov.pl/attachment/6ce3a565-adbf-4a84-a610-619506436646"
+    pages: 7
+    sha256: "f6e19b71475d62ce3c3a1ad98a8346e04a307631561bc4ffd6ea207d6febb3f0"
+  - file: "material_uzp/informacja_Prezesa_KIO_2026-03-13.pdf"
+    kind: "material_uzp"
+    url: "https://www.gov.pl/attachment/78dccbcb-62e6-4e93-ab6b-eb449e2e8774"
+    pages: 13
+    sha256: "828c3cb2644912750293d1cf42d7d0c3a54f03cb8abebd6b56f7c9644296f42c"
+  - file: "material_uzp/informacja_o_dzialalnosci_KIO_2024.pdf"
+    kind: "material_uzp"
+    url: "https://www.gov.pl/attachment/c3db648d-6559-439e-91d6-de9408a4fe88"
+    pages: 55
+    sha256: "1fd39700934f61330468fa969a45933ad094cd77bacbbb1ff59c368ca948ac05"
+  - file: "material_uzp/UZP_prezentacja_postepowanie_odwolawcze_2025.pdf"
+    kind: "material_uzp"
+    url: "https://www.gov.pl/attachment/b4fe2b20-5154-4e34-ae2b-2d20e75640ec"
+    pages: 40
+    sha256: "d3d97a33ef88bc4e7213e071af2e9b142a23adf01367dc84aad723fc88a528f8"
+  - file: "material_uzp/UZP_prezentacja_nowe_rozwiazania_2026.pdf"
+    kind: "material_uzp"
+    url: "https://www.gov.pl/attachment/d3993c5f-b4a8-4f9f-b0ff-1fd361e123b4"
+    pages: 35
+    sha256: "4893e93804c5a81306a8be4c03e4b0c8d47e080dcc1d674d83ac285ce3cffd3b"
+  - file: "akt_prawny/Dz.U.2024.1320_Pzp_tekst_jednolity.pdf"
+    kind: "akt_prawny"
+    url: "https://api.sejm.gov.pl/eli/acts/DU/2024/1320/text.pdf"
+    pages: 160
+    sha256: "30346ec34a36440fe4a4e4ddc227d87eb844d5f9ad673379b040f76af67f0188"
+  - file: "akt_prawny/Dz.U.2018.546_rozporzadzenie_KRS.pdf"
+    kind: "akt_prawny"
+    url: "https://eli.gov.pl/eli/DU/2018/546/ogl/pol/pdf"
+    pages: 22
+    sha256: "5038182950a9c2c87dc780e5d587a65c078ca57bcb44eece46f92760a8e16475"
+  - file: "akt_prawny/Dz.U.2026.1505_obwieszczenie.pdf"
+    kind: "akt_prawny"
+    url: "https://eli.gov.pl/api/acts/DU/2026/1505/text/T/D20261505L.pdf"
+    pages: 36
+    sha256: "10ca777efa95e0b632fc1f8d61a0f5df4e68d7e8ba271c177392d459f3c11075"
+  - file: "spoza_dziedziny/MS_karta_uslugi_odpisy_KRS.pdf"
+    kind: "spoza_dziedziny"
+    url: "https://wsoi.ms.gov.pl/Data/Files/_public/usuzup_sr_gospodarcze/84_k_uu_sr-karta.pdf"
+    pages: 49
+    sha256: "2f999294fc468061eab8b47382bba9d524ae65cd3323efa14b6593d5622d8814"
+  - file: "spoza_dziedziny/DZL_KRS_odpis_informacja.pdf"
+    kind: "spoza_dziedziny"
+    url: "https://www.gov.pl/attachment/bb5bb494-4303-4e9f-8553-55705dd3c986"
+    pages: 3
+    sha256: "ea4f7c54781fd2c555b0d51a2963f929e801bdc55e579ce1d35cff95ed75650c"
+  - file: "spoza_dziedziny/KSeF_kod_QR_faktury.pdf"
+    kind: "spoza_dziedziny"
+    url: "https://ksef.podatki.gov.pl/media/gx5fihfr/ksef-kod-qr-dla-faktury-wystawionej-online.pdf"
+    pages: 1
+    sha256: "9c1996ab77c21e841ca340ce4042f54de49f875f8995a785736a55466ae797cd"
+  - file: "skan/informacja_o_wyborze_PO_Zielona_Gora.pdf"
+    kind: "skan"
+    scan_of: "dokument_postepowania/informacja_o_wyborze_PO_Zielona_Gora.pdf"
+  - file: "skan/informacja_z_otwarcia_ofert_Lipsko.pdf"
+    kind: "skan"
+    scan_of: "dokument_postepowania/informacja_z_otwarcia_ofert_Lipsko.pdf"
+  - file: "skan/wezwanie_do_przylaczenia_sie_do_protestu_IPN.pdf"
+    kind: "skan"
+    scan_of: "dokument_postepowania/wezwanie_do_przylaczenia_sie_do_protestu_IPN.pdf"
+  - file: "skan/KIO_240-25.pdf"
+    kind: "skan"
+    scan_of: "kio_postanowienie/KIO_240-25.pdf"
+  - file: "skan/2025_BZP_00257246_01.pdf"
+    kind: "skan"
+    scan_of: "bzp/2025_BZP_00257246_01.pdf"

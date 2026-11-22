@@ -8,11 +8,18 @@ nigdy nie jest cechą (Z1).
 Niepewność (``decision.uncertain``, README 4.3): typ jest oznaczany jako niepewny, gdy
 „żaden” jest blisko wygranej, gdy sam początek dokumentu daje inną decyzję (drugi widok)
 albo gdy decydowały słowa kluczowe zamiast modelu decyzyjnego.
+
+Reguły typu z configu (``classification.require_any``, ``reject_if``, README 6.2) wykluczają
+typ, gdy tekst nie ma dowodu typu albo ma cechę innego dokumentu (np. nagłówek orzeczenia KIO).
+``accept_if`` (wszystkie wzorce naraz) wybiera typ bez względu na próg modelu.
+Prawdopodobieństwo wykluczonego typu wynosi 0, a pozostałe są przeskalowane, więc jego masa
+nie przechodzi na inny typ, tylko w proporcji na wszystkie pozostałe opcje.
 """
 
 from __future__ import annotations
 
 import logging
+import re
 
 from ..llm.decision import KeywordDecisionClient
 from ..models import (
@@ -23,7 +30,7 @@ from ..models import (
     Document,
     Option,
 )
-from ..registry import AppConfig, Registry
+from ..registry import AppConfig, Registry, expand_macros
 
 log = logging.getLogger(__name__)
 
@@ -46,6 +53,50 @@ def options(registry: Registry, cfg: AppConfig) -> list[Option]:
 def classification_text(doc: Document, max_chars: int) -> str:
     text = "\n\n".join(p.text.strip() for p in doc.pages[:2] if p.text.strip())
     return text[:max_chars]
+
+
+def excluded_types(text: str, registry: Registry) -> dict[str, str]:
+    """Typy wykluczone regułami z configu, z powodem (``require_any``, ``reject_if``)."""
+
+    def hit(patterns: tuple[str, ...]) -> bool:
+        return any(
+            re.search(expand_macros(p, registry.macros), text, re.MULTILINE) for p in patterns
+        )
+
+    out: dict[str, str] = {}
+    for dt in registry.types.values():
+        c = dt.classification
+        if c.require_any and not hit(c.require_any):
+            out[dt.id] = "brak cech typu (require_any)"
+        elif c.reject_if and hit(c.reject_if):
+            out[dt.id] = "cecha innego dokumentu (reject_if)"
+    return out
+
+
+def accepted_type(text: str, registry: Registry, excluded: dict[str, str]) -> str | None:
+    """Jedyny typ, którego ``accept_if`` trafia w całości (i nie jest wykluczony), albo ``None``."""
+    hits = [
+        dt.id
+        for dt in registry.types.values()
+        if dt.classification.accept_if
+        and dt.id not in excluded
+        and all(
+            re.search(expand_macros(p, registry.macros), text, re.MULTILINE)
+            for p in dt.classification.accept_if
+        )
+    ]
+    return hits[0] if len(hits) == 1 else None
+
+
+def apply_exclusions(scores: dict[str, float], excluded: dict[str, str]) -> dict[str, float]:
+    """Zeruje wykluczone typy i przeskalowuje resztę do sumy 1."""
+    if not excluded:
+        return scores
+    kept = {k: 0.0 if k in excluded else v for k, v in scores.items()}
+    total = sum(kept.values())
+    if total <= 0:
+        return {k: 1.0 if k == NONE_OPTION_ID else 0.0 for k in scores}
+    return {k: v / total for k, v in kept.items()}
 
 
 def _decide(scores: dict[str, float], none_margin: float) -> tuple[str | None, str, float]:
@@ -71,11 +122,18 @@ def classify(
         log.warning("model decyzyjny niedostępny (%s): słowa kluczowe", exc)
         fallback = KeywordDecisionClient()
         scores, method = fallback.choose(text, QUESTION, opts), fallback.name
+    excluded = excluded_types(text, registry)
+    scores = apply_exclusions(scores, excluded)
     type_id, best_type, margin = _decide(scores, cfg.decision.none_margin)
-    reasons = _uncertainty(text, opts, decision, method, type_id, margin, cfg)
+    if (forced := accepted_type(text, registry, excluded)) is not None:
+        # mocny dowód z configu (np. tytuł „PEŁNOMOCNICTWO” i „udzielam … pełnomocnictwa”)
+        return Classification(forced, scores.get(forced, 0.0), scores, method, None, ())
+    reasons = _uncertainty(text, opts, decision, method, type_id, margin, cfg, excluded)
     if type_id is None:
         p_none = scores.get(NONE_OPTION_ID, 0.0)
         rationale = f"najbliżej: {best_type}, p={scores[best_type]:.2f}"
+        if excluded:
+            rationale += "; wykluczone: " + ", ".join(f"{t} ({r})" for t, r in excluded.items())
         return Classification(None, p_none, scores, method, rationale, reasons)
     return Classification(type_id, scores[type_id], scores, method, None, reasons)
 
@@ -88,6 +146,7 @@ def _uncertainty(
     type_id: str | None,
     margin: float,
     cfg: AppConfig,
+    excluded: dict[str, str] | None = None,
 ) -> tuple[str, ...]:
     """Powody, dla których decyzja o typie jest niepewna (pusta krotka: pewna)."""
     u = cfg.decision.uncertain
@@ -102,7 +161,8 @@ def _uncertainty(
     if n is not None and len(text) > n:
         try:
             second, _, _ = _decide(
-                decision.choose(text[:n], QUESTION, opts), cfg.decision.none_margin
+                apply_exclusions(decision.choose(text[:n], QUESTION, opts), excluded or {}),
+                cfg.decision.none_margin,
             )
         except DecisionUnavailable as exc:
             log.warning("drugi widok niedostępny (%s)", exc)

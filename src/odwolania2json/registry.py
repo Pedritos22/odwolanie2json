@@ -80,6 +80,17 @@ class ClassificationModel(_Strict):
     description: str = Field(min_length=1)
     not_this: str | None = None
     keywords: tuple[str, ...] = ()
+    require_any: tuple[str, ...] = Field(
+        default=(),
+        description="typ możliwy tylko, gdy tekst klasyfikacji pasuje do któregoś wzorca (dowód typu)",
+    )
+    reject_if: tuple[str, ...] = Field(
+        default=(), description="typ wykluczony, gdy tekst klasyfikacji pasuje do któregoś wzorca"
+    )
+    accept_if: tuple[str, ...] = Field(
+        default=(),
+        description="typ wybrany, gdy tekst pasuje do wszystkich wzorców (mocny dowód), chyba że reject_if",
+    )
 
 
 class SegmentSpec(_Strict):
@@ -109,6 +120,18 @@ class RegexMethod(_Strict):
     occurrence: Literal["first", "last", "all"] = "first"
     reject_line: str | None = Field(
         default=None, description="odrzuć trafienie, jeśli jego linia pasuje do wzorca"
+    )
+    value: int | str | None = Field(
+        default=None,
+        description="stała wartość przy trafieniu (np. 1 dla „Lider”); wtedy wzorzec nie potrzebuje grupy",
+    )
+    whole_text: bool = Field(
+        default=False,
+        description="szukaj w całym tekście zamiast w segmencie pola; w polu listy tylko dla elementu 0",
+    )
+    all_pages: bool = Field(
+        default=False,
+        description="szukaj we wszystkich stronach dokumentu, nie tylko w text.pages (pole spoza list)",
     )
 
     @classmethod
@@ -273,6 +296,10 @@ class FieldSpec(_Strict):
     options: dict[int | str, str] | None = None
     dictionary: str | None = None
     null_unless: NullUnless | None = None
+    differs_from: str | None = Field(
+        default=None,
+        description="ścieżka innego pola; kandydat równy jego wartości odpada i wygrywa następny",
+    )
     compare: Literal["exact", "long_string"] = Field(
         default="exact", description="tylko dla ewaluacji (README 8.3)"
     )
@@ -450,6 +477,12 @@ class OcrConfig(_Strict):
         default="reocr", description="co zrobić z warstwą tekstową skanera na stronie-skanie"
     )
     try_rotations: bool = True
+    rotation_confidence: float = Field(
+        default=0.5,
+        ge=0,
+        le=1,
+        description="pewność OCR strony poniżej progu → próbuj obrotów (odwrócona strona daje śmieci o wysokiej „jakości”)",
+    )
     split_on_loop: bool = True
     low_confidence: float = Field(
         default=0.8, ge=0, le=1, description="pewność OCR strony poniżej progu → flaga"
@@ -644,7 +677,9 @@ class DocType:
     @property
     def classification(self) -> ClassificationSpec:
         c = self.spec.classification
-        return ClassificationSpec(c.description, c.not_this, tuple(c.keywords))
+        return ClassificationSpec(
+            c.description, c.not_this, tuple(c.keywords), c.require_any, c.reject_if, c.accept_if
+        )
 
     def field(self, path: str) -> FieldSpec:
         return next(f for f in self.spec.fields if f.path == path)
@@ -799,6 +834,12 @@ def _check_doctype(
     paths = [f.path for f in fields]
     by_path = {f.path: f for f in fields}
 
+    for key in ("require_any", "reject_if", "accept_if"):
+        for k, pat in enumerate(getattr(spec.classification, key)):
+            _, err = _compile(pat, macros, f"{src}: classification.{key}[{k}]")
+            if err:
+                yield err
+
     # unikalność ścieżek
     seen: set[str] = set()
     for p in paths:
@@ -886,6 +927,11 @@ def _check_doctype(
         eq = f.null_unless.equals if f.null_unless is not None else None
         if eq is not None and eq.field not in {x.path for x in spec.fields}:
             yield f"{where}: null_unless.equals: nieznane pole {eq.field!r}"
+        if f.differs_from is not None:
+            if f.differs_from not in {x.path for x in spec.fields}:
+                yield f"{where}: differs_from: nieznane pole {f.differs_from!r}"
+            elif f.differs_from == f.path:
+                yield f"{where}: differs_from wskazuje to samo pole"
 
         kinds = [m.kind for m in f.methods]
         for m in f.methods:
@@ -893,12 +939,16 @@ def _check_doctype(
                 rx, err = _compile(m.regex.pattern, macros, f"{where}: regex")
                 if err:
                     yield err
-                elif rx is not None and m.regex.group not in rx.groupindex:
+                elif (
+                    rx is not None and m.regex.value is None and m.regex.group not in rx.groupindex
+                ):
                     yield f"{where}: regex nie ma grupy nazwanej {m.regex.group!r}"
                 if m.regex.reject_line is not None:
                     _, err = _compile(m.regex.reject_line, macros, f"{where}: reject_line")
                     if err:
                         yield err
+            if m.regex is not None and m.regex.all_pages and "[]" in f.path:
+                yield f"{where}: regex.all_pages działa tylko w polu spoza list"
             if m.llm is not None and not f.description:
                 yield f"{where}: metoda llm wymaga description"
             if m.choice is not None:

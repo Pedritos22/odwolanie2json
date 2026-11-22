@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
+import pytest
+
 from odwolania2json import pipeline
 from odwolania2json.extract.schema import llm_schema
 from odwolania2json.llm.decision import KeywordDecisionClient
@@ -20,7 +22,15 @@ TEXT = [
     "Osoby: Jan Kowalski, Anna Nowak",
     "Koniec",
 ]
-DOCTYPE = mutate(lambda t: t["classification"].update(keywords=["zaswiadczenie testowe"]))
+
+
+def _doctype(t: dict[str, Any]) -> None:
+    t["classification"].update(keywords=["zaswiadczenie testowe"])
+    # segment pola dokument.numer musi obejmować „Nr 17” (PDF testowy nie zapisze „ł”)
+    t["segments"]["naglowek"]["start"] = "(?m)^Zaswiadczenie"
+
+
+DOCTYPE = mutate(_doctype)
 
 
 class FakeLLM:
@@ -209,6 +219,40 @@ def test_none_wins_only_with_a_clear_margin(tmp_path):
     assert classify(doc, reg, app, Scores(0.05, 0.90)).type_id is None
 
 
+def test_type_rules_exclude_a_type_and_rescale_the_rest(tmp_path):
+    from odwolania2json.classify import apply_exclusions, classify
+    from odwolania2json.models import Document, Page
+
+    def rules(t):
+        _doctype(t)
+        t["classification"]["require_any"] = ["(?m)^Zaswiadczenie"]
+        t["classification"]["reject_if"] = [r"\ASygn\. akt"]
+
+    app, reg = load(make_config(tmp_path, doctype=mutate(rules)))
+
+    def doc(text):
+        return Document(
+            tmp_path, tmp_path, "", "application/pdf", [Page(0, text, "text_layer", None)],
+            frozenset(),
+        )  # fmt: skip
+
+    class Prefers:  # model mocno za typem, „żaden” daleko w tyle
+        name = "stałe"
+
+        def choose(self, text, question, options):
+            return {"zaswiadczenie": 0.7, "__none__": 0.3}
+
+    assert classify(doc("Zaswiadczenie testowe Nr 17"), reg, app, Prefers()).type_id == (
+        "zaswiadczenie"
+    )
+    for text in ["Sygn. akt KIO 1/26\nZaswiadczenie testowe", "Pismo bez cech typu"]:
+        c = classify(doc(text), reg, app, Prefers())
+        assert c.type_id is None and "wykluczone" in c.rationale
+    # masa wykluczonego typu nie przechodzi na inny typ
+    scores = apply_exclusions({"a": 0.6, "b": 0.1, "__none__": 0.3}, {"a": "reguła"})
+    assert scores == pytest.approx({"a": 0.0, "b": 0.25, "__none__": 0.75})
+
+
 class ByText:
     """Model decyzyjny, który wybiera opcję według fragmentu tekstu: {fragment: (opcja, p)}."""
 
@@ -386,3 +430,149 @@ def test_cli_flag_turns_uncertainty_off(tmp_path):
     assert _uncertainty_overrides(app, "empty_object", False).decision.uncertain.output == (
         "empty_object"
     )
+
+
+def test_regex_value_gives_a_constant_on_match(tmp_path):
+    from odwolania2json.extract import extract
+    from odwolania2json.ingest import load as ingest_load
+
+    def flag(t):
+        _doctype(t)
+        t["fields"].insert(
+            1,
+            {
+                "path": "dokument.czy_naglowek",
+                "type": "int",
+                "options": {1: "jest nagłówek", 0: "brak"},
+                "methods": [{"regex": {"pattern": "(?m)^Naglowek$", "value": 1}}],
+            },
+        )
+
+    cfg_dir = make_config(tmp_path, doctype=mutate(flag))
+    app, reg = load(cfg_dir)
+    pdf = tmp_path / "x.pdf"
+    pdf.write_bytes(text_pdf(["\n".join(TEXT)]))
+    doc = ingest_load(pdf, tmp_path, app, None)
+    cands = extract(doc, reg.types["zaswiadczenie"], app, Clients(KeywordDecisionClient()), reg)
+    [c] = cands["dokument.czy_naglowek"]
+    assert (c.method, c.value, c.valid) == ("regex", 1, True)
+
+
+def _two_dates(t: dict[str, Any]) -> None:
+    t["fields"][1:1] = [
+        {"path": "dokument.data", "type": "date", "description": "Data pisma."},
+        {
+            "path": "dokument.data_zdarzenia",
+            "type": "date",
+            "description": "Data zdarzenia.",
+            "differs_from": "dokument.data",
+            "methods": ["llm", {"regex": r"zdarzenie\s+(?P<v>\d{4}-\d{2}-\d{2})"}],
+        },
+    ]
+
+
+def test_methods_follow_config_order_and_differs_from_skips_equal_value(tmp_path):
+    from odwolania2json.models import Candidate, Document
+    from odwolania2json.normalize import resolve
+
+    _, reg = load(make_config(tmp_path, doctype=mutate(_two_dates)))
+    dt = reg.types["zaswiadczenie"]
+    doc = Document(tmp_path, tmp_path, "", "application/pdf", [], frozenset())
+    c = lambda v, m: Candidate(v, v, m, None, True, ())  # noqa: E731
+    pismo = {"dokument.data": [c("2026-10-13", "llm")]}
+
+    # llm stoi przed regex w configu, więc wygrywa, gdy jest inną datą niż data pisma
+    cands = {**pismo, "dokument.data_zdarzenia": [c("2026-10-01", "regex"), c("2026-10-08", "llm")]}
+    values = {r.path: r for r in resolve(cands, dt, doc)}
+    assert values["dokument.data_zdarzenia"].value == "2026-10-08"
+
+    # llm podał datę pisma: odpada z notatką, wygrywa regex
+    cands = {**pismo, "dokument.data_zdarzenia": [c("2026-10-01", "regex"), c("2026-10-13", "llm")]}
+    values = {r.path: r for r in resolve(cands, dt, doc)}
+    assert values["dokument.data_zdarzenia"].value == "2026-10-01"
+    rejected = values["dokument.data_zdarzenia"].rejected
+    assert any("równa polu dokument.data" in n for r in rejected for n in r.notes)
+
+    # sama data pisma: lepiej null niż błędna wartość
+    cands = {**pismo, "dokument.data_zdarzenia": [c("2026-10-13", "llm")]}
+    assert {r.path: r.value for r in resolve(cands, dt, doc)}["dokument.data_zdarzenia"] is None
+
+
+def test_differs_from_needs_a_known_other_field(tmp_path):
+    from odwolania2json.registry import ConfigError
+
+    bad = mutate(lambda t: (_two_dates(t), t["fields"][2].update(differs_from="dokument.brak")))
+    with pytest.raises(ConfigError) as exc:
+        load(make_config(tmp_path, doctype=bad))
+    assert any("differs_from: nieznane pole 'dokument.brak'" in e for e in exc.value.errors)
+
+
+def test_differs_from_a_list_rejects_any_of_its_values(tmp_path):
+    from odwolania2json.models import Candidate, Document
+    from odwolania2json.normalize import resolve
+
+    # jak podpisujący ≠ pełnomocnicy[]: inna lista, więc porównanie ze wszystkimi jej elementami
+    doctype = mutate(
+        lambda t: next(f for f in t["fields"] if f["path"] == "dokument.numer").update(
+            differs_from="osoby[].imie_nazwisko"
+        )
+    )
+    _, reg = load(make_config(tmp_path, doctype=doctype))
+    ok = lambda v: [Candidate(v, v, "llm", None, True, ())]  # noqa: E731
+    cands = {
+        "osoby[0].imie_nazwisko": ok("Jan Kowalski"),
+        "osoby[1].imie_nazwisko": ok("Anna Nowak"),
+        "dokument.numer": [*ok("Anna Nowak"), *ok("17")],  # pierwszy kandydat odpada
+    }
+    doc = Document(tmp_path, tmp_path, "", "application/pdf", [], frozenset())
+    values = {r.path: r.value for r in resolve(cands, reg.types["zaswiadczenie"], doc)}
+    assert values["dokument.numer"] == "17"
+
+
+def test_regex_scope_whole_text_and_all_pages(tmp_path):
+    from odwolania2json.extract import _regex_candidates
+    from odwolania2json.normalize.grounding import TextIndex
+
+    doctype = mutate(
+        lambda t: next(f for f in t["fields"] if f["path"] == "dokument.numer").update(
+            methods=[{"regex": {"pattern": r"Nr\s+(?P<v>\d+)", "all_pages": True}}]
+        )
+    )
+    _, reg = load(make_config(tmp_path, doctype=doctype))
+    f = next(x for x in reg.types["zaswiadczenie"].fields if x.path == "dokument.numer")
+    first = "Strona 1 bez numeru"
+    whole = first + "\n\nStrona 5: Nr 42"
+    found = _regex_candidates(f, first, reg, TextIndex(first), full=(whole, TextIndex(whole)))
+    assert [c.value for c in found] == ["42"] and found[0].span is None
+    assert _regex_candidates(f, first, reg, TextIndex(first)) == []  # bez pełnego tekstu nic
+
+
+def test_accept_if_chooses_the_type_despite_the_model(tmp_path):
+    from odwolania2json.classify import classify
+    from odwolania2json.models import Document, Page
+
+    def rules(t):
+        _doctype(t)
+        t["classification"]["accept_if"] = ["(?m)^ZASWIADCZENIE$", r"\bwydaje\b"]
+        t["classification"]["reject_if"] = [r"\ASygn\. akt"]
+
+    app, reg = load(make_config(tmp_path, doctype=mutate(rules)))
+
+    def doc(text):
+        return Document(
+            tmp_path, tmp_path, "", "application/pdf", [Page(0, text, "text_layer", None)],
+            frozenset(),
+        )  # fmt: skip
+
+    class Doubts:  # model woli „żaden”
+        name = "stałe"
+
+        def choose(self, text, question, options):
+            return {"zaswiadczenie": 0.2, "__none__": 0.8}
+
+    assert classify(doc("ZASWIADCZENIE\nUrzad wydaje"), reg, app, Doubts()).type_id == (
+        "zaswiadczenie"
+    )
+    assert classify(doc("ZASWIADCZENIE\nbez drugiego dowodu"), reg, app, Doubts()).type_id is None
+    # reject_if wygrywa z accept_if
+    assert classify(doc("Sygn. akt X\nZASWIADCZENIE\nwydaje"), reg, app, Doubts()).type_id is None

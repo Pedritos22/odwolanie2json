@@ -13,6 +13,12 @@ classification:                 # konsumuje WP2
     pełnomocnicy i zakres umocowania.
   not_this: "Odwołanie, odpis z KRS, umowa konsorcjum, potwierdzenie przelewu opłaty skarbowej."
   keywords: ["pełnomocnictwo", "mocodawca", "pełnomocnik", "umocowany", "udzielam pełnomocnictwa"]
+  # mocny dowód: tytuł „PEŁNOMOCNICTWO” w osobnej linii i udzielenie pełnomocnictwa. Basal odrzucał
+  # pełnomocnictwo z nagłówkiem kancelarii i opisem przetargu (Immitis, p = 0.28). Na danych: 54/65
+  # pełnomocnictw, 0/796 negatywów (orzeczenia KIO, pisma z e-Zamówień), 0 odwołań i przelewów.
+  accept_if:
+    - '^[ \t]*(?:PEŁNOMOCNICTWO|Pełnomocnictwo|P\s?E\s?Ł\s?N\s?O\s?M\s?O\s?C\s?N\s?I\s?C\s?T\s?W\s?O)[ \t]*(?:nr\b[^\n]*|ogólne|szczególne|procesowe)?[ \t]*$'
+    - '(?i)\b(?:udziela\w*|ustanawia\w*|upoważnia\w*)\b[\s\S]{0,300}?\b(?:pełnomocnictw\w*|pełnomocnik\w*)|pełnomocnictw\w*\s+(?:dla|na\s+rzecz)\b'
 
 text:
   pages: [1, 2]
@@ -54,6 +60,9 @@ fields:
     type: person_name
     nullable: false
     description: "Imię i nazwisko osoby podpisującej w imieniu mocodawcy, w mianowniku, bez funkcji."
+    # podpisuje mocodawca, nie pełnomocnik: w 74 referencjach nigdy ta sama osoba, a LLM przy podpisie
+    # elektronicznym bez nazwiska wpisywał tu pełnomocnika
+    differs_from: pelnomocnicy[].imie_nazwisko
 
   - path: pelnomocnicy[].imie_nazwisko
     type: person_name

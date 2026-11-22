@@ -1,9 +1,10 @@
 """Krok 3 pipeline'u: kandydaci wartości dla każdego pola (README 5, 6). Własność: WP3.
 
-Metody z configu: ``regex`` (pola poza listami), ``llm`` (jedno zapytanie na dokument,
-schemat JSON z pól; pole bez metod też idzie do LLM) i ``derived`` (słownik, stała,
-obecność innego pola). Każdy kandydat jest od razu znormalizowany i sprawdzony: format
-oraz to, czy wartość występuje w tekście (Z2).
+Metody z configu: ``regex`` (w całym tekście albo w segmencie pola; pola list tylko
+w elementach segmentu listy, ``segments.py``), ``llm`` (jedno zapytanie na dokument, schemat
+JSON z pól; pole bez metod też idzie do LLM) i ``derived`` (słownik, stała, obecność innego
+pola). Każdy kandydat jest od razu znormalizowany i sprawdzony: format, to, czy wartość
+występuje w tekście (Z2), a przy numerach identyfikacyjnych także etykieta przy wartości.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from ..models import (
     LLMUnavailable,
     Option,
 )
-from ..normalize.grounding import TextIndex, grounded
+from ..normalize.grounding import TextIndex, account_as_written, grounded, labelled
 from ..normalize.values import checksum_ok, normalize
 from ..registry import (
     AppConfig,
@@ -33,6 +34,7 @@ from ..registry import (
     expand_macros,
 )
 from .schema import Node, build_tree, field_guide, llm_kind, llm_schema
+from .segments import Span, find_segments
 
 log = logging.getLogger(__name__)
 
@@ -63,6 +65,8 @@ def _candidate(
     f: FieldSpec, raw: Any, method: str, index: TextIndex, instance: str | None = None
 ) -> Candidate:
     value = normalize(f.type, raw)
+    if f.type == "account_number" and value is not None:
+        value = account_as_written(index, value)
     notes: list[str] = []
     valid = value is not None
     if raw is not None and value is None:
@@ -80,6 +84,9 @@ def _candidate(
     ):
         valid = False
         notes.append("brak w tekście dokumentu")
+    if valid and method != "derived" and not labelled(index, f.type, value):
+        valid = False
+        notes.append(f"brak etykiety {f.type.upper()} przy wartości w tekście")
     if valid and (ok := checksum_ok(f.type, str(value))) is not None and not ok:
         notes.append("suma kontrolna niezgodna (tylko sygnał)")
     return Candidate(
@@ -110,14 +117,36 @@ def _flatten(node: Node, data: Any, prefix: str, out: dict[str, tuple[FieldSpec,
 
 
 def _regex_candidates(
-    f: FieldSpec, text: str, registry: Registry, index: TextIndex
+    f: FieldSpec,
+    text: str,
+    registry: Registry,
+    index: TextIndex,
+    windows: list[Span] | None = None,
+    element: int | None = None,
+    full: tuple[str, TextIndex] | None = None,
 ) -> list[Candidate]:
+    """Kandydaci z metod ``regex``; ``windows`` zawęża szukanie do zakresów (segment).
+
+    Metoda z ``whole_text`` szuka w całym tekście; w polu listy tylko dla elementu 0.
+    """
     out = []
     for m in f.methods:
         if m.regex is None:
             continue
         pattern = re.compile(expand_macros(m.regex.pattern, registry.macros), re.MULTILINE)
-        hits = list(pattern.finditer(text))
+        if m.regex.all_pages:  # cały dokument: własny tekst i indeks, bez offsetów w śladzie
+            if full is None:
+                continue
+            for h in pattern.finditer(full[0]):
+                out.append(_candidate(f, h.group(m.regex.group), "regex", full[1]))
+                if m.regex.occurrence != "all":
+                    break
+            continue
+        if m.regex.whole_text:
+            ranges = [(0, len(text))] if element in (None, 0) else []
+        else:
+            ranges = windows if windows is not None else [(0, len(text))]
+        hits = [h for s, e in ranges for h in pattern.finditer(text, s, e)]
         if m.regex.reject_line:
             reject = re.compile(m.regex.reject_line)
             hits = [h for h in hits if not reject.search(_line(text, h.start()))]
@@ -126,9 +155,100 @@ def _regex_candidates(
         elif m.regex.occurrence == "last":
             hits = hits[-1:]
         for h in hits:
+            if m.regex.value is not None:  # flaga: trafienie wzorca daje stałą wartość
+                out.append(_with_span(_candidate(f, m.regex.value, "regex", index), h.span()))
+                continue
             c = _candidate(f, h.group(m.regex.group), "regex", index)
             out.append(_with_span(c, h.span(m.regex.group)))
     return out
+
+
+def _list_elements(f: FieldSpec, dt: DocType, spans: dict[str, list[Span]]) -> list[Span] | None:
+    """Zakresy elementów listy dla pola listy z regexem: segment pola albo segment listy.
+
+    ``None``, gdy pole nie ma regexu, leży w liście zagnieżdżonej albo lista nie ma segmentu
+    (wtedy pole wyciąga tylko LLM, jak dotąd).
+    """
+    if f.path.count("[]") != 1 or not any(m.regex is not None for m in f.methods):
+        return None
+    prefix = f.path.split("[]", 1)[0] + "[]"
+    list_spec = dt.spec.lists.get(prefix)
+    sid = f.segment or (list_spec.segment if list_spec else None)
+    if sid is None:
+        return None
+    return spans.get(sid, [])
+
+
+def _align_to_segments(
+    flat: dict[str, tuple[FieldSpec, Any]],
+    dt: DocType,
+    spans: dict[str, list[Span]],
+    text: str,
+) -> dict[str, tuple[FieldSpec, Any]]:
+    """Numeruje elementy list z LLM tak jak elementy segmentu listy (kolejność w tekście).
+
+    LLM potrafi podać zamawiających w innej kolejności niż dokument, a kandydaci z regexu mają
+    indeks elementu segmentu. Bez tego nazwa jednego zamawiającego trafia do rekordu z NIP-em
+    drugiego. Element LLM przypisujemy do elementu segmentu, w którego tekście występuje
+    najwięcej jego wartości. Numerację zmieniamy tylko przy jednoznacznym, różnowartościowym
+    przypisaniu wszystkich elementów. Element bez wartości odpada; element, którego nie da się
+    przypisać (same krótkie wartości), blokuje zmianę numeracji, żeby niczego nie skleić.
+    """
+    out = dict(flat)
+    for prefix, ls in dt.spec.lists.items():
+        if prefix.count("[]") != 1 or ls.segment is None or len(spans.get(ls.segment, [])) < 2:
+            continue
+        base = prefix[:-2]
+        rx = re.compile(re.escape(base) + r"\[(\d+)\]\.(.+)")
+        items: dict[int, list[str]] = {}
+        present: set[int] = set()  # elementy z jakąkolwiek wartością
+        for path, (_, raw) in out.items():
+            if not (m := rx.fullmatch(path)) or raw is None or not str(raw).strip():
+                continue
+            present.add(int(m.group(1)))
+            if len(str(raw).strip()) >= 4:
+                items.setdefault(int(m.group(1)), []).append(_fold_text(str(raw)))
+        if present - set(items):
+            continue
+        windows = [_fold_text(text[s:e]) for s, e in spans[ls.segment]]
+        mapping = _assign(items, windows)
+        if mapping is None or all(i == j for i, j in mapping.items()):
+            continue
+        moved = {}
+        for path in list(out):
+            if m := rx.fullmatch(path):
+                value = out.pop(path)
+                if int(m.group(1)) in mapping:  # elementy bez wartości odpadają
+                    moved[f"{base}[{mapping[int(m.group(1))]}].{m.group(2)}"] = value
+        out.update(moved)
+    return out
+
+
+def _assign(items: dict[int, list[str]], windows: list[str]) -> dict[int, int] | None:
+    """Element LLM → element segmentu z największą liczbą jego wartości; ``None``, gdy niejasne."""
+    mapping: dict[int, int] = {}
+    for i, values in items.items():
+        scores = [sum(_occurs(v, w) for v in values) for w in windows]
+        best = max(range(len(windows)), key=lambda j: scores[j])
+        if scores[best] == 0 or scores.count(scores[best]) > 1:
+            return None
+        mapping[i] = best
+    return mapping if len(set(mapping.values())) == len(mapping) else None
+
+
+_NUMBER = re.compile(r"\d[\d \-./]*\d")
+
+
+def _occurs(value: str, window: str) -> bool:
+    """Wartość w tekście elementu: numer jako jedna z liczb okna, tekst jako całe słowa."""
+    d = re.sub(r"\D", "", value)
+    if len(d) >= 9:
+        return any(re.sub(r"\D", "", n) == d for n in _NUMBER.findall(window))
+    return re.search(rf"(?<!\w){re.escape(value)}(?!\w)", window) is not None
+
+
+def _fold_text(value: str) -> str:
+    return " ".join(value.split()).lower()
 
 
 def _line(text: str, pos: int) -> str:
@@ -149,12 +269,35 @@ def extract(
     has_ocr = any(p.source == "ocr" for p in doc.pages)
     index = TextIndex(text, fuzzy=cfg.ocr.grounding_similarity if has_ocr else None)
     candidates: dict[str, list[Candidate]] = {}
+    spans = find_segments(dt.spec.segments, text, registry.macros)
 
+    full = None
+    if any(m.regex and m.regex.all_pages for f in dt.fields for m in f.methods):
+        whole = "\n\n".join(p.text.strip() for p in doc.pages if p.text.strip())
+        full = (whole, TextIndex(whole, fuzzy=index.fuzzy))
     for f in dt.fields:
         if "[]" not in f.path:
-            found = _regex_candidates(f, text, registry, index)
+            windows = spans.get(f.segment, []) if f.segment else None
+            found = _regex_candidates(f, text, registry, index, windows, full=full)
             if found:
                 candidates.setdefault(f.path, []).extend(found)
+            continue
+        elements = _list_elements(f, dt, spans) or []
+        n = len(elements)
+        if (
+            not n
+            and f.path.count("[]") == 1
+            and any(m.regex and m.regex.whole_text for m in f.methods)
+        ):
+            n = 1  # brak segmentu, ale metoda z całego tekstu może dać wartość elementu 0
+        for i in range(n):
+            path = f.path.replace("[]", f"[{i}]", 1)
+            instance = path.rsplit(".", 1)[0]
+            windows = [elements[i]] if i < len(elements) else []
+            for c in _regex_candidates(f, text, registry, index, windows, element=i):
+                candidates.setdefault(path, []).append(
+                    Candidate(**{**c.__dict__, "instance": instance})
+                )
 
     schema = llm_schema(dt, registry)
     if schema is not None and clients.llm is not None:
@@ -168,13 +311,14 @@ def extract(
         else:
             flat: dict[str, tuple[FieldSpec, Any]] = {}
             _flatten(build_tree(dt.fields), resp.data, "", flat)
+            flat = _align_to_segments(flat, dt, spans, text)
             for path, (f, raw) in flat.items():
                 instance = path.rsplit(".", 1)[0] if "[" in path else None
                 candidates.setdefault(path, []).append(_candidate(f, raw, "llm", index, instance))
 
     for f in dt.fields:
         if "[]" not in f.path:
-            for c in _choice_candidates(f, text, registry, clients, index):
+            for c in _choice_candidates(f, text, registry, clients, index, spans):
                 candidates.setdefault(f.path, []).append(c)
 
     _derive(dt, registry, candidates, index)
@@ -191,17 +335,28 @@ def _choice_options(f: FieldSpec, registry: Registry) -> list[Option]:
     return [Option(str(k), str(v)) for k, v in (f.options or {}).items()]
 
 
-def _context_text(ctx: ChoiceContext, text: str, registry: Registry) -> str | None:
-    """Wszystkie trafienia regexu wycinka (bez powtórzeń) albo ``None``, gdy nic nie pasuje."""
+def _context_text(
+    ctx: ChoiceContext,
+    text: str,
+    registry: Registry,
+    spans: dict[str, list[Span]] | None = None,
+) -> str | None:
+    """Trafienia regexu wycinka (bez powtórzeń) albo tekst segmentu; ``None``, gdy nic nie ma."""
     if ctx.regex is None:
-        return None  # segmenty dla choice: jeszcze nie (WP4), więc następny wycinek
+        parts = [text[s:e].strip() for s, e in (spans or {}).get(ctx.segment or "", [])]
+        return "\n…\n".join(p for p in parts if p) or None
     pattern = re.compile(expand_macros(ctx.regex, registry.macros), re.MULTILINE)
     parts = [h.group(0).strip() for h in pattern.finditer(text)]
     return "\n…\n".join(dict.fromkeys(parts)) if parts else None
 
 
 def _choice_candidates(
-    f: FieldSpec, text: str, registry: Registry, clients: Clients, index: TextIndex
+    f: FieldSpec,
+    text: str,
+    registry: Registry,
+    clients: Clients,
+    index: TextIndex,
+    spans: dict[str, list[Span]] | None = None,
 ) -> list[Candidate]:
     """Metoda ``choice``: model decyzyjny wybiera opcję (słownik albo ``options``) na wycinku.
 
@@ -215,7 +370,7 @@ def _choice_candidates(
             continue
         ch = m.choice
         context = next(
-            (c for ctx in ch.contexts if (c := _context_text(ctx, text, registry))), text
+            (c for ctx in ch.contexts if (c := _context_text(ctx, text, registry, spans))), text
         )
         options = _choice_options(f, registry)
         if ch.allow_none:
@@ -228,7 +383,7 @@ def _choice_candidates(
         best = max(scores, key=lambda k: scores[k])
         notes: tuple[str, ...] = ()
         if ch.override is not None:
-            alt = _override_choice(ch, text, registry, clients, options, f.path)
+            alt = _override_choice(ch, text, registry, clients, options, f.path, spans)
             if alt is not None:
                 scores, best = alt, max(alt, key=lambda k: alt[k])
                 notes = (f"z wycinka override: {best}",)
@@ -249,12 +404,13 @@ def _override_choice(
     clients: Clients,
     options: list[Option],
     path: str,
+    spans: dict[str, list[Span]] | None = None,
 ) -> dict[str, float] | None:
     """Rozkład z wycinka ``override``, gdy jego najlepsza opcja należy do ``override.options``
     i ma co najmniej ``override.min_confidence``."""
     ov = ch.override
     assert ov is not None
-    context = _context_text(ov.context, text, registry)
+    context = _context_text(ov.context, text, registry, spans)
     if context is None:
         return None
     try:

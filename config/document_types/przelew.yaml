@@ -30,6 +30,11 @@ fields:
     type: account_number
     nullable: false
     description: "Numer rachunku beneficjenta (odbiorcy), same cyfry."
+    methods:
+      # etykieta odbiorcy, numer w tej samej linii albo do dwóch linii niżej
+      # („Rachunek uznawany: 44 4501 …”, „Na rachunek\nPL41…”, „na rachunek nr 60 1010 …”)
+      - regex: '(?i:\bna[ \t]+rachunek|\brachunek[ \t]+(?:odbiorcy|beneficjenta|uznawany|kontrahenta|adresata))\b{{PO_ETYKIECIE_RACHUNKU}}(?P<v>{{RACHUNEK}})'
+      - llm
   - path: przelew_bankowy.numer_transakcji
     type: string
     description: "Numer referencyjny lub identyfikator transakcji."
@@ -42,11 +47,18 @@ fields:
       referencyjnym, jeśli są jego częścią.
     methods:
       # etykieta „Tytuł”, „Tytułem”, „Tytuł przelewu:” albo „Opis”; tytuł bywa w następnej linii
+      # (po OCR także za pustą linią); wartość nie zaczyna się od kolejnej etykiety („Rachunek odbiorcy:”);
+      # „Tytuł operacji” w PekaoBiznes24, gdzie „Opis kodu operacji” to rodzaj przelewu, nie tytuł
       # i ciągnie się przez kolejne linie aż do pustej linii, kresek, linii WIELKIMI LITERAMI
       # albo następnej etykiety
-      - regex: '(?m)^[ \t]*(?i:tytu[łl](?:em)?(?:[ \t]+przelewu)?|opis)\b[ \t.:]*(?:\n[ \t]*)?[„"]?(?P<v>\S[^\n]*(?:\n(?![ \t]*(?:$|[-*=_]{3}|[A-ZĄĆĘŁŃÓŚŹŻ][A-ZĄĆĘŁŃÓŚŹŻ ]+(?:\\.{2,}|:|$)|(?i:nr|numer|kwota|warto[śs][ćc]|data|status|typ|identyfikator|bank|kana[łl]|waluta|rachunek|nadawca|odbiorca|adresat|p[łl]atnik|zrealizowano|op[łl]ata|referencja)\b))[^\n]*)*)'
+      - regex: '(?m)^[ \t]*(?i:tytu[łl](?:em)?(?:[ \t]+(?:przelewu|operacji))?|opis(?![ \t]+kodu))\b[ \t.:]*(?:\n[ \t]*){0,2}[„"]?(?P<v>(?!(?i:identyfikator|numer|nr|kwota|data|rachunek|nazwa|odbiorca|nadawca|status|waluta|tytu[łl])\b)\S[^\n]*(?:\n(?![ \t]*(?:$|[-*=_]{3}|[A-ZĄĆĘŁŃÓŚŹŻ][A-ZĄĆĘŁŃÓŚŹŻ ]+(?:\\.{2,}|:|$)|(?i:nr|numer|kwota|warto[śs][ćc]|data|status|typ|identyfikator|bank|kana[łl]|waluta|rachunek|nadawca|odbiorca|adresat|p[łl]atnik|zrealizowano|op[łl]ata|referencj\w*)\b))[^\n]*)*)'
       - llm
   - path: przelew_bankowy.z_rachunku
     type: account_number
     nullable: false
     description: "Numer rachunku płatnika (nadawcy, zleceniodawcy), same cyfry."
+    methods:
+      # etykieta płatnika („Z rachunku”, „Rachunek nadawcy / zleceniodawcy / obciążany”,
+      # „z rachunku nr”, „Numer rachunku” bez wskazania odbiorcy)
+      - regex: '(?i:\bz[ \t]+rachunku|\brachunek[ \t]+(?:nadawcy|zleceniodawcy|obci[ąa][żz]any|p[łl]atnika)|\bnumer[ \t]+rachunku(?![ \t]+(?:odbiorcy|beneficjenta|uznawan)))\b{{PO_ETYKIECIE_RACHUNKU}}(?P<v>{{RACHUNEK}})'
+      - llm

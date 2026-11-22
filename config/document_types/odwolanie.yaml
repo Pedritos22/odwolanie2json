@@ -15,16 +15,52 @@ classification:                 # konsumuje WP2
     Wyrok lub postanowienie KIO, ogłoszenie o zamówieniu (BZP, TED), SWZ, pełnomocnictwo,
     potwierdzenie przelewu, materiały szkoleniowe o postępowaniu odwoławczym.
   keywords: ["odwołanie", "Krajowej Izby Odwoławczej", "Odwołujący", "Zamawiający", "zarzut"]
+  # dowód, że to samo odwołanie, a nie pismo o nim: pierwsza osoba („wnoszę odwołanie”) albo tytuł
+  # „Odwołanie” w osobnej linii razem z etykietą strony „Odwołujący:”. Bez tego Basal brał za odwołanie
+  # orzeczenia KIO, informatory UZP, wzór odpowiedzi na odwołanie i informacje o wniesieniu odwołania
+  # (README 3.6). Na danych: 73/73 odwołań ma dowód; negatywy, wyroki KIO spoza strojenia: 0.
+  require_any:
+    - '\b(?:wnosz[ęe]|wnosimy|wnosi|składam[y]?|składa)\s+(?:niniejszym\s+|niniejsze\s+)?odwołani'
+    - '(?s)\A(?=.*?^[ \t„"*•.-]*(?:ODWOŁANIE\b|Odwołanie[ \t]*$))(?=.*?^[ \t„"*•.-]*Odwołując\w*[^\n:]{0,120}(?:\n[^\n:]{0,80})?:)'
+  # orzeczenie (wyrok, postanowienie KIO albo sądu) zaczyna się od sygnatury albo rozstrzygnięcia;
+  # inne pisma postępowania odwoławczego mają własny tytuł na początku
+  reject_if:
+    - '\A[\s\S]{0,400}?(?:\bSygn(?:\.|atura)?\s*akt\b|\bWYROK\b|\bPOSTANOWIENIE\b)'
+    - '(?i)\A[\s\S]{0,400}?\b(?:odpowied[źz]\s+na\s+odwołanie|(?:zgłoszenie\s+)?przystąpieni[ae]\s+do\s+postępowania\s+odwoławczego|pismo\s+procesowe|skarga\s+na\s+(?:orzeczenie|wyrok|postanowienie))\b'
 
 text:
   pages: [1, 3]                 # dane kluczowe są na stronach 1–3 (README 3.1)
 
+segments:
+  # bloki stron w nagłówku: etykieta „Odwołujący:” / „Zamawiający:” (także z cudzysłowem lub punktorem
+  # wstawionym przez OCR i z dopiskiem w nawiasie przez dwie linie) do następnej etykiety strony albo
+  # początku treści. Kolejność bloków bywa różna (przyklad_04), więc każdy kończy się na etykiecie drugiego.
+  odwolujacy:
+    start: '^[ \t„"*•-]*(?:Odwołując(?:y|a|e|ych)\b[^\n:]{0,120}(?:\n[^\n:]{0,80})?:|ODWOŁUJĄC(?:Y|A|E|YCH)[ \t]*:?[ \t]*$)'
+    end:
+      - '^[ \t„"*•-]*(?:Zamawiając(?:y|a|e|ych)\b[^\n:]{0,120}(?:\n[^\n:]{0,80})?:|ZAMAWIAJĄC(?:Y|A|E|YCH)[ \t]*:?[ \t]*$)'
+      # reprezentacja i adres kancelarii: ich KRS/NIP nie należą do Odwołującego
+      - '^[ \t]*(?:reprezentowan\w*[ \t]+przez|adres[ \t]+do[ \t]+korespondencji|pełnomocni\w*[ \t]*:)'
+      - '^[ \t]*(?:ODWOŁANIE|Odwołanie[ \t]+(?:od|wobec|na)\b|[Dd]otyczy\b|Wpis\b|Wykonawca[ \t]+wybrany|Wybrany[ \t]+wykonawca|Przystępując|Uczestnik|N(?:ume)?r[ \t.]+referencyjny|Ogłoszenie[ \t]+o[ \t]+zamówieniu|Działając\b)'
+  # zdanie otwierające pismo („Działając w imieniu …”), osobno od bloku stron
+  dzialajac:
+    start: '\bDziałając\w*\b'
+    end: '[.;:](?:\s|$)'
+  zamawiajacy:
+    start: '^[ \t„"*•-]*(?:Zamawiając(?:y|a|e|ych)\b[^\n:]{0,120}(?:\n[^\n:]{0,80})?:|ZAMAWIAJĄC(?:Y|A|E|YCH)[ \t]*:?[ \t]*$)'
+    end:
+      - '^[ \t„"*•-]*(?:Odwołując(?:y|a|e|ych)\b[^\n:]{0,120}(?:\n[^\n:]{0,80})?:|ODWOŁUJĄC(?:Y|A|E|YCH)[ \t]*:?[ \t]*$)'
+      - '^[ \t]*(?:ODWOŁANIE|Odwołanie[ \t]+(?:od|wobec|na)\b|[Dd]otyczy\b|Wpis\b|Wykonawca[ \t]+wybrany|Wybrany[ \t]+wykonawca|Przystępując|Uczestnik|N(?:ume)?r[ \t.]+referencyjny|Ogłoszenie[ \t]+o[ \t]+zamówieniu|Działając\b)'
+    split: '^[ \t]*\d+[).][ \t]*Zamawiając'   # kilku zamawiających: „1) Zamawiający – Lider”, „2) …”
+
 lists:
   "Odwolujacy[]":
+    segment: odwolujacy
     min_items: 1
     max_items: 1
     description: "Odwołujący. Przy konsorcjum wyłącznie lider."
   "Zamawiajacy[]":
+    segment: zamawiajacy
     min_items: 1
     description: "Zamawiający. Przy kilku zamawiających każdy jest osobnym elementem."
 
@@ -43,16 +79,44 @@ fields:
       Data czynności (albo zaniechania) zamawiającego, której dotyczy pierwszy zarzut odwołania:
       zwykle w zdaniu 'Zamawiający w dniu …' albo przy opisie zaskarżonej czynności. Null, gdy
       w tekście nie ma takiej daty. Nie data pisma ani data ogłoszenia, jeśli nie o nie chodzi.
+    # data czynności nigdy nie jest datą pisma (0/70 referencji), a LLM podawał datę pisma
+    # w 4/4 błędach na prawdziwych odwołaniach (skan UZP 0001, sprawy web); wtedy wygrywa
+    # pierwsze zdanie o czynności z inną datą, w kolejności wzorców poniżej
+    differs_from: OdwolanieKIO.data
+    methods:
+      - llm
+      # „Informacja o zaskarżonej czynności została opublikowana w dniu …” (skany UZP)
+      - regex: {pattern: '(?i:zaskarżon\w*\s+czynnoś\w*)[^.;]{0,100}?(?:w\s+dniu|z\s+dnia|dnia)\s+(?P<v>{{DATA}})', occurrence: all}
+      - regex: {pattern: 'Zamawiając\w*\s+(?:w\s+dniu|dnia)\s+(?P<v>{{DATA}})', occurrence: all}
+      # „o której Zamawiający poinformował w dniu …”, „opublikowanej … w dniu …”
+      - regex: {pattern: '(?:poinformował|opublikował|udostępnił|zamieścił|przekazał|zawiadomił)\w*[^.;]{0,100}?(?:w\s+dniu|z\s+dnia|dnia)\s+(?P<v>{{DATA}})', occurrence: all}
+      - regex: {pattern: '(?:opublikowan|udostępnion|zamieszczon|ogłoszon)\w*[^.;\d]{0,120}?(?:(?:w\s+dniu|z\s+dnia|dnia)\s+)?(?P<v>{{DATA}})', occurrence: all}
+      - regex: {pattern: '(?i:data\s+publikacji)\W{0,3}(?P<v>{{DATA}})', occurrence: all}
+      # odwołanie od treści ogłoszenia/SWZ: „Ogłoszenie o zamówieniu: 2026/BZP … z dnia …”
+      - regex: {pattern: '(?i:ogłoszeni\w*\s+o\s+zamówieniu)[^.;]{0,160}?(?:z\s+dnia|w\s+dniu|dnia|\bz)\s+(?P<v>{{DATA}})', occurrence: all}
+      - regex: {pattern: 'powzi\w+\s+(?:wiadomoś\w+|informacj\w+)[^.;]{0,160}?(?:w\s+dniu|dnia)\s+(?P<v>{{DATA}})', occurrence: all}
+      # dalsze strony (prawdziwe odwołania mają termin i zaskarżoną czynność także na str. 4–6), tylko
+      # zdania wprost o zaskarżonej czynności
+      - regex: {all_pages: true, pattern: '(?i:zaskarżon\w*\s+czynnoś\w*)[^.;]{0,100}?(?:w\s+dniu|z\s+dnia|dnia)\s+(?P<v>{{DATA}})', occurrence: all}
+      - regex: {all_pages: true, pattern: 'Zamawiając\w*\s+(?:w\s+dniu|dnia)\s+(?P<v>{{DATA}})', occurrence: all}
   - path: OdwolanieKIO.czynnosc_powod_id
     type: int
     nullable: false
     dictionary: czynnosc_powod
     description: >
-      Rodzaj czynności lub zaniechania zamawiającego, którego dotyczy PIERWSZY zarzut odwołania.
-      Gdy odwołanie ma ponumerowane zarzuty ('Zarzut nr 1', '1) …'), decyduje treść pierwszego
-      zarzutu, np. zarzut zaniechania odrzucenia oferty to 7, nawet jeśli zaskarżono wybór oferty.
-      Gdy zarzuty nie są ponumerowane, decyduje zdanie o zaskarżonej czynności ('Zamawiający w dniu …').
+      Rodzaj pierwszej zaskarżonej czynności lub zaniechania zamawiającego: pierwsza pozycja listy
+      'wnoszę odwołanie wobec: 1. …' albo zdanie o zaskarżonej czynności ('Zamawiający w dniu …').
+      Referencje UZP do 10 skanów idą za tą pozycją, a nie za pierwszym zarzutem z listy
+      'zarzucam naruszenie: 1) …' (README Q10). Przy zaniechaniu decyduje nagłówek 'Zarzut nr 1'.
     methods:
+      # odwołanie od treści dokumentów zamówienia: pierwsza pozycja zaraz po „odwołanie od/wobec/na”
+      # rozstrzyga regułą, bo Basal mylił je na prawdziwych odwołaniach (5, 11, 12 zamiast 4).
+      # Trafia 10/10 zgodnie z referencjami (skany UZP 0001/0005/0009/0010, web, fresh), 0 razy na dane/.
+      - regex: {value: 5, pattern: '(?i:odwołani\w*)\s+(?i:od|wobec|na)\b[\s:.]*(?:1[.)]\s*)?(?i:(?:czynnoś\w*\s+(?:Zamawiającego\s+)?(?:polegając\w*\s+na\s+)?)?)(?i:(?:czynnoś\w*\s+)?modyfikac\w*)'}
+      - regex: {value: 6, pattern: '(?i:odwołani\w*)\s+(?i:od|wobec|na)\b[\s:.]*(?:1[.)]\s*)?(?i:(?:czynnoś\w*\s+(?:Zamawiającego\s+)?(?:polegając\w*\s+na\s+)?)?)(?i:(?:treści\s+)?(?:wyjaśnie\w*|odpowiedzi\s+na\s+pytani\w*))'}
+      - regex: {value: 11, pattern: '(?i:odwołani\w*)\s+(?i:od|wobec|na)\b[\s:.]*(?:1[.)]\s*)?(?i:(?:czynnoś\w*\s+(?:Zamawiającego\s+)?(?:polegając\w*\s+na\s+)?)?)(?i:(?:treści\s+|postanowie\w*\s+)?(?:opis\w*\s+przedmiotu\s+zamówienia|S?OPZ\b))'}
+      - regex: {value: 12, pattern: '(?i:odwołani\w*)\s+(?i:od|wobec|na)\b[\s:.]*(?:1[.)]\s*)?(?i:(?:czynnoś\w*\s+(?:Zamawiającego\s+)?(?:polegając\w*\s+na\s+)?)?)(?i:(?:treści\s+)?(?:projektowan\w*\s+postanowie\w*\s+umowy|PPU\b|wzor\w*\s+umowy|postanowie\w*\s+umowy))'}
+      - regex: {value: 4, pattern: '(?i:odwołani\w*)\s+(?i:od|wobec|na)\b[\s:.]*(?:1[.)]\s*)?(?i:(?:czynnoś\w*\s+(?:Zamawiającego\s+)?(?:polegając\w*\s+na\s+)?)?)(?i:(?:ustaleni\w*\s+)?(?:treści\s+)?(?:specyfikac\w*|SWZ\b|dokument\w*\s+zamówienia|ogłoszeni\w*\s+o\s+zamówieniu))'}
       # osobna decyzja na krótkim wycinku: Basal myli się, gdy obok zdania o czynności widzi
       # treść zarzutów (w partii 01–39 „Zarzut nr 1” opisuje zwykle coś spoza słownika)
       - choice:
@@ -86,9 +150,14 @@ fields:
     methods:
       - regex: '(?m)^[ \t]*(?P<v>{{MIEJSCOWOSC}})\s*,\s*(?:dnia\s+|dn\.\s*)?{{DATA}}'
 
+  # numery stron: pierwsza etykieta w bloku strony (przy konsorcjum lider stoi pierwszy),
+  # LLM tylko jako zapas, gdy bloku albo etykiety nie ma
   - path: Odwolujacy[].krs
     type: krs
     description: "KRS Odwołującego (lidera konsorcjum), 10 cyfr."
+    methods:
+      - regex: '\bKRS\b{{PO_ETYKIECIE}}(?P<v>{{NR_KRS}})'
+      - llm
   - path: Odwolujacy[].nazwa
     type: string
     nullable: false
@@ -97,9 +166,15 @@ fields:
   - path: Odwolujacy[].nip
     type: nip
     description: "NIP Odwołującego (lidera konsorcjum), 10 cyfr."
+    methods:
+      - regex: '\bNIP\b{{PO_ETYKIECIE}}(?P<v>{{NR_NIP}})'
+      - llm
   - path: Odwolujacy[].regon
     type: regon
     description: "REGON Odwołującego (lidera konsorcjum)."
+    methods:
+      - regex: '\bREGON\b{{PO_ETYKIECIE}}(?P<v>{{NR_REGON}})'
+      - llm
   - path: Odwolujacy[].przez-pelnomocnika
     type: int
     nullable: false
@@ -107,20 +182,39 @@ fields:
       1: "Odwołujący działa przez pełnomocnika."
       0: "Odwołujący działa bez pełnomocnika."
     description: "1, gdy Odwołujący jest reprezentowany przez pełnomocnika, w przeciwnym razie 0."
+    segment: dzialajac
+    methods:
+      # „Działając w imieniu własnym” (skan UZP 0009, FENIX): 2/2 takich odwołań ma 0, a żadne z 70
+      # odwołań z pełnomocnikiem nie ma tego zdania; poza tym decyduje LLM
+      - regex: {pattern: '(?i)\bdziałając\w*\s+(?:w\s+imieniu\s+własnym|we\s+własnym\s+imieniu)\b', value: 0}
+      # reprezentuje organ albo prokurent, nie pełnomocnik („Reprezentowany przez: Piotr Sobol – Członek
+      # Zarządu”, „… – Prokurenta samoistnego”): 2/2 takich odwołań ma 0, 0 trafień na dane/ i skanach
+      - regex: {whole_text: true, value: 0, pattern: '(?i:reprezentowan\w*)\s+przez[:\s]+[^\n]{0,60}?(?:[–-]\s*)?(?i:cz[łl]on(?:ek|k\w*)\s+zarządu|prezes\w*\s+zarządu|wiceprezes\w*|prokurent\w*|wspólnik\w*)'}
+      # w tekście nie ma śladu pełnomocnika: 2/2 takich odwołań ma 0 (skan UZP 0009, EPICHEM); bez tej reguły
+      # LLM wpisywał pełnomocnika z adresu e-mail
+      - regex: {whole_text: true, value: 0, pattern: '\A(?![\s\S]*?(?i:pełnomocni|reprezentowan|adw\.|adwokat|r\.\s?pr\.|radc\w*\s+prawn|kancelari|w\s+imieniu\s+(?:i\s+na\s+rzecz\s+)?(?:Odwołującego|mocodawcy)))'}
+      - llm
+  # dane pełnomocnika tylko przy przez-pelnomocnika = 1 (skany UZP: przy 0 same null)
   - path: Odwolujacy[].pelnomocnik.imie_nazwisko
     type: person_name
     description: "Imię i nazwisko pierwszej osoby wymienionej jako reprezentant Odwołującego, w mianowniku, bez tytułów."
+    null_unless: {equals: {field: "Odwolujacy[].przez-pelnomocnika", value: 1}}
   - path: Odwolujacy[].pelnomocnik.nazwa
     type: string
     compare: long_string
     description: "Nazwa kancelarii lub podmiotu zatrudniającego pełnomocnika (adres do korespondencji)."
+    null_unless: {equals: {field: "Odwolujacy[].przez-pelnomocnika", value: 1}}
   - path: Odwolujacy[].pelnomocnik.mail
     type: email
     description: "Adres e-mail kontaktowy pełnomocnika."
+    null_unless: {equals: {field: "Odwolujacy[].przez-pelnomocnika", value: 1}}
 
   - path: Zamawiajacy[].krs
     type: krs
     description: "KRS Zamawiającego, jeśli jawnie podany przy Zamawiającym."
+    methods:
+      - regex: '\bKRS\b{{PO_ETYKIECIE}}(?P<v>{{NR_KRS}})'
+      - llm
   - path: Zamawiajacy[].nazwa
     type: string
     nullable: false
@@ -129,15 +223,27 @@ fields:
   - path: Zamawiajacy[].nip
     type: nip
     description: "NIP Zamawiającego, jeśli jawnie podany przy Zamawiającym."
+    methods:
+      - regex: '\bNIP\b{{PO_ETYKIECIE}}(?P<v>{{NR_NIP}})'
+      - llm
   - path: Zamawiajacy[].regon
     type: regon
     description: "REGON Zamawiającego, jeśli jawnie podany przy Zamawiającym."
+    methods:
+      - regex: '\bREGON\b{{PO_ETYKIECIE}}(?P<v>{{NR_REGON}})'
+      - llm
   - path: Zamawiajacy[].prowadzacy_postepowanie
     type: int
     options:
       1: "Zamawiający oznaczony jako prowadzący postępowanie lub lider."
       0: "Zamawiający, który nie prowadzi postępowania (partner)."
     null_unless: {min_items: {list: "Zamawiajacy[]", n: 2}}
+    methods:
+      # nagłówek elementu przy kilku zamawiających: „1) Zamawiający – Lider, prowadzący postępowanie:”,
+      # „2) Zamawiający – Partner:”; LLM tylko jako zapas (przypisywał flagę nie temu zamawiającemu)
+      - regex: {pattern: '^[ \t„"*•-]*\d+[).][^\n]{0,200}?\b(?i:lider\w*|prowadząc\w*[ \t]+postępowani\w*)', value: 1}
+      - regex: {pattern: '^[ \t„"*•-]*\d+[).][^\n]{0,200}?\b(?i:partner\w*)', value: 0}
+      - llm
     description: >
       Przy kilku zamawiających: 1 dla prowadzącego postępowanie (lidera), 0 dla pozostałych.
       Przy jednym zamawiającym null.
@@ -156,9 +262,11 @@ fields:
     type: ted_number
     description: "Numer ogłoszenia w Dzienniku Urzędowym UE (TED), zapisywany jako NNNNNN-RRRR."
     methods:
-      - regex: '(?P<v>\d{4}\s*/\s*S\s*\d{1,3}\s*[-–]\s*\d{6})'
+      - regex: '(?P<v>\d{4}\s*/\s*S\s*\d{1,3}\s*[-–]\s*\d{5,6})'
       # zapis już znormalizowany po etykiecie TED albo „Dzienniku Urzędowym UE / Unii Europejskiej”
       - regex: '(?:TED|Dzienniku\s+Urzędowym\s+(?:UE|Unii\s+Europejskiej))[^\n:]{0,40}?(?::|\bnr)?\s*(?P<v>\d{6}\s*[-–]\s*\d{4})\b'
+      # prawdziwe odwołania: „numer/nr publikacji ogłoszenia: 633407-2026”, „Dz.U. S: 168/2026 601093-2026”
+      - regex: '(?i:n(?:ume)?r\.?\s+publikacji(?:\s+ogłoszenia)?|Dz\.\s*U\.\s*S)[^\n]{0,30}?(?<![\d/])(?P<v>\d{5,6}\s*[-–]\s*20\d\d)\b'
       - llm
 
   - path: ZamowieniePubliczne.tytul

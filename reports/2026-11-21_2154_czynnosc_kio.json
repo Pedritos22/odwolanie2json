@@ -1,0 +1,482 @@
+{
+ "rule": "zarzut",
+ "accuracy": 0.8260869565217391,
+ "n": 46,
+ "rows": [
+  {
+   "kio_id": 21526,
+   "sygn": "KIO 4576/24",
+   "label": 1,
+   "pewnosc": "wysoka",
+   "czynnosc": 1,
+   "note": "odrzucenie oferty odwołującego (art. 226 ust. 1 pkt 5)",
+   "pick": 1,
+   "p": 0.983,
+   "ok": true
+  },
+  {
+   "kio_id": 21936,
+   "sygn": "KIO 2703/24",
+   "label": 2,
+   "pewnosc": "srednia",
+   "note": "zarzut 1: bezpodstawny wybór ofert (art. 239)",
+   "pick": 7,
+   "p": 0.923,
+   "ok": false
+  },
+  {
+   "kio_id": 21953,
+   "sygn": "KIO 2767/24",
+   "label": 1,
+   "pewnosc": "wysoka",
+   "note": "odrzucenie oferty odwołującego",
+   "pick": 1,
+   "p": 0.952,
+   "ok": true
+  },
+  {
+   "kio_id": 21988,
+   "sygn": "KIO 2810/24",
+   "label": 7,
+   "pewnosc": "srednia",
+   "czynnosc": 2,
+   "note": "nieodrzucenie oferty z rażąco niską ceną i jej wybór",
+   "pick": 7,
+   "p": 0.974,
+   "ok": true
+  },
+  {
+   "kio_id": 22027,
+   "sygn": "KIO 2391/24",
+   "label": 7,
+   "pewnosc": "wysoka",
+   "note": "zaniechanie odrzucenia oferty konsorcjum",
+   "pick": 7,
+   "p": 0.938,
+   "ok": true
+  },
+  {
+   "kio_id": 22253,
+   "sygn": "KIO 2245/24",
+   "label": 1,
+   "pewnosc": "wysoka",
+   "note": "bezzasadne odrzucenie oferty odwołującego",
+   "pick": 1,
+   "p": 0.971,
+   "ok": true
+  },
+  {
+   "kio_id": 22373,
+   "sygn": null,
+   "label": 7,
+   "pewnosc": "srednia",
+   "note": "przystępujący nie złożył oświadczenia, art. 226 ust. 1 pkt 2 lit. c",
+   "pick": 8,
+   "p": 0.423,
+   "ok": false
+  },
+  {
+   "kio_id": 22398,
+   "sygn": "KIO 2377/24",
+   "label": 1,
+   "pewnosc": "wysoka",
+   "czynnosc": 1,
+   "note": "zarzut 1: odrzucenie oferty odwołującego",
+   "pick": 1,
+   "p": 0.94,
+   "ok": true
+  },
+  {
+   "kio_id": 24056,
+   "sygn": "KIO 95/24",
+   "label": 2,
+   "pewnosc": "srednia",
+   "note": "zaniechanie wezwania do uzupełnienia i wybór oferty konsorcjum",
+   "pick": 2,
+   "p": 0.795,
+   "ok": true
+  },
+  {
+   "kio_id": 24238,
+   "sygn": "KIO 423/24",
+   "label": 9,
+   "pewnosc": "wysoka",
+   "note": "unieważnienie postępowania (art. 255 pkt 6)",
+   "pick": 9,
+   "p": 0.975,
+   "ok": true
+  },
+  {
+   "kio_id": 24726,
+   "sygn": "KIO 3659/23",
+   "label": 7,
+   "pewnosc": "srednia",
+   "czynnosc": 2,
+   "note": "wybór oferty z rażąco niską ceną, która powinna być odrzucona",
+   "pick": 2,
+   "p": 0.619,
+   "ok": false
+  },
+  {
+   "kio_id": 26156,
+   "sygn": "KIO 3135/23",
+   "label": 4,
+   "pewnosc": "wysoka",
+   "note": "nadmierne warunki udziału w SWZ",
+   "pick": 4,
+   "p": 0.428,
+   "ok": true
+  },
+  {
+   "kio_id": 26748,
+   "sygn": "KIO 1523/23",
+   "label": 1,
+   "pewnosc": "wysoka",
+   "note": "odrzucenie oferty odwołującego",
+   "pick": 1,
+   "p": 0.96,
+   "ok": true
+  },
+  {
+   "kio_id": 27150,
+   "sygn": null,
+   "label": 8,
+   "pewnosc": "wysoka",
+   "note": "zaniechanie wykluczenia konsorcjum (art. 109 ust. 1 pkt 8 lub 10)",
+   "pick": 8,
+   "p": 0.624,
+   "ok": true
+  },
+  {
+   "kio_id": 27998,
+   "sygn": "KIO 2163/23",
+   "label": 1,
+   "pewnosc": "wysoka",
+   "note": "odrzucenie oferty odwołującego (rażąco niska cena)",
+   "pick": 1,
+   "p": 0.83,
+   "ok": true
+  },
+  {
+   "kio_id": 30280,
+   "sygn": "KIO 2995/25",
+   "label": 7,
+   "pewnosc": "wysoka",
+   "note": "zaniechanie odrzucenia oferty (warunek udziału)",
+   "pick": 7,
+   "p": 0.969,
+   "ok": true
+  },
+  {
+   "kio_id": 30293,
+   "sygn": "KIO 2927/25",
+   "label": 1,
+   "pewnosc": "wysoka",
+   "note": "odrzucenie oferty odwołującego",
+   "pick": 1,
+   "p": 0.756,
+   "ok": true
+  },
+  {
+   "kio_id": 31145,
+   "sygn": "KIO 3811/25",
+   "label": 1,
+   "pewnosc": "wysoka",
+   "note": "odrzucenie oferty odwołującego",
+   "pick": 1,
+   "p": 0.965,
+   "ok": true
+  },
+  {
+   "kio_id": 31370,
+   "sygn": "KIO 4069/25",
+   "label": 1,
+   "pewnosc": "wysoka",
+   "note": "odrzucenie oferty odwołującego (warunek udziału)",
+   "pick": 1,
+   "p": 0.977,
+   "ok": true
+  },
+  {
+   "kio_id": 31982,
+   "sygn": "KIO 4923/25",
+   "label": 1,
+   "pewnosc": "wysoka",
+   "note": "odrzucenie oferty odwołującego (rażąco niska cena)",
+   "pick": 1,
+   "p": 0.947,
+   "ok": true
+  },
+  {
+   "kio_id": 33701,
+   "sygn": "KIO 5930/25",
+   "label": 12,
+   "pewnosc": "wysoka",
+   "note": "waloryzacja we wzorze umowy (art. 439)",
+   "pick": 12,
+   "p": 0.96,
+   "ok": true
+  },
+  {
+   "kio_id": 33702,
+   "sygn": "KIO 347/26",
+   "label": 1,
+   "pewnosc": "wysoka",
+   "note": "zarzut I: odrzucenie oferty odwołującego",
+   "pick": 1,
+   "p": 0.954,
+   "ok": true
+  },
+  {
+   "kio_id": 34849,
+   "sygn": "KIO 1652/26",
+   "label": 1,
+   "pewnosc": "wysoka",
+   "note": "odrzucenie oferty odwołującego (rażąco niska cena)",
+   "pick": 1,
+   "p": 0.986,
+   "ok": true
+  },
+  {
+   "kio_id": 35128,
+   "sygn": "KIO 1939/26",
+   "label": 7,
+   "pewnosc": "wysoka",
+   "czynnosc": 7,
+   "note": "zaniechanie odrzucenia oferty (brak wyjaśnień ceny)",
+   "pick": 7,
+   "p": 0.982,
+   "ok": true
+  },
+  {
+   "kio_id": 36022,
+   "sygn": "KIO 2923/26",
+   "label": 1,
+   "pewnosc": "wysoka",
+   "note": "odrzucenie oferty odwołującego (warunek udziału)",
+   "pick": 1,
+   "p": 0.956,
+   "ok": true
+  },
+  {
+   "kio_id": 37190,
+   "sygn": "KIO 4290/26",
+   "label": 2,
+   "pewnosc": "srednia",
+   "czynnosc": 2,
+   "note": "ocena oferty konkurenta w kryterium i jej wybór (art. 239)",
+   "pick": 2,
+   "p": 0.916,
+   "ok": true
+  },
+  {
+   "kio_id": 37195,
+   "sygn": "KIO 4398/26",
+   "label": 11,
+   "pewnosc": "wysoka",
+   "note": "OPZ: czas rozpoczęcia pracy sprzętu (art. 99)",
+   "pick": 11,
+   "p": 0.817,
+   "ok": true
+  },
+  {
+   "kio_id": 37198,
+   "sygn": "KIO 4432/26",
+   "label": 8,
+   "pewnosc": "wysoka",
+   "czynnosc": 2,
+   "note": "zaniechanie wykluczenia wykonawcy (art. 109 ust. 1 pkt 8)",
+   "pick": 8,
+   "p": 0.923,
+   "ok": true
+  },
+  {
+   "kio_id": 37199,
+   "sygn": "KIO 4439/26",
+   "label": 7,
+   "pewnosc": "srednia",
+   "note": "negocjacje treści oferty zamiast jej odrzucenia",
+   "pick": 7,
+   "p": 0.86,
+   "ok": true
+  },
+  {
+   "kio_id": 37202,
+   "sygn": "KIO 4531/26",
+   "label": 2,
+   "pewnosc": "srednia",
+   "czynnosc": 2,
+   "note": "ocena oferty odwołującego w kryterium i wybór oferty (art. 239)",
+   "pick": 2,
+   "p": 0.933,
+   "ok": true
+  },
+  {
+   "kio_id": 37208,
+   "sygn": "KIO 4646/26",
+   "label": 12,
+   "pewnosc": "srednia",
+   "note": "termin realizacji w umowie (art. 436 pkt 1)",
+   "pick": 11,
+   "p": 0.426,
+   "ok": false
+  },
+  {
+   "kio_id": 37217,
+   "sygn": "KIO 4259/26",
+   "label": 7,
+   "pewnosc": "wysoka",
+   "note": "zaniechanie odrzucenia oferty (rażąco niska cena)",
+   "pick": 7,
+   "p": 0.978,
+   "ok": true
+  },
+  {
+   "kio_id": 37218,
+   "sygn": "KIO 4406/26",
+   "label": 11,
+   "pewnosc": "wysoka",
+   "note": "OPZ: zakres migracji danych (art. 99)",
+   "pick": 11,
+   "p": 0.969,
+   "ok": true
+  },
+  {
+   "kio_id": 37223,
+   "sygn": "KIO 4524/26",
+   "label": 1,
+   "pewnosc": "srednia",
+   "note": "odrzucenie oferty odwołującego (błąd w obliczeniu ceny, VAT)",
+   "pick": 9,
+   "p": 0.639,
+   "ok": false
+  },
+  {
+   "kio_id": 37232,
+   "sygn": "KIO 4232/26",
+   "label": 4,
+   "pewnosc": "wysoka",
+   "note": "warunki udziału w SWZ; ta sama sprawa co data/web/sprawy/fenix_twierdza_boyen",
+   "pick": 4,
+   "p": 0.873,
+   "ok": true
+  },
+  {
+   "kio_id": 37236,
+   "sygn": "KIO 4314/26",
+   "label": 7,
+   "pewnosc": "wysoka",
+   "note": "zaniechanie odrzucenia oferty (brak oznakowania CE)",
+   "pick": 7,
+   "p": 0.938,
+   "ok": true
+  },
+  {
+   "kio_id": 37242,
+   "sygn": "KIO 4420/26",
+   "label": 1,
+   "pewnosc": "wysoka",
+   "czynnosc": 1,
+   "note": "odrzucenie oferty odwołującego (podmiot udostępniający zasoby)",
+   "pick": 1,
+   "p": 0.96,
+   "ok": true
+  },
+  {
+   "kio_id": 37245,
+   "sygn": "KIO 4475/26",
+   "label": 2,
+   "pewnosc": "srednia",
+   "note": "wybór oferty z błędem w obliczeniu ceny",
+   "pick": 7,
+   "p": 0.851,
+   "ok": false
+  },
+  {
+   "kio_id": 37250,
+   "sygn": "KIO 4622/26",
+   "label": 7,
+   "pewnosc": "wysoka",
+   "czynnosc": 2,
+   "note": "niezastosowanie odrzucenia oferty (brak środków dowodowych)",
+   "pick": 7,
+   "p": 0.956,
+   "ok": true
+  },
+  {
+   "kio_id": 37252,
+   "sygn": "KIO 4721/26",
+   "label": 11,
+   "pewnosc": "srednia",
+   "czynnosc": 4,
+   "note": "SWZ i OPZ: określenie przedmiotu zamówienia (art. 99)",
+   "pick": 11,
+   "p": 0.899,
+   "ok": true
+  },
+  {
+   "kio_id": 37261,
+   "sygn": "KIO 4286/26",
+   "label": 1,
+   "pewnosc": "srednia",
+   "note": "odrzucenie oferty odwołującego (stawka VAT jako błąd)",
+   "pick": 7,
+   "p": 0.386,
+   "ok": false
+  },
+  {
+   "kio_id": 37263,
+   "sygn": "KIO 4386/26",
+   "label": 7,
+   "pewnosc": "wysoka",
+   "czynnosc": 2,
+   "note": "zaniechanie odrzucenia oferty (niezgodność z warunkami)",
+   "pick": 7,
+   "p": 0.954,
+   "ok": true
+  },
+  {
+   "kio_id": 37269,
+   "sygn": "KIO 4532/26",
+   "label": 12,
+   "pewnosc": "srednia",
+   "czynnosc": 4,
+   "note": "przerzucenie ryzyka w projektowanych postanowieniach umowy (art. 433)",
+   "pick": 4,
+   "p": 0.613,
+   "ok": false
+  },
+  {
+   "kio_id": 37271,
+   "sygn": "KIO 4575/26",
+   "label": 1,
+   "pewnosc": "wysoka",
+   "czynnosc": 1,
+   "note": "odrzucenie oferty odwołującego (rażąco niska cena)",
+   "pick": 1,
+   "p": 0.989,
+   "ok": true
+  },
+  {
+   "kio_id": 37278,
+   "sygn": "KIO 4715/26",
+   "label": 7,
+   "pewnosc": "wysoka",
+   "czynnosc": 2,
+   "note": "zaniechanie odrzucenia oferty (błąd w obliczeniu ceny)",
+   "pick": 7,
+   "p": 0.952,
+   "ok": true
+  },
+  {
+   "kio_id": 37279,
+   "sygn": "KIO 4745/26",
+   "label": 7,
+   "pewnosc": "wysoka",
+   "note": "zaniechanie odrzucenia oferty (niezgodność z warunkami)",
+   "pick": 7,
+   "p": 0.979,
+   "ok": true
+  }
+ ]
+}

@@ -154,6 +154,33 @@
           },
           "title": "Keywords",
           "type": "array"
+        },
+        "require_any": {
+          "default": [],
+          "description": "typ możliwy tylko, gdy tekst klasyfikacji pasuje do któregoś wzorca (dowód typu)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Require Any",
+          "type": "array"
+        },
+        "reject_if": {
+          "default": [],
+          "description": "typ wykluczony, gdy tekst klasyfikacji pasuje do któregoś wzorca",
+          "items": {
+            "type": "string"
+          },
+          "title": "Reject If",
+          "type": "array"
+        },
+        "accept_if": {
+          "default": [],
+          "description": "typ wybrany, gdy tekst pasuje do wszystkich wzorców (mocny dowód), chyba że reject_if",
+          "items": {
+            "type": "string"
+          },
+          "title": "Accept If",
+          "type": "array"
         }
       },
       "required": [
@@ -306,6 +333,19 @@
             }
           ],
           "default": null
+        },
+        "differs_from": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ścieżka innego pola; kandydat równy jego wartości odpada i wygrywa następny",
+          "title": "Differs From"
         },
         "compare": {
           "default": "exact",
@@ -583,6 +623,34 @@
               "default": null,
               "description": "odrzuć trafienie, jeśli jego linia pasuje do wzorca",
               "title": "Reject Line"
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "stała wartość przy trafieniu (np. 1 dla „Lider”); wtedy wzorzec nie potrzebuje grupy",
+              "title": "Value"
+            },
+            "whole_text": {
+              "default": false,
+              "description": "szukaj w całym tekście zamiast w segmencie pola; w polu listy tylko dla elementu 0",
+              "title": "Whole Text",
+              "type": "boolean"
+            },
+            "all_pages": {
+              "default": false,
+              "description": "szukaj we wszystkich stronach dokumentu, nie tylko w text.pages (pole spoza list)",
+              "title": "All Pages",
+              "type": "boolean"
             }
           },
           "required": [

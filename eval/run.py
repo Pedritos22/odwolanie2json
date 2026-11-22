@@ -11,6 +11,7 @@ mierzy samą ekstrakcję, niezależnie od klasyfikatora.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import shutil
@@ -20,9 +21,11 @@ import tempfile
 import uuid
 from pathlib import Path
 
+import pypdfium2 as pdfium
 import yaml
 
 from eval.metrics import Counts, Score, compare
+from odwolania2json.normalize.grounding import TextIndex, account_as_written
 from odwolania2json.registry import DEFAULT_CONFIG_DIR, load
 
 DATA = Path("data/hacknation-2026/dane")
@@ -39,13 +42,26 @@ SCAN_TYPES = {
     "potwierdzenia": "przelew",
 }
 FIXES = Path("eval/reference_fixes.yaml")
+NEGATIVES = Path("data/negatives")  # WP10: python -m eval.fetch_negatives
+# WP10: prawdziwe sprawy opublikowane przez zamawiających; przy pozytywie leży <plik>.<typ>.json
+WEB = Path("data/web/sprawy")
+# świeże dane spoza strojenia (e-Zamówienia, gov.pl), ten sam układ referencji co WEB
+FRESH = Path("data/web/fresh_cases")
+# ślepy test: referencje pisane przed uruchomieniem pipeline'u, bez poprawek pod te sprawy
+BLIND = Path("data/web/blind_cases")
+SPLIT_ROOTS = {"web": WEB, "fresh": FRESH, "blind": BLIND}
 
 
-def cases(split: str) -> list[Path]:
+def cases(split: str, root: Path = DATA) -> list[Path]:
+    """Katalogi spraw splitu; ``root`` podmienia ``dane/`` dla dev/holdout/all (np. scan-sim)."""
     if split == "skany":
         return sorted(d for kind in SCAN_TYPES for d in (SCANS / kind).glob("*") if d.is_dir())
+    if split == "neg":
+        return [DATA / "negatywne", *sorted(d for d in NEGATIVES.glob("*") if d.is_dir())]
+    if split in SPLIT_ROOTS:
+        return sorted(d for d in SPLIT_ROOTS[split].glob("*") if d.is_dir())
     out = []
-    for d in sorted(DATA.glob("przyklad_*")):
+    for d in sorted(root.glob("przyklad_*")):
         n = int(d.name.split("_")[1])
         if split == "all" or (split == "holdout") == (n % 3 == 0):
             out.append(d)
@@ -54,6 +70,14 @@ def cases(split: str) -> list[Path]:
 
 def reference_for(pdf: Path) -> tuple[str | None, Path | None]:
     """Typ i plik referencji dla PDF-a sprawy; ``(None, None)`` = negatyw."""
+    if pdf.parent == DATA / "negatywne" or pdf.parent.parent == NEGATIVES:
+        return None, None
+    if pdf.parent.parent in SPLIT_ROOTS.values():  # <plik>.<typ>.json; bez niego PDF jest negatywem
+        typed = re.compile(re.escape(pdf.stem) + r"\.([a-z_]+)\.json")
+        refs = sorted(r for r in pdf.parent.glob("*.json") if typed.fullmatch(r.name))
+        if not refs:
+            return None, None
+        return typed.fullmatch(refs[0].name).group(1), refs[0]
     if pdf.parent.parent.name in SCAN_TYPES:  # dane/skany/<rodzaj>/NNNN/NNNN.pdf
         return SCAN_TYPES[pdf.parent.parent.name], pdf.with_suffix(".json")
     if pdf.stem in REFERENCE:
@@ -82,13 +106,70 @@ def long_string_fields() -> set[str]:
     return {f.path for dt in reg.types.values() for f in dt.fields if f.compare == "long_string"}
 
 
+def _pdf_text(pdf: Path) -> str:
+    doc = pdfium.PdfDocument(pdf)
+    try:
+        return "\n".join(page.get_textpage().get_text_range() for page in doc)
+    finally:
+        doc.close()
+
+
+def _original(pdf: Path, root: Path) -> Path | None:
+    """Ten sam plik w ``dane/``, gdy ewaluujemy kopię spoza nich (scan-sim)."""
+    try:
+        return DATA / pdf.relative_to(root) if root != DATA else None
+    except ValueError:
+        return None
+
+
+def account_fields() -> set[str]:
+    _, reg = load(DEFAULT_CONFIG_DIR)
+    return {f.path for dt in reg.types.values() for f in dt.fields if f.type == "account_number"}
+
+
+def accounts_as_written(
+    ref: dict, pdf: Path, paths: set[str], original: Path | None = None
+) -> dict:
+    """Rachunki w referencji w zapisie z dokumentu (z „PL”, jeśli dokument go podaje).
+
+    Ustalenie z organizatorami (README 3.4): brak „PL” w części referencji `dane/` to błąd,
+    którego nie ma w zbiorze oceny. Poprawiamy referencję tą samą funkcją co pipeline. PDF bez
+    warstwy tekstowej (skany UZP) zostaje bez zmian: te referencje już stosują tę zasadę.
+    ``original``: PDF z warstwą tekstową, z którego powstał skan (scan-sim); zapis bierzemy z niego.
+    """
+    text = _pdf_text(pdf)
+    if not text.strip() and original is not None and original.exists():
+        text = _pdf_text(original)
+    if not text.strip():
+        return ref
+    index = TextIndex(text)
+    for path in paths:
+        *parents, leaf = path.split(".")
+        node = ref
+        for p in parents:
+            node = node.get(p) if isinstance(node, dict) else None
+        if isinstance(node, dict) and isinstance(node.get(leaf), str):
+            node[leaf] = account_as_written(index, node[leaf])
+    return ref
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    ap.add_argument("--split", choices=["dev", "holdout", "all", "skany"], default="dev")
+    ap.add_argument(
+        "--split",
+        choices=["dev", "holdout", "all", "skany", "neg", "web", "fresh", "blind"],
+        default="dev",
+    )
     ap.add_argument(
         "--oracle", action="store_true", help="typ dokumentu z nazwy (tylko ekstrakcja)"
     )
     ap.add_argument("--no-randomize", action="store_true")
+    ap.add_argument(
+        "--data-root",
+        type=Path,
+        default=DATA,
+        help="katalog spraw zamiast dane/ dla dev/holdout/all, np. data/scan-sim/holdout",
+    )
     ap.add_argument("--no-api", action="store_true")
     ap.add_argument(
         "--no-uncertainty", action="store_true", help="przebieg bez oznaczania niepewności"
@@ -100,6 +181,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--errors", type=int, default=25, help="ile przykładowych błędów wypisać")
     ap.add_argument("--score-only", type=Path, help="tylko przelicz wynik z katalogu --keep")
     args = ap.parse_args(argv)
+    if args.data_root != DATA and args.split not in ("dev", "holdout", "all"):
+        ap.error("--data-root działa tylko z --split dev, holdout albo all")
     if args.score_only:
         work = args.score_only
         items = [
@@ -112,12 +195,23 @@ def main(argv: list[str] | None = None) -> int:
     if work.exists() and args.keep:
         shutil.rmtree(work)
     inp, out, traces = work / "input", work / "output", work / "traces"
-    items, oracle = [], {}
-    for case in cases(args.split)[: args.limit]:
+    items, oracle, seen = [], {}, set()
+    for case in cases(args.split, args.data_root)[: args.limit]:
         for pdf in sorted(case.glob("*.pdf")):
+            if args.split == "neg":  # w dane/negatywne/ jeden plik leży dwa razy (README 3.2)
+                digest = hashlib.sha256(pdf.read_bytes()).hexdigest()
+                if digest in seen:
+                    continue
+                seen.add(digest)
             type_id, ref = reference_for(pdf)
             name = pdf.name if args.no_randomize else uuid.uuid4().hex[:12]
-            case_dir = f"{case.parent.name}_{case.name}" if args.split == "skany" else case.name
+            case_dir = (
+                f"{case.parent.name}_{case.name}"
+                if args.split == "skany"
+                else f"neg_{case.name}"
+                if args.split == "neg"
+                else case.name
+            )
             rel = f"{case_dir}/{name}"
             (inp / case_dir).mkdir(parents=True, exist_ok=True)
             shutil.copy2(pdf, inp / rel)
@@ -147,7 +241,7 @@ def main(argv: list[str] | None = None) -> int:
 def report(args: argparse.Namespace, work: Path, items: list) -> int:
     out, traces = work / "output", work / "traces"
     summary = {s["input"]: s for s in json.loads((traces / "run_summary.json").read_text("utf-8"))}
-    long_fields = long_string_fields()
+    long_fields, accounts = long_string_fields(), account_fields()
     score, per_type = Score(), {}
     cls_ok = cls_total = 0
     wrong: list[tuple[str, str, str | None, bool]] = []  # (plik, zapisany typ, prawda, niepewny)
@@ -165,7 +259,12 @@ def report(args: argparse.Namespace, work: Path, items: list) -> int:
         elif s.get("uncertain"):
             unsure_ok += 1
         ref = (
-            apply_fixes(case, type_id, json.loads(ref_path.read_text("utf-8")))
+            accounts_as_written(
+                apply_fixes(case, type_id, json.loads(ref_path.read_text("utf-8"))),
+                ref_path.parent / pdf_name,
+                accounts,
+                original=_original(ref_path.parent / pdf_name, getattr(args, "data_root", DATA)),
+            )
             if ref_path
             else None
         )
