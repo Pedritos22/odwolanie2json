@@ -234,6 +234,20 @@
           "title": "Backend",
           "type": "string"
         },
+        "fallback": {
+          "anyOf": [
+            {
+              "const": "tesseract",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "przy backend: endpoint: OCR lokalny, gdy endpoint nie odpowiada albo zwraca pusty tekst; po pierwszej awarii endpointu reszta przebiegu idzie już tylko lokalnie",
+          "title": "Fallback"
+        },
         "cache_dir": {
           "anyOf": [
             {
@@ -372,6 +386,7 @@
             "region": null,
             "timeout_s": 180.0,
             "max_retries": 3,
+            "max_side_px": 1540,
             "max_tokens": 4096,
             "temperature": 0.2,
             "top_p": 0.9,
@@ -508,6 +523,20 @@
           "minimum": 0,
           "title": "Max Retries",
           "type": "integer"
+        },
+        "max_side_px": {
+          "anyOf": [
+            {
+              "minimum": 256,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 1540,
+          "description": "dłuższy bok obrazu wysyłanego do modelu (karta LightOnOCR: 1540 px); większy render zmniejszamy w kliencie, żeby Tesseract jako zapas dostał pełną rozdzielczość",
+          "title": "Max Side Px"
         },
         "max_tokens": {
           "default": 4096,
@@ -732,6 +761,7 @@
       "default": {
         "enabled": false,
         "backend": "tesseract",
+        "fallback": null,
         "cache_dir": ".cache/ocr",
         "concurrency": 4,
         "dpi": 300,
@@ -761,6 +791,7 @@
           "base_url": null,
           "license": null,
           "max_retries": 3,
+          "max_side_px": 1540,
           "max_tokens": 4096,
           "model": null,
           "params_billion": null,

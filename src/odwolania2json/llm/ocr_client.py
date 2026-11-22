@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import html
+import io
 import json
 import logging
 import math
@@ -25,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from PIL import Image, UnidentifiedImageError
 
 from ..models import OCRClient, OCRResult, OCRUnavailable
 from ..registry import AppConfig, OcrConfig, OcrEndpointConfig
@@ -53,7 +55,7 @@ class VlmOcrClient:
         self.name = f"{ep.model}@{(ep.revision or 'main')[:12]}"
         headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
         self._http = httpx.Client(
-            base_url=ep.base_url.rstrip("/") + "/",
+            base_url=_expand_url(ep.base_url) + "/",
             headers=headers,
             timeout=ep.timeout_s,
             transport=transport,
@@ -62,6 +64,8 @@ class VlmOcrClient:
         params = ep.model_dump(
             include={"model", "revision", "max_tokens", "temperature", "top_p", "seed"}
         )
+        if ep.max_side_px is not None:  # inny obraz wejściowy = inny wpis w cache
+            params["max_side_px"] = ep.max_side_px
         self._cache = OcrCache(cfg.cache_dir, {"backend": "endpoint", **params})
         self._logprobs = True  # wyłączane, jeśli endpoint ich nie obsługuje
 
@@ -76,6 +80,7 @@ class VlmOcrClient:
     # --- HTTP --------------------------------------------------------------------
 
     def _payload(self, image_png: bytes) -> dict[str, Any]:
+        image_png = fit_png(image_png, self.cfg.max_side_px)
         url = "data:image/png;base64," + base64.b64encode(image_png).decode("ascii")
         body: dict[str, Any] = {
             "model": self.cfg.model,
@@ -296,6 +301,76 @@ def markdown_to_text(markdown: str) -> str:
     return unicodedata.normalize("NFC", text)
 
 
+def _expand_url(url: str) -> str:
+    """Rozwija ``${ZMIENNA}`` ze środowiska (adres endpointu w .env, jak przy LLM)."""
+    expanded = os.path.expandvars(url)
+    if "$" in expanded:
+        raise OCRUnavailable(f"nie ustawiono zmiennej w adresie OCR: {url} (sprawdź .env)")
+    return expanded.rstrip("/")
+
+
+def fit_png(image_png: bytes, max_side: int | None) -> bytes:
+    """Obraz zmniejszony tak, by dłuższy bok miał co najwyżej ``max_side`` px.
+
+    Render strony jest pod Tesseracta (300 DPI, do 3508 px). Model VLM dostaje obraz w rozmiarze
+    z karty modelu: większy to kilka razy więcej tokenów obrazu i ryzyko przekroczenia kontekstu
+    (2210 tokenów przy 1540 px, ok. 9 tys. przy 3508 px). Nieczytelne bajty idą bez zmian.
+    """
+    if max_side is None:
+        return image_png
+    try:
+        with Image.open(io.BytesIO(image_png)) as img:
+            if max(img.size) <= max_side:
+                return image_png
+            scale = max_side / max(img.size)
+            small = img.convert("RGB").resize(
+                (max(1, round(img.size[0] * scale)), max(1, round(img.size[1] * scale))),
+                Image.Resampling.LANCZOS,
+            )
+    except (UnidentifiedImageError, OSError):
+        return image_png
+    out = io.BytesIO()
+    small.save(out, format="PNG")
+    return out.getvalue()
+
+
+class FallbackOcrClient:
+    """Endpoint OCR z lokalnym zapasem (``ocr.fallback``, README 5.2).
+
+    Pusta odpowiedź endpointu: ta strona idzie do zapasu. Awaria endpointu (sieć, timeout po
+    ponowieniach, błąd serwera): ta i każda następna strona przebiegu idzie już tylko do zapasu,
+    żeby martwe API nie kosztowało ``timeout_s`` × ponowienia na każdej stronie.
+    """
+
+    def __init__(self, primary: OCRClient, fallback: OCRClient):
+        self.primary = primary
+        self.fallback = fallback
+        self.name = f"{primary.name}|{fallback.name}"
+        self.primary_down = False
+
+    def recognize(self, image_png: bytes) -> OCRResult:
+        if not self.primary_down:
+            try:
+                res = self.primary.recognize(image_png)
+            except OCRUnavailable as exc:
+                self.primary_down = True
+                log.warning(
+                    "endpoint OCR niedostępny (%s): dalej OCR lokalny (%s)", exc, self.fallback.name
+                )
+            else:
+                if res.text.strip():
+                    return res
+                log.warning(
+                    "endpoint OCR zwrócił pusty tekst: ta strona przez %s", self.fallback.name
+                )
+        return self.fallback.recognize(image_png)
+
+    def close(self) -> None:
+        for client in (self.primary, self.fallback):
+            if hasattr(client, "close"):
+                client.close()
+
+
 # --- fabryka -------------------------------------------------------------------------------
 
 
@@ -313,7 +388,16 @@ def make_ocr_client(cfg: AppConfig) -> OCRClient | None:
         log.warning(
             "brak klucza OCR w zmiennej %s: zapytania pójdą bez autoryzacji", ep.api_key_env
         )
-    return VlmOcrClient(cfg.ocr, api_key)
+    if cfg.ocr.fallback != "tesseract":
+        return VlmOcrClient(cfg.ocr, api_key)
+    from .ocr_tesseract import TesseractOcrClient
+
+    local = TesseractOcrClient(cfg.ocr)
+    try:
+        return FallbackOcrClient(VlmOcrClient(cfg.ocr, api_key), local)
+    except (OCRUnavailable, ValueError) as exc:  # brak adresu w .env: od razu lokalnie
+        log.warning("endpoint OCR nieskonfigurowany (%s): OCR lokalny", exc)
+        return local
 
 
 def with_overrides(

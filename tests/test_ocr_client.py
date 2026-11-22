@@ -2,14 +2,21 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import math
 
 import httpx
 import pytest
 
-from odwolania2json.llm.ocr_client import VlmOcrClient, make_ocr_client, markdown_to_text
-from odwolania2json.models import OCRUnavailable
+from odwolania2json.llm.ocr_client import (
+    FallbackOcrClient,
+    VlmOcrClient,
+    fit_png,
+    make_ocr_client,
+    markdown_to_text,
+)
+from odwolania2json.models import OCRResult, OCRUnavailable
 from odwolania2json.registry import OcrConfig
 from odwolania2json.registry import load as load_config
 
@@ -67,7 +74,7 @@ def test_request_and_response(tmp_path):
     assert req.url == "https://ocr.example.eu/v1/chat/completions"
     assert req.headers["authorization"] == "Bearer sekret"
     body = json.loads(req.content)
-    assert body["model"] == "lightonai/LightOnOCR-2-1B"
+    assert body["model"] == "lightonocr-3-1b:latest"
     assert body["messages"][0]["content"][0]["image_url"]["url"].startswith(
         "data:image/png;base64,"
     )
@@ -145,8 +152,15 @@ def test_make_ocr_client(monkeypatch, tmp_path):
     )
     assert make_ocr_client(app).name.startswith("tesseract/pol@")  # domyślny backend w repo
     monkeypatch.setenv("OCR_API_KEY", "k")
-    client = make_ocr_client(app.model_copy(update={"ocr": cfg(tmp_path)}))
-    assert client is not None and client.name.startswith("lightonai/LightOnOCR-2-1B@be7c41313c30")
+    client = make_ocr_client(app.model_copy(update={"ocr": cfg(tmp_path, fallback=None)}))
+    assert client is not None and client.name.startswith("lightonocr-3-1b:latest@b6457f4912f0")
+    # z zapasem: endpoint, a za nim Tesseract
+    both = make_ocr_client(app.model_copy(update={"ocr": cfg(tmp_path)}))
+    assert isinstance(both, FallbackOcrClient) and both.fallback.name.startswith("tesseract/")
+    # adres ${OCR_BASE_URL} bez zmiennej w .env: od razu Tesseract
+    monkeypatch.delenv("OCR_BASE_URL", raising=False)
+    unset = cfg(tmp_path, endpoint={"base_url": "${OCR_BASE_URL}"})
+    assert make_ocr_client(app.model_copy(update={"ocr": unset})).name.startswith("tesseract/")
 
 
 # --- Markdown → tekst --------------------------------------------------------------------
@@ -201,3 +215,53 @@ def test_markdown_to_text(markdown, text):
 def test_logprobs_fallback_does_not_use_up_retries(tmp_path):
     server = Server((400, "logprobs are not supported"), (200, completion("ok", logprobs=None)))
     assert server.client(cfg(tmp_path, endpoint={"max_retries": 0})).recognize(PNG).text == "ok"
+
+
+# --- zapas lokalny i rozmiar obrazu --------------------------------------------------------
+
+
+class FakeOcr:
+    def __init__(self, name, *results):
+        self.name, self.results, self.calls = name, list(results), 0
+
+    def recognize(self, image_png):
+        self.calls += 1
+        item = self.results.pop(0) if len(self.results) > 1 else self.results[0]
+        if isinstance(item, Exception):
+            raise item
+        return OCRResult(text=item, confidence=None, finish_reason="stop", cached=False)
+
+
+def test_fallback_on_empty_text_only_for_that_page():
+    primary, local = FakeOcr("vlm", "", "Strona 2"), FakeOcr("tess", "lokalnie")
+    client = FallbackOcrClient(primary, local)
+    assert client.recognize(PNG).text == "lokalnie"
+    assert client.recognize(PNG).text == "Strona 2"  # endpoint dalej w użyciu
+    assert (primary.calls, local.calls) == (2, 1)
+
+
+def test_fallback_after_outage_skips_endpoint_for_the_rest_of_the_run():
+    primary, local = FakeOcr("vlm", OCRUnavailable("timeout")), FakeOcr("tess", "lokalnie")
+    client = FallbackOcrClient(primary, local)
+    assert [client.recognize(PNG).text for _ in range(3)] == ["lokalnie"] * 3
+    assert (primary.calls, local.calls) == (1, 3)
+
+
+def test_endpoint_gets_image_scaled_to_max_side(tmp_path):
+    import io
+
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (2480, 3508), "white").save(buf, format="PNG")
+    big = buf.getvalue()
+    with Image.open(io.BytesIO(fit_png(big, 1540))) as small:
+        assert max(small.size) == 1540
+    assert fit_png(big, None) is big
+    assert fit_png(PNG, 1540) == PNG  # nieczytelne bajty bez zmian
+    server = Server((200, completion("tekst")))
+    server.client(cfg(tmp_path, endpoint={"max_side_px": 1540})).recognize(big)
+    url = json.loads(server.requests[0].content)["messages"][0]["content"][0]["image_url"]["url"]
+    sent = base64.b64decode(url.split(",", 1)[1])
+    with Image.open(io.BytesIO(sent)) as img:
+        assert max(img.size) == 1540

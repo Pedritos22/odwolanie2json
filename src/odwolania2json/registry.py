@@ -454,6 +454,12 @@ class OcrEndpointConfig(_Strict):
     region: str | None = None
     timeout_s: float = Field(default=180, gt=0)
     max_retries: int = Field(default=3, ge=0)
+    max_side_px: int | None = Field(
+        default=1540,
+        ge=256,
+        description="dłuższy bok obrazu wysyłanego do modelu (karta LightOnOCR: 1540 px); większy "
+        "render zmniejszamy w kliencie, żeby Tesseract jako zapas dostał pełną rozdzielczość",
+    )
     max_tokens: int = Field(default=4096, ge=1)
     temperature: float = Field(default=0.2, ge=0)
     top_p: float = Field(default=0.9, gt=0, le=1)
@@ -467,6 +473,11 @@ class OcrConfig(_Strict):
     backend: Literal["tesseract", "endpoint"] = Field(
         default="tesseract",
         description="tesseract: lokalnie na CPU; endpoint: model VLM za API zgodnym z OpenAI",
+    )
+    fallback: Literal["tesseract"] | None = Field(
+        default=None,
+        description="przy backend: endpoint: OCR lokalny, gdy endpoint nie odpowiada albo zwraca "
+        "pusty tekst; po pierwszej awarii endpointu reszta przebiegu idzie już tylko lokalnie",
     )
     cache_dir: str | None = ".cache/ocr"
     concurrency: int = Field(default=4, ge=1, description="strony OCR-owane równolegle")
