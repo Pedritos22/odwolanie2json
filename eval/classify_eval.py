@@ -21,6 +21,7 @@ from odwolania2json.__main__ import load_dotenv
 from odwolania2json.classify import (
     QUESTION,
     _decide,
+    accepted_type,
     apply_exclusions,
     classification_text,
     excluded_types,
@@ -74,6 +75,7 @@ def main(argv: list[str] | None = None) -> int:
         text = classification_text(doc, app.decision.max_text_chars)
         row = {"file": str(pdf.relative_to(root)), "truth": truth or NONE_OPTION_ID, "scores": {}}
         row["excluded"] = excluded_types(text, reg)  # reguły typu z configu, jak w classify()
+        row["accepted"] = accepted_type(text, reg, row["excluded"])
         for name in names:
             row["scores"][name] = clients[name].choose(text, QUESTION, opts)
         rows.append(row)
@@ -101,6 +103,8 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def decide(row: dict, backend: str, margin: float) -> str:
+    if row.get("accepted"):
+        return row["accepted"]
     type_id, _, _ = _decide(apply_exclusions(row["scores"][backend], row["excluded"]), margin)
     return type_id or NONE_OPTION_ID
 

@@ -545,3 +545,34 @@ def test_regex_scope_whole_text_and_all_pages(tmp_path):
     found = _regex_candidates(f, first, reg, TextIndex(first), full=(whole, TextIndex(whole)))
     assert [c.value for c in found] == ["42"] and found[0].span is None
     assert _regex_candidates(f, first, reg, TextIndex(first)) == []  # bez pełnego tekstu nic
+
+
+def test_accept_if_chooses_the_type_despite_the_model(tmp_path):
+    from odwolania2json.classify import classify
+    from odwolania2json.models import Document, Page
+
+    def rules(t):
+        _doctype(t)
+        t["classification"]["accept_if"] = ["(?m)^ZASWIADCZENIE$", r"\bwydaje\b"]
+        t["classification"]["reject_if"] = [r"\ASygn\. akt"]
+
+    app, reg = load(make_config(tmp_path, doctype=mutate(rules)))
+
+    def doc(text):
+        return Document(
+            tmp_path, tmp_path, "", "application/pdf", [Page(0, text, "text_layer", None)],
+            frozenset(),
+        )  # fmt: skip
+
+    class Doubts:  # model woli „żaden”
+        name = "stałe"
+
+        def choose(self, text, question, options):
+            return {"zaswiadczenie": 0.2, "__none__": 0.8}
+
+    assert classify(doc("ZASWIADCZENIE\nUrzad wydaje"), reg, app, Doubts()).type_id == (
+        "zaswiadczenie"
+    )
+    assert classify(doc("ZASWIADCZENIE\nbez drugiego dowodu"), reg, app, Doubts()).type_id is None
+    # reject_if wygrywa z accept_if
+    assert classify(doc("Sygn. akt X\nZASWIADCZENIE\nwydaje"), reg, app, Doubts()).type_id is None

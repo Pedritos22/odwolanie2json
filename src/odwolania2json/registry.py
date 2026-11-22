@@ -87,6 +87,10 @@ class ClassificationModel(_Strict):
     reject_if: tuple[str, ...] = Field(
         default=(), description="typ wykluczony, gdy tekst klasyfikacji pasuje do któregoś wzorca"
     )
+    accept_if: tuple[str, ...] = Field(
+        default=(),
+        description="typ wybrany, gdy tekst pasuje do wszystkich wzorców (mocny dowód), chyba że reject_if",
+    )
 
 
 class SegmentSpec(_Strict):
@@ -674,7 +678,7 @@ class DocType:
     def classification(self) -> ClassificationSpec:
         c = self.spec.classification
         return ClassificationSpec(
-            c.description, c.not_this, tuple(c.keywords), c.require_any, c.reject_if
+            c.description, c.not_this, tuple(c.keywords), c.require_any, c.reject_if, c.accept_if
         )
 
     def field(self, path: str) -> FieldSpec:
@@ -830,7 +834,7 @@ def _check_doctype(
     paths = [f.path for f in fields]
     by_path = {f.path: f for f in fields}
 
-    for key in ("require_any", "reject_if"):
+    for key in ("require_any", "reject_if", "accept_if"):
         for k, pat in enumerate(getattr(spec.classification, key)):
             _, err = _compile(pat, macros, f"{src}: classification.{key}[{k}]")
             if err:

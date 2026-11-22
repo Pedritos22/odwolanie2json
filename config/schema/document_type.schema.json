@@ -172,6 +172,15 @@
           },
           "title": "Reject If",
           "type": "array"
+        },
+        "accept_if": {
+          "default": [],
+          "description": "typ wybrany, gdy tekst pasuje do wszystkich wzorców (mocny dowód), chyba że reject_if",
+          "items": {
+            "type": "string"
+          },
+          "title": "Accept If",
+          "type": "array"
         }
       },
       "required": [

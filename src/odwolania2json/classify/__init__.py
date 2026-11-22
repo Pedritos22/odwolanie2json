@@ -11,6 +11,7 @@ albo gdy decydowały słowa kluczowe zamiast modelu decyzyjnego.
 
 Reguły typu z configu (``classification.require_any``, ``reject_if``, README 6.2) wykluczają
 typ, gdy tekst nie ma dowodu typu albo ma cechę innego dokumentu (np. nagłówek orzeczenia KIO).
+``accept_if`` (wszystkie wzorce naraz) wybiera typ bez względu na próg modelu.
 Prawdopodobieństwo wykluczonego typu wynosi 0, a pozostałe są przeskalowane, więc jego masa
 nie przechodzi na inny typ, tylko w proporcji na wszystkie pozostałe opcje.
 """
@@ -72,6 +73,21 @@ def excluded_types(text: str, registry: Registry) -> dict[str, str]:
     return out
 
 
+def accepted_type(text: str, registry: Registry, excluded: dict[str, str]) -> str | None:
+    """Jedyny typ, którego ``accept_if`` trafia w całości (i nie jest wykluczony), albo ``None``."""
+    hits = [
+        dt.id
+        for dt in registry.types.values()
+        if dt.classification.accept_if
+        and dt.id not in excluded
+        and all(
+            re.search(expand_macros(p, registry.macros), text, re.MULTILINE)
+            for p in dt.classification.accept_if
+        )
+    ]
+    return hits[0] if len(hits) == 1 else None
+
+
 def apply_exclusions(scores: dict[str, float], excluded: dict[str, str]) -> dict[str, float]:
     """Zeruje wykluczone typy i przeskalowuje resztę do sumy 1."""
     if not excluded:
@@ -109,6 +125,9 @@ def classify(
     excluded = excluded_types(text, registry)
     scores = apply_exclusions(scores, excluded)
     type_id, best_type, margin = _decide(scores, cfg.decision.none_margin)
+    if (forced := accepted_type(text, registry, excluded)) is not None:
+        # mocny dowód z configu (np. tytuł „PEŁNOMOCNICTWO” i „udzielam … pełnomocnictwa”)
+        return Classification(forced, scores.get(forced, 0.0), scores, method, None, ())
     reasons = _uncertainty(text, opts, decision, method, type_id, margin, cfg, excluded)
     if type_id is None:
         p_none = scores.get(NONE_OPTION_ID, 0.0)
