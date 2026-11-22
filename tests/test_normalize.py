@@ -15,6 +15,8 @@ from odwolania2json.normalize.values import checksum_ok, normalize
         ("date", "12.05.2026 r.", "2026-05-12"),
         ("date", "2026-03-20", "2026-03-20"),
         ("date", "31.02.2026", None),
+        ("date", "w dniu 11.05. 2026 r.", "2026-05-11"),  # spacja z OCR przy kropce
+        ("date", "11 .05.2026", "2026-05-11"),
         ("amount", "7 500,00 zł", 7500.0),
         ("amount", "50,00 PLN", 50.0),
         ("amount", "1.234,56", 1234.56),
@@ -27,14 +29,35 @@ from odwolania2json.normalize.values import checksum_ok, normalize
         ("person_name", "adw. Aleksandra Marciniak", "Aleksandra Marciniak"),
         ("person_name", "radca prawny Jan Kowalski,", "Jan Kowalski"),
         ("person_name", "nie podano", None),  # zaślepka LLM zamiast null
+        (
+            "person_name",
+            "Wojciechowi Karwackiemu",
+            "Wojciech Karwacki",
+        ),  # celownik z pełnomocnictwa
+        ("person_name", "Pani Martynie Nyszk", "Martyna Nyszk"),
+        ("person_name", "Panu Markowi Dudkowi", "Marek Dudek"),
+        ("person_name", "Katarzynie Kowalskiej", "Katarzyna Kowalska"),
+        ("person_name", "Marie Dupont", "Marie Dupont"),  # obce imię zostaje
+        ("person_name", "malkusz", None),  # jedno słowo z adresu e-mail to nie imię i nazwisko
+        (
+            "string",
+            "Zakup radiotelefonów na lata 2025–2026.",
+            "Zakup radiotelefonów na lata 2025–2026",
+        ),
+        ("string", "Covertech Sp. z o.o.", "Covertech Sp. z o.o."),  # kropka skrótu zostaje
         ("string", "Brak danych.", None),
         ("string", "Brakujące dokumenty", "Brakujące dokumenty"),
         ("bzp_number", "2026/BZP 00999412", "2026/BZP00999412"),
         ("bzp_number", "2026/BZP 00999497/03", "2026/BZP00999497/03"),
         ("ted_number", "2026/S 086-999073", "999073-2026"),
         ("ted_number", "999137-2026", "999137-2026"),
+        ("ted_number", "87133-2026", "87133-2026"),  # numery TED z początku roku mają 5 cyfr
+        ("string", "r.pr.", None),  # sam tytuł zawodowy zamiast nazwy kancelarii
         ("email", "e-mail: biuro@poczta.example.", "biuro@poczta.example"),
         ("string", "  „Dostawa   sprzętu”  ", "Dostawa sprzętu"),
+        ("string", "w przetargu ZG.261.8.2026 .", "w przetargu ZG.261.8.2026"),  # OCR
+        ("string", "DZP.260.99.2026 CEN7319670412925 : .", "DZP.260.99.2026 CEN7319670412925"),
+        ("string", "Belmoria Systemy sp. j.", "Belmoria Systemy sp. j."),
         ("int", "9", 9),
         ("int", "dziewięć", None),
     ],
@@ -110,6 +133,11 @@ def test_identifier_needs_its_own_label_nearby():
     assert labelled(index, "regon", "999642785")
     assert not labelled(index, "krs", "9992844065")  # NIP w polu KRS
     assert labelled(index, "string", "cokolwiek")  # typy bez etykiety przechodzą
+    # pełna nazwa rejestru też jest etykietą KRS (pełnomocnictwo: „… pod numerem 0000001764”)
+    full = TextIndex(
+        "wpisana do Krajowego Rejestru Sądowego pod numerem 0000001764, NIP: 5261003187"
+    )
+    assert labelled(full, "krs", "0000001764") and not labelled(full, "krs", "5261003187")
 
 
 def test_account_keeps_country_prefix_only_when_document_has_it():

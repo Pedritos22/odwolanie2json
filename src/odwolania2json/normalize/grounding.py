@@ -26,9 +26,16 @@ UNGROUNDED_TYPES = frozenset({"int", "enum"})  # decyzje, nie cytaty
 # nie ma KRS, także w układzie „KRS: …, NIP: …” innej strony. Na referencjach dane/, skany i web
 # warunek spełnia każda wartość obecna w tekście (README 6.2).
 ID_TYPES = frozenset({"nip", "regon", "krs", "pesel"})
-_ID_LABEL = re.compile(r"\b(NIP|REGON|KRS|PESEL)\b", re.IGNORECASE)
+# „Krajowego Rejestru Sądowego pod numerem 0000001764” (pełnomocnictwo Budimex) to etykieta KRS
+_ID_LABEL = re.compile(
+    r"\b(NIP|REGON|KRS|PESEL|Krajow\w*\s+Rejestr\w*\s+Sądow\w*)\b", re.IGNORECASE
+)
 LABEL_WINDOW = 60
 _SEP = r"[\s\-./]{0,4}"  # między cyframi: spacja, myślnik, kropka, koniec linii z wcięciem
+
+
+def _label_type(label: str) -> str:
+    return "krs" if label.lower().startswith("krajow") else label.lower()
 
 
 def _fold(text: str) -> str:
@@ -106,7 +113,7 @@ def labelled(index: TextIndex, value_type: str, value: Any) -> bool:
     number = re.compile(r"(?<!\d)" + _SEP.join(d) + r"(?!\d)")
     for m in number.finditer(index.raw):
         labels = list(_ID_LABEL.finditer(index.raw, max(0, m.start() - LABEL_WINDOW), m.start()))
-        if labels and labels[-1].group(1).lower() == value_type:
+        if labels and _label_type(labels[-1].group(1)) == value_type:
             return True
     return False
 
