@@ -1,0 +1,4 @@
+{
+  "_opis": "Krótkie nazwy typów wyświetlane w GUI. Tylko wygląd: model decyzyjny i ekstrakcja dostają label z config/document_types/*.yaml. Typ spoza tej listy GUI pokazuje pod labelem z configu.",
+  "odwolanie": "Odwołanie"
+}

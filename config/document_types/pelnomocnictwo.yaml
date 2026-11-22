@@ -16,6 +16,13 @@ classification:                 # konsumuje WP2
   # mocny dowód: tytuł „PEŁNOMOCNICTWO” w osobnej linii i udzielenie pełnomocnictwa. Basal odrzucał
   # pełnomocnictwo z nagłówkiem kancelarii i opisem przetargu (Immitis, p = 0.28). Na danych: 54/65
   # pełnomocnictw, 0/796 negatywów (orzeczenia KIO, pisma z e-Zamówień), 0 odwołań i przelewów.
+  # dowód typu (bez niego typ odpada, niezależnie od Basala): tytuł „Pełnomocnictwo” w osobnej linii
+  # albo udzielenie/ustanowienie pełnomocnictwa. Na danych (2026-11-22): 107/107 pełnomocnictw z warstwą
+  # tekstową i 10/10 skanów UZP po OCR, 0/75 negatywów i 0 odwołań/przelewów.
+  require_any:
+    - '(?im)^[ \t„"*•.-]*(?:PEŁNOMOCNICTWO|Pełnomocnictwo)\b[^\n]{0,40}$'
+    - '(?i)\b(?:udziela\w*|ustanawia\w*|upoważnia\w*)\b[\s\S]{0,400}?\bpełnomocni'
+    - '(?i)\bpełnomocni\w*[\s\S]{0,300}?\b(?:udziela\w*|ustanawia\w*|upoważnia\w*)\b'
   accept_if:
     - '^[ \t]*(?:PEŁNOMOCNICTWO|Pełnomocnictwo|P\s?E\s?Ł\s?N\s?O\s?M\s?O\s?C\s?N\s?I\s?C\s?T\s?W\s?O)[ \t]*(?:nr\b[^\n]*|ogólne|szczególne|procesowe)?[ \t]*$'
     - '(?i)\b(?:udziela\w*|ustanawia\w*|upoważnia\w*)\b[\s\S]{0,300}?\b(?:pełnomocnictw\w*|pełnomocnik\w*)|pełnomocnictw\w*\s+(?:dla|na\s+rzecz)\b'
@@ -43,7 +50,7 @@ fields:
     type: krs
     description: "KRS mocodawcy będącego osobą prawną."
   - path: mocodawca[].data.nazwa
-    type: string
+    type: org_name
     nullable: false
     description: "Pełna nazwa mocodawcy (przy działalności gospodarczej: firma)."
   - path: mocodawca[].data.nip

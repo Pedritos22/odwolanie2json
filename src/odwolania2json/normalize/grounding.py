@@ -12,7 +12,7 @@ import unicodedata
 from difflib import SequenceMatcher
 from typing import Any
 
-from .values import MONTHS, clean_text, digits
+from .values import LEGAL_FORMS, MONTHS, clean_text, digits
 
 _QUOTES = str.maketrans({"„": '"', "”": '"', "“": '"', "«": '"', "»": '"', "‘": "'", "’": "'"})
 _DASHES = str.maketrans({"–": "-", "—": "-", "­": ""})
@@ -32,6 +32,16 @@ _ID_LABEL = re.compile(
 )
 LABEL_WINDOW = 60
 _SEP = r"[\s\-./]{0,4}"  # między cyframi: spacja, myślnik, kropka, koniec linii z wcięciem
+
+
+def declined_legal_forms(name: str) -> list[str]:
+    """Ta sama nazwa z formą prawną w przypadkach zależnych (gdy nazwa kończy się formą w mianowniku)."""
+    low = name.lower()
+    for nominative, forms in LEGAL_FORMS.items():
+        if low.endswith(nominative):
+            stem = name[: len(name) - len(nominative)]
+            return [stem + f for f in forms]
+    return []
 
 
 def _label_type(label: str) -> str:
@@ -158,6 +168,8 @@ def grounded(index: TextIndex, value_type: str, value: Any, *, long_string: bool
         return index.has_name(text) or index.similar(text)
     cleaned = clean_text(text) or ""
     if index.has_text(cleaned):
+        return True
+    if any(index.has_text(v) for v in declined_legal_forms(cleaned)):
         return True
     if long_string and index.word_coverage(cleaned) >= 0.9:
         return True

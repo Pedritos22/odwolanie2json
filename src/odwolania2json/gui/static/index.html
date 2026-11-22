@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Odwołania2JSON</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button id="open-settings" class="icon gear" aria-label="Ustawienia" title="Ustawienia">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+  </header>
+
+  <main class="page">
+    <section id="drop" class="drop" aria-label="Przeciągnij PDF albo folder albo kliknij, żeby wybrać">
+      <svg class="drop-icon" viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 15V4"/>
+        <path d="m7.5 8.5 4.5-4.5 4.5 4.5"/>
+        <path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
+      </svg>
+      <p class="pick">
+        <label class="link">PDF<input id="pick-file" type="file" accept=".pdf,application/pdf" hidden></label>
+        <span class="muted">or</span>
+        <label class="link">Directory<input id="pick-folder" type="file" webkitdirectory directory multiple hidden></label>
+      </p>
+      <p id="upload-msg" class="muted small" aria-live="polite"></p>
+    </section>
+
+    <p id="mode-warning" class="mode-warning" hidden></p>
+
+    <div id="toolbar" class="toolbar" hidden>
+      <a class="btn" id="dl-output" href="/api/download/output" download title="output/ z JSON-ami, traces/ ze śladami i run_summary.json (jak z CLI)">Download output</a>
+      <a class="btn" id="dl-jsons" href="/api/download/jsons" download title="Same JSON-y w strukturze folderów">Download jsons</a>
+    </div>
+    <div id="cards" class="cards"></div>
+  </main>
+
+  <dialog id="settings" class="settings" aria-labelledby="settings-title">
+    <form id="settings-form">
+      <header class="dialog-head">
+        <h2 id="settings-title">Wykrywane dokumenty</h2>
+        <button type="button" class="icon" data-close aria-label="Zamknij">✕</button>
+      </header>
+      <div class="dialog-body">
+        <div id="s-types"></div>
+        <div class="add-type">
+          <button type="button" class="btn" id="s-add-type">+ Dodaj typ dokumentu</button>
+        </div>
+        <fieldset class="type">
+          <legend class="type-head"><span class="type-name">Żaden z powyższych</span></legend>
+          <textarea id="s-none" rows="2" aria-label="Prompt: żaden z powyższych"></textarea>
+          <div class="type-actions">
+            <button type="button" class="link" id="s-none-default">przywróć domyślny</button>
+            <button type="button" class="link" id="s-none-clear">wyczyść</button>
+          </div>
+        </fieldset>
+        <p id="s-error" class="error" aria-live="assertive"></p>
+      </div>
+      <footer class="dialog-foot">
+        <button type="button" class="link danger" id="s-reset">przywróć wszystko</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-close>Anuluj</button>
+        <button type="submit" class="btn primary">Zapisz</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <template id="type-tpl">
+    <fieldset class="type">
+      <legend class="type-head">
+        <input type="checkbox" data-k="enabled" aria-label="Wykrywaj">
+        <input type="text" data-k="name" class="type-label" aria-label="Nazwa w GUI">
+      </legend>
+      <textarea rows="4" data-k="prompt" aria-label="Prompt"></textarea>
+      <div class="type-actions">
+        <button type="button" class="link" data-k="default">przywróć domyślny</button>
+        <button type="button" class="link" data-k="clear">wyczyść</button>
+        <span class="spacer"></span>
+        <button type="button" class="link danger" data-k="delete" hidden>usuń typ</button>
+      </div>
+    </fieldset>
+  </template>
+
+  <dialog id="newtype" class="settings" aria-labelledby="nt-title">
+    <form id="nt-form">
+      <header class="dialog-head">
+        <h2 id="nt-title">Nowy typ dokumentu</h2>
+        <button type="button" class="icon" data-close aria-label="Zamknij">✕</button>
+      </header>
+      <div class="dialog-body">
+        <div class="nt-grid">
+          <label class="nt-label">Nazwa
+            <input id="nt-name" class="nt-input" required placeholder="np. Kontrodwołanie">
+          </label>
+          <label class="nt-label">Identyfikator
+            <input id="nt-id" class="nt-input" pattern="[a-z][a-z0-9_]*" placeholder="kontrodwolanie"
+                   title="małe litery, cyfry i _, bez polskich znaków">
+            <span class="nt-hint">nazwa pliku YAML</span>
+          </label>
+        </div>
+        <label class="nt-label">Opis
+          <textarea id="nt-desc" class="nt-input" rows="2" required
+                    placeholder="np. odpowiedź strony na wniesione odwołanie"></textarea>
+          <span class="nt-hint">dla modelu: co to za dokument</span>
+        </label>
+        <label class="nt-label">Czym NIE jest
+          <textarea id="nt-not" class="nt-input" rows="2"
+                    placeholder="np. odwołanie, pełnomocnictwo, przelew"></textarea>
+          <span class="nt-hint">odróżnia go od pozostałych typów</span>
+        </label>
+        <div class="nt-grid">
+          <label class="nt-label">Słowa kluczowe
+            <input id="nt-kw" class="nt-input" placeholder="np. oddalenie odwołania">
+            <span class="nt-hint">po przecinku</span>
+          </label>
+          <div class="nt-label">Strony
+            <div class="nt-pages">
+              od <input id="nt-from" class="nt-input nt-num" type="number" min="1" value="1" aria-label="Strona od">
+              do <input id="nt-to" class="nt-input nt-num" type="number" min="1" value="3" aria-label="Strona do">
+            </div>
+            <span class="nt-hint">puste „do” = do końca</span>
+          </div>
+        </div>
+        <h3 class="nt-sub">Pola w JSON</h3>
+        <div id="nt-fields"></div>
+        <p class="nt-hint">Ścieżka z kropkami, np. <code>Pismo.data</code>. Brak w dokumencie daje <code>null</code>.</p>
+        <button type="button" class="link" id="nt-add-field">+ dodaj pole</button>
+        <p class="nt-warn small">Zapis do <code>config/document_types/&lt;id&gt;.yaml</code>, działa też w CLI. Typów testowych nie commituj.</p>
+        <p id="nt-error" class="error" aria-live="assertive"></p>
+      </div>
+      <footer class="dialog-foot">
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-close>Anuluj</button>
+        <button type="submit" class="btn primary">Dodaj typ</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <template id="field-tpl">
+    <div class="nt-field">
+      <input data-k="path" class="nt-input" required placeholder="Pismo.data" aria-label="Ścieżka w JSON">
+      <select data-k="type" class="nt-input" aria-label="Typ wartości"></select>
+      <input data-k="description" class="nt-input" required placeholder="opis, np. data pisma" aria-label="Opis pola">
+      <button type="button" class="icon" data-k="remove" aria-label="Usuń pole">✕</button>
+    </div>
+  </template>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
