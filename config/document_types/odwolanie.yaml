@@ -187,6 +187,12 @@ fields:
       # „Działając w imieniu własnym” (skan UZP 0009, FENIX): 2/2 takich odwołań ma 0, a żadne z 70
       # odwołań z pełnomocnikiem nie ma tego zdania; poza tym decyduje LLM
       - regex: {pattern: '(?i)\bdziałając\w*\s+(?:w\s+imieniu\s+własnym|we\s+własnym\s+imieniu)\b', value: 0}
+      # reprezentuje organ albo prokurent, nie pełnomocnik („Reprezentowany przez: Piotr Sobol – Członek
+      # Zarządu”, „… – Prokurenta samoistnego”): 2/2 takich odwołań ma 0, 0 trafień na dane/ i skanach
+      - regex: {whole_text: true, value: 0, pattern: '(?i:reprezentowan\w*)\s+przez[:\s]+[^\n]{0,60}?(?:[–-]\s*)?(?i:cz[łl]on(?:ek|k\w*)\s+zarządu|prezes\w*\s+zarządu|wiceprezes\w*|prokurent\w*|wspólnik\w*)'}
+      # w tekście nie ma śladu pełnomocnika: 2/2 takich odwołań ma 0 (skan UZP 0009, EPICHEM); bez tej reguły
+      # LLM wpisywał pełnomocnika z adresu e-mail
+      - regex: {whole_text: true, value: 0, pattern: '\A(?![\s\S]*?(?i:pełnomocni|reprezentowan|adw\.|adwokat|r\.\s?pr\.|radc\w*\s+prawn|kancelari|w\s+imieniu\s+(?:i\s+na\s+rzecz\s+)?(?:Odwołującego|mocodawcy)))'}
       - llm
   # dane pełnomocnika tylko przy przez-pelnomocnika = 1 (skany UZP: przy 0 same null)
   - path: Odwolujacy[].pelnomocnik.imie_nazwisko
