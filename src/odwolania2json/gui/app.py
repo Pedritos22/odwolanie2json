@@ -42,7 +42,7 @@ MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 
 
 def create_app(store: FileStore, *, info: dict[str, Any] | None = None) -> FastAPI:
-    app = FastAPI(title="Odwołania2JSON", docs_url="/api/docs", openapi_url="/api/openapi.json")
+    app = FastAPI(title="DOCładny", docs_url="/api/docs", openapi_url="/api/openapi.json")
 
     def types() -> list[dict[str, Any]]:
         """Typy aktywne po nałożeniu ustawień GUI (Z4: nazwy tylko z rejestru)."""
